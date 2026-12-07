@@ -50,6 +50,13 @@ export const SONIDOS = {
     segundos: 0.8,
     texto: 'A small mid-air explosion pop with a crackle of debris',
   },
+  alerta: {
+    grupo: 'Todos los cazas',
+    nivel: 'medio',
+    cuando: 'El aviso antes de una embestida o de que el rayo queme.',
+    segundos: 0.8,
+    texto: 'A fighter jet cockpit collision warning: two fast, urgent, high-pitched electronic beeps',
+  },
   'se-va': { grupo: 'Todos los cazas', nivel: 'alto', cuando: 'Al ganar, los cazas se van.', ruta: rutaDeSonido(10, 'retirada') },
 
   'motor-duck-one': {
@@ -207,6 +214,14 @@ export const SONIDOS = {
     segundos: 0.8,
     texto: 'A heavy crunchy retro video game damage hit with a low boom',
   },
+  zumbido: {
+    grupo: 'Quien juega',
+    nivel: 'medio',
+    variantes: 4,
+    cuando: 'Una bala que pasa rozando sin dar.',
+    segundos: 0.5,
+    texto: 'A single bullet whizzing very close past the ear: a sharp, fast zip, gone instantly',
+  },
   pausa: {
     grupo: 'Quien juega',
     nivel: 'medio',
@@ -249,6 +264,13 @@ export const SONIDOS = {
     cuando: 'El rótulo de cada vista, al empezar el ataque.',
     segundos: 1,
     texto: 'A short retro 8-bit alert chime, two rising notes, ready to fight',
+  },
+  bloque: {
+    grupo: 'Las ventanas',
+    nivel: 'susurro',
+    cuando: 'Cada bloque que se llena en la barra de la carga.',
+    segundos: 0.5,
+    texto: 'A tiny retro 8-bit progress tick, one short soft square-wave blip',
   },
   elegir: {
     grupo: 'Las ventanas',

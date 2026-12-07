@@ -1,0 +1,269 @@
+/**
+ * El sonido del sitio, con Web Audio: Operación Venganza y el atardecer de
+ * /nosotros. Nada suena ni baja hasta que `despertar` se llama dentro de un
+ * clic o un toque (así lo exigen Safari e iOS), y no hay nada que pagar en las
+ * páginas que no lo llaman.
+ *
+ * Lo que suena lo dice un manifiesto (scripts/operacion-venganza/mezcla.mjs,
+ * `leerManifiesto`): cada sonido por la ruta de su primera versión, con sus
+ * versiones y la ganancia de cada una, que lo deja en su nivel. Cada vez que suena elige
+ * una versión al azar, nunca la de la vez anterior.
+ *
+ * Una voz es un sonido sonando: pasa por su filtro (`lejos`: más bajo y más
+ * opaco), su ganancia y su paneo (`pan`, de -1 a 1), con su velocidad
+ * (`tono`), y con `adentro`, por el eco de una sala. Va a uno de cuatro buses
+ * —fondo, efectos, música y voces— y todos a la salida, que se silencia
+ * entera, y a un limitador, para que nada sature. Mientras habla una voz
+ * grabada, el fondo y la música bajan.
+ */
+
+const PREFERENCIA = 'sonido'
+const BUSES = ['fondo', 'efectos', 'musica', 'voces']
+// Bajo el ruido de una voz: el fondo y la música, a la mitad.
+const BAJO_LA_VOZ = 0.5
+const CRUCE_DE_MUSICA = 3
+
+let ctx, salida, eco
+let pausado = false
+const buses = {}
+const SONIDOS = {}
+const NOMBRES = {}
+const VOCES = {}
+const buffers = new Map()
+const manifiestos = new Map()
+const ultima = new Map()
+const sonado = new Map()
+
+// La respuesta a «¿Aceptas?» de la carga, mientras dure la sesión.
+export const preferencia = () => {
+  try {
+    return sessionStorage.getItem(PREFERENCIA)
+  } catch {
+    return null
+  }
+}
+
+/**
+ * Prepara el sonido. Tiene que llamarse en el mismo clic o toque que lo pide:
+ * después de un `await` ya no vale. En el juego, `juego` hace que suene aunque
+ * el iPhone esté en silencio (quien juega lo aceptó). Devuelve si se puede.
+ */
+export function despertar({ juego = false } = {}) {
+  if (!window.AudioContext) return false
+  if (!ctx) {
+    ctx = new AudioContext()
+    const limite = ctx.createDynamicsCompressor()
+    limite.threshold.value = -6
+    limite.knee.value = 6
+    limite.ratio.value = 12
+    limite.attack.value = 0.003
+    limite.release.value = 0.25
+    salida = ctx.createGain()
+    salida.gain.value = preferencia() === 'no' ? 0 : 1
+    salida.connect(limite).connect(ctx.destination)
+    for (const nombre of BUSES) (buses[nombre] = ctx.createGain()).connect(salida)
+    eco = ctx.createConvolver()
+    eco.buffer = sala()
+    eco.connect(salida)
+    document.addEventListener('visibilitychange', reanudar)
+  }
+  if (juego && navigator.audioSession) navigator.audioSession.type = 'playback'
+  reanudar()
+  return true
+}
+
+// Sin pestaña a la vista, o en pausa, el sonido se detiene donde va.
+const reanudar = () => (document.hidden || pausado ? ctx.suspend() : ctx.resume()).catch(() => {})
+
+// En pausa, tras lo que tarda en sonar el aviso de la pausa.
+export function pausar(si) {
+  pausado = si
+  if (ctx) setTimeout(reanudar, si ? 350 : 0)
+}
+
+export const despierto = () => Boolean(ctx)
+
+// Con o sin sonido: lo recuerda la sesión.
+export function silenciar(si) {
+  try {
+    sessionStorage.setItem(PREFERENCIA, si ? 'no' : 'si')
+  } catch {
+    // Sin almacenamiento, vale para esta página.
+  }
+  if (salida) salida.gain.setTargetAtTime(si ? 0 : 1, ctx.currentTime, 0.05)
+}
+
+// El eco de una sala de acero: ruido que se apaga en medio segundo.
+function sala() {
+  const largo = Math.floor(ctx.sampleRate * 0.6)
+  const buffer = ctx.createBuffer(2, largo, ctx.sampleRate)
+  for (let canal = 0; canal < 2; canal++) {
+    const datos = buffer.getChannelData(canal)
+    for (let i = 0; i < largo; i++) datos[i] = (Math.random() * 2 - 1) * (1 - i / largo) ** 3 * 0.5
+  }
+  return buffer
+}
+
+// El manifiesto de `url`, una vez.
+export function leerManifiesto(url) {
+  if (!manifiestos.has(url))
+    manifiestos.set(
+      url,
+      fetch(url)
+        .then((respuesta) => respuesta.json())
+        .then((manifiesto) => {
+          Object.assign(SONIDOS, manifiesto.sonidos)
+          Object.assign(NOMBRES, manifiesto.nombres)
+          Object.assign(VOCES, manifiesto.voces)
+          return manifiesto
+        }),
+    )
+  return manifiestos.get(url)
+}
+
+const cargar = (ruta) => {
+  if (!buffers.has(ruta))
+    buffers.set(
+      ruta,
+      fetch(ruta)
+        .then((respuesta) => respuesta.arrayBuffer())
+        .then((datos) => ctx.decodeAudioData(datos))
+        .catch(() => null),
+    )
+  return buffers.get(ruta)
+}
+
+const rutasDe = (claves) => claves.flatMap((clave) => (SONIDOS[clave] ?? SONIDOS[NOMBRES[clave]?.s])?.r ?? [])
+
+// Baja y decodifica de antemano los sonidos de `claves` (o sus nombres).
+export const precargar = (claves) => (ctx ? Promise.all(rutasDe(claves).map(cargar)) : Promise.resolve())
+
+// Olvida lo decodificado, menos lo de `claves`: en un teléfono no cabe todo.
+export function soltar(claves) {
+  const guardar = new Set(rutasDe(claves))
+  for (const ruta of buffers.keys()) if (!guardar.has(ruta)) buffers.delete(ruta)
+}
+
+const filtroDe = (lejos) => 400 + 17600 * (1 - lejos) ** 2
+const volumenDe = (lejos) => 1 - 0.8 * lejos
+
+/**
+ * Suena `clave` y devuelve su voz (o nada, si no se puede). Con `en`, dentro
+ * de tantos segundos; con `minimo`, no si sonó hace menos que eso (una ráfaga
+ * que dispara diez balas suena una vez). Con `bucle` se repite (su `tramo`,
+ * si lo tiene) y, con `desde: 'azar'`, empieza en cualquier punto. `entra` es
+ * lo que tarda en subir.
+ */
+export function sonar(clave, { bus = 'efectos', en = 0, minimo, bucle, desde, entra = 0.01, ganancia = 1, lejos = 0, tono = 1, pan = 0, adentro } = {}) {
+  const sonido = SONIDOS[clave]
+  if (!ctx || !sonido) return null
+  const ahora = ctx.currentTime
+  if (minimo && ahora - (sonado.get(clave) ?? -Infinity) < minimo) return null
+  sonado.set(clave, ahora)
+  const n = sonido.r.length
+  const antes = ultima.get(clave)
+  const i = antes === undefined ? Math.floor(Math.random() * n) : (antes + 1 + Math.floor(Math.random() * (n - 1))) % n
+  ultima.set(clave, i)
+
+  const filtro = Object.assign(ctx.createBiquadFilter(), { type: 'lowpass' })
+  const volumen = ctx.createGain()
+  const paneo = ctx.createStereoPanner()
+  const envio = ctx.createGain()
+  filtro.connect(volumen).connect(paneo).connect(buses[bus])
+  paneo.connect(envio).connect(eco)
+  const base = sonido.g[i] * ganancia
+  filtro.frequency.value = filtroDe(lejos)
+  paneo.pan.value = pan
+  envio.gain.value = adentro ? 0.35 : 0
+  const inicio = ahora + en
+  volumen.gain.setValueAtTime(0, inicio)
+  volumen.gain.linearRampToValueAtTime(base * volumenDe(lejos), inicio + entra)
+
+  let fuente
+  const voz = {
+    inicio,
+    bucle: Boolean(bucle),
+    parado: false,
+    // Todavía no empieza.
+    get pendiente() {
+      return ctx.currentTime < inicio
+    },
+    // Hacia otros valores, en `segundos` (casi al tiro, por defecto).
+    ajustar({ lejos: l, tono: t, pan: p, ganancia: g, adentro: a }, segundos = 0.05) {
+      if (voz.parado) return
+      const cuando = Math.max(ctx.currentTime, inicio)
+      const hacia = (parametro, valor) => parametro.setTargetAtTime(valor, cuando, segundos / 3)
+      if (l !== undefined) {
+        hacia(filtro.frequency, filtroDe(l))
+        hacia(volumen.gain, (g ?? 1) * base * volumenDe(l))
+      } else if (g !== undefined) hacia(volumen.gain, g * base)
+      if (p !== undefined) hacia(paneo.pan, p)
+      if (a !== undefined) hacia(envio.gain, a ? 0.35 : 0)
+      if (t !== undefined && fuente) hacia(fuente.playbackRate, t)
+    },
+    // Se apaga en `segundos`, desde ahora o desde `en` segundos más.
+    parar(segundos = 0.1, en = 0) {
+      if (voz.parado) return
+      voz.parado = true
+      const cuando = Math.max(ctx.currentTime + en, inicio)
+      volumen.gain.cancelScheduledValues(cuando)
+      volumen.gain.setTargetAtTime(0, cuando, segundos / 3)
+      fuente?.stop(cuando + segundos)
+    },
+  }
+  cargar(sonido.r[i]).then((buffer) => {
+    if (!buffer || voz.parado) return
+    fuente = Object.assign(ctx.createBufferSource(), { buffer, loop: Boolean(bucle) })
+    fuente.playbackRate.value = tono
+    const [desdeTramo, hastaTramo] = sonido.t ?? []
+    if (sonido.t) Object.assign(fuente, { loopStart: desdeTramo, loopEnd: hastaTramo })
+    const punto = desde === 'azar' ? (desdeTramo ?? 0) + Math.random() * ((hastaTramo ?? buffer.duration) - (desdeTramo ?? 0)) : (desdeTramo ?? 0)
+    fuente.connect(filtro)
+    fuente.start(Math.max(inicio, ctx.currentTime), punto)
+    fuente.onended = () => filtro.disconnect()
+    voz.duracion = buffer.duration
+  })
+  return voz
+}
+
+// Un sonido por su nombre (el combate, la carga, /nosotros): con su bucle,
+// y los fondos en su bus.
+export function tocar(nombre, opciones = {}) {
+  const { s, b, f } = NOMBRES[nombre] ?? {}
+  return sonar(s, { bucle: b, ...(f && { bus: 'fondo', desde: 'azar', entra: 0.6 }), ...opciones })
+}
+
+let musica = null
+/**
+ * La música: `clave` (o un nombre) en su bus, que se funde con la que sonaba;
+ * sin clave, se apaga. Se repite fundiéndose consigo misma antes de acabar.
+ */
+export function tocarMusica(clave) {
+  clave = NOMBRES[clave]?.s ?? clave
+  if (musica?.clave === clave) return
+  musica?.voz?.parar(CRUCE_DE_MUSICA)
+  clearTimeout(musica?.otra)
+  musica = clave ? { clave } : null
+  if (!clave || !ctx) return
+  const actual = musica
+  const otraVez = () => {
+    if (musica !== actual) return
+    const antes = actual.voz
+    actual.voz = sonar(clave, { bus: 'musica', entra: antes ? CRUCE_DE_MUSICA : 1.5 })
+    antes?.parar(CRUCE_DE_MUSICA)
+    cargar(SONIDOS[clave].r[0]).then((buffer) => buffer && musica === actual && (actual.otra = setTimeout(otraVez, (buffer.duration - CRUCE_DE_MUSICA) * 1000)))
+  }
+  otraVez()
+}
+
+// La voz grabada de `clave`, si ya está: el fondo y la música bajan mientras.
+export function hablar(clave) {
+  const voz = VOCES[clave] && sonar(VOCES[clave], { bus: 'voces' })
+  if (!voz) return
+  const bajar = (valor, en) => ['fondo', 'musica'].forEach((bus) => buses[bus].gain.setTargetAtTime(valor, ctx.currentTime + en, 0.1))
+  bajar(BAJO_LA_VOZ, 0)
+  cargar(SONIDOS[VOCES[clave]].r[0]).then((buffer) => buffer && bajar(1, buffer.duration))
+}
+
+// Lo que va de -1 a 1 según dónde está `x` en un ancho `ancho`.
+export const panDe = (x, ancho) => Math.max(-1, Math.min(1, (x / ancho) * 2 - 1)) * 0.8

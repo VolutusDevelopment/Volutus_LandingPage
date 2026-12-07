@@ -8,14 +8,18 @@
  * la 1), corren seguidas como una sola, y entre ellas, en su sección, los
  * niveles (src/comportamiento/operacion-venganza/combate.js).
  *
- * Hay una sola pantalla de carga, al principio: camina uno de los personajes,
- * al azar (lo anima el CSS), y bajan las tiras de todas las escenas, las
- * hojas de los cazas y el código del combate. La barra muestra cuánto ya
- * está, pero no se llena antes de `MINIMO`: con todo en caché la carga se
- * alcanza a ver igual. Llena, tras `PASO` empieza el juego y ya no se
- * detiene: de una escena a un nivel, y de vuelta, las bandas negras pasan de
- * una sección a la otra sin cortes. Cada página que empieza queda en la barra
- * de direcciones, y al recargar el juego sigue desde ella.
+ * Hay una sola pantalla de carga, al principio: uno de los personajes, al
+ * azar (lo anima el CSS), mira a quien juega y le pregunta si quiere sonido
+ * (`preguntar`): el navegador solo deja sonar lo que se pide con un clic.
+ * Mientras, bajan las tiras de todas las escenas, las hojas de los cazas y el
+ * código del combate. Respondido, el personaje camina, y con sonido se oyen
+ * sus pasos, la música de la carga y cada bloque de la barra. La barra
+ * muestra cuánto ya está, pero no se llena antes de `MINIMO`: con todo en
+ * caché la carga se alcanza a ver igual. Llena y respondida la pregunta, tras
+ * `PASO` empieza el juego y ya no se detiene: de una escena a un nivel, y de
+ * vuelta, las bandas negras pasan de una sección a la otra sin cortes. Cada
+ * página que empieza queda en la barra de direcciones, y al recargar el juego
+ * sigue desde ella.
  *
  * Cada toma se pinta en un lienzo de `ANCHO` × `ALTO` px, en 21:9, que el CSS
  * agranda sin suavizar; la tira de la siguiente se decodifica mientras corre.
@@ -33,6 +37,9 @@
  * En la página de una pantalla de carga (lib/operacion-venganza/cargas.js,
  * `data-carga`) no hay juego: la barra se llena con las tiras de sus escenas y
  * queda llena hasta que se pide el índice, y «Ver otra vez» vuelve a la carga.
+ *
+ * Lo que suena en las escenas lo lleva su banda sonora (sonido.js), y el
+ * altavoz de las escenas y de los niveles pone y quita el sonido.
  *
  * Al acabar la 12 (o al saltarla), quien juega elige uno de sus `FINALES` en el
  * menú que aparece sobre el cuadro (con el ratón, el dedo o las flechas), y
@@ -54,7 +61,9 @@ import * as escena10 from '../../lib/operacion-venganza/escena10.js'
 import * as escena11 from '../../lib/operacion-venganza/escena11.js'
 import * as escena12 from '../../lib/operacion-venganza/escena12.js'
 import { quieto } from '../../lib/movimiento.js'
-import { CARGAS } from '../../lib/operacion-venganza/cargas.js'
+import { CARGAS, rutaDe } from '../../lib/operacion-venganza/cargas.js'
+import { despertar, despierto, leerManifiesto, panDe, preferencia, silenciar, tocar, tocarMusica } from '../../lib/audio.js'
+import { MANIFIESTO, bandaSonora } from './sonido.js'
 import { rutaDeCaza, rutaDeRetratos } from '../../lib/operacion-venganza/cazas.js'
 import { BORDE, FLECHA, escalaDe } from '../../lib/operacion-venganza/flecha.js'
 import { NIVELES, PAGINAS, tramosDesde } from '../../lib/operacion-venganza/juego.js'
@@ -86,12 +95,100 @@ function duracionesDe(toma, modo) {
 
 export default function iniciar(raiz) {
   flecha(raiz)
+  altavoces(raiz)
   if ('carga' in raiz.dataset) return pantallaDeCarga(raiz)
   juego(raiz)
 }
 
+// Con sonido: el clic que lo pide lo despierta, y se baja el manifiesto.
+const conSonido = () => {
+  silenciar(false)
+  despertar({ juego: true })
+  return leerManifiesto(MANIFIESTO)
+}
+const suena = () => despierto() && preferencia() !== 'no'
+
+// Los altavoces del juego, todos a la vez: dicen si suena, y lo cambian.
+function altavoces(raiz) {
+  const botones = raiz.querySelectorAll('.venganza-sonido')
+  const mostrar = () => botones.forEach((boton) => boton.setAttribute('aria-pressed', String(suena())))
+  for (const boton of botones)
+    boton.addEventListener('click', () => {
+      if (suena()) silenciar(true)
+      else conSonido()
+      mostrar()
+    })
+  raiz.addEventListener('sonido', mostrar)
+}
+
+// Lo que suena en la carga `carga`, con sonido: quien la hace se voltea y
+// camina (dos pasos por ciclo de su tira, si se mueve), con su adorno, y
+// los marineros corren, cada uno por donde va cruzando; y la música. Devuelve
+// con qué callarla.
+function sonarLaCarga(raiz, { pasos, adorno = [], gira = 'ropa', paso = 0.8, corredores = [] }) {
+  const relojes = []
+  const cada = (segundos, accion) => relojes.push(setInterval(accion, segundos * 1000))
+  const [nombre, periodo] = adorno
+  tocar(gira)
+  tocarMusica('carga')
+  if (periodo) cada(periodo, () => tocar(nombre))
+  const bucle = nombre && !periodo ? tocar(nombre, { entra: 0.3 }) : null
+  if (!quieto()) {
+    if (pasos) cada(paso / 2, () => tocar(pasos))
+    raiz.querySelectorAll('.carga-cruza').forEach((marinero, k) =>
+      cada(0.4, () => {
+        const cruce = marinero.getAnimations().find((animacion) => animacion.animationName !== 'carga-pasos')
+        const avance = cruce?.effect.getComputedTiming().progress ?? 0.5
+        tocar(corredores[k].pasos, { ganancia: 0.6, pan: panDe(marinero.classList.contains('carga-izquierda') ? 1 - avance : avance, 1) })
+      }),
+    )
+  }
+  return () => {
+    relojes.forEach(clearInterval)
+    bucle?.parar(0.3)
+  }
+}
+
+// Quien camina (`pato`, si hay uno) mira a quien juega y le pregunta si
+// quiere sonido (su `tira`, para bajar antes la del festejo). Al responder
+// lo celebra y, tras un `RESPIRO`, se voltea y camina; si `seQueda()`, queda
+// en el último cuadro del festejo, en reposo. Devuelve una promesa con la
+// respuesta, que espera el festejo, para que la escena no lo corte. La
+// opción con el foco es la que se eligió antes en la sesión.
+const RESPIRO = 500
+function preguntar(raiz, pato, { tira, seQueda = () => false } = {}) {
+  if (tira) imagenDe(rutaDe(tira, 'celebra'))
+  const pregunta = raiz.querySelector('.carga-pregunta')
+  const [si, no] = pregunta.querySelectorAll('button')
+  ;(preferencia() === 'no' ? no : si).focus({ preventScroll: true })
+  return new Promise((responder) =>
+    pregunta.addEventListener('click', ({ target }) => {
+      const boton = target.closest('button')
+      if (!boton) return
+      const acepta = boton === si
+      if (acepta) conSonido()
+      else silenciar(true)
+      raiz.dispatchEvent(new Event('sonido'))
+      pregunta.hidden = true
+      const caminar = () => {
+        if (!seQueda()) pato?.classList.remove('carga-mira', 'carga-celebra')
+        responder(acepta)
+      }
+      if (!pato) return caminar()
+      pato.classList.replace('carga-mira', 'carga-celebra')
+      const [festejo] = pato.getAnimations()
+      if (!festejo) return caminar()
+      festejo.finished.then(() => setTimeout(caminar, RESPIRO), caminar)
+    }),
+  )
+}
+
 // Las hojas de los cazas de los niveles y la de los retratos de quien habla.
 const HOJAS = [...new Set(Object.values(NIVELES).flatMap(({ CAZAS }) => Object.values(CAZAS).map(({ hoja }) => rutaDeCaza(hoja)))), rutaDeRetratos]
+
+// Los que pueden caminar en la carga, en el orden del HTML
+// (OperacionVenganza.jsx).
+const CAMINANTES = Object.values(CARGAS).filter(({ tira }) => tira)
 
 // Cuando ya bajó `imagen`: sin decodificarla, porque todas juntas no caben en
 // la memoria de un teléfono; cada tira se decodifica antes de su toma.
@@ -111,10 +208,17 @@ function juego(raiz) {
   const tiras = tirasDe(Object.values(GUIONES), modo)
   const combate = import('./combate.js')
   const caminantes = raiz.querySelectorAll('.carga-pato')
-  caminantes[Math.floor(Math.random() * caminantes.length)].hidden = false
+  const k = Math.floor(Math.random() * caminantes.length)
+  caminantes[k].hidden = false
+  const barra = raiz.querySelector('.carga-barra')
+  const respuesta = preguntar(raiz, caminantes[k], { tira: CAMINANTES[k].tira, seQueda: () => barra.getAttribute('aria-valuenow') === '100' })
+  let callar
+  respuesta.then((acepta) => acepta && leerManifiesto(MANIFIESTO).then(() => (callar = sonarLaCarga(raiz, CAMINANTES[k]))))
   // La letra de las ventanas del juego también, para que no cambie al verse.
   const letra = document.fonts.load("16px 'Press Start 2P'")
-  cargar(raiz, [...[...tiras.values(), ...HOJAS.map(imagenDe)].map(bajada), combate, letra], () => {
+  const cargas = [...[...tiras.values(), ...HOJAS.map(imagenDe)].map(bajada), combate, letra]
+  cargar(raiz, cargas, respuesta, () => {
+    callar?.()
     raiz.querySelector('.carga').hidden = true
     raiz.classList.add('en-escena')
     document.querySelector('meta[name="theme-color"]')?.setAttribute('content', getComputedStyle(raiz).backgroundColor)
@@ -193,7 +297,8 @@ const rutasDe = (guiones, modo) => tomasDe(guiones, modo).map(([, ruta]) => ruta
 const tirasDe = (guiones, modo) => new Map(tomasDe(guiones, modo).map(([toma, ruta]) => [toma, imagenDe(ruta)]))
 
 function pantallaDeCarga(raiz) {
-  const { tira, corredores = [], escenas = [] } = CARGAS[raiz.dataset.carga]
+  const carga = CARGAS[raiz.dataset.carga]
+  const { tira, corredores = [], escenas = [] } = carga
   const tiras = [
     ...[tira, ...corredores.map((c) => c.tira)].filter(Boolean).map(imagenDe),
     ...rutasDe(
@@ -201,16 +306,22 @@ function pantallaDeCarga(raiz) {
       modoDelPuntero(),
     ).map(imagenDe),
   ]
-  const carga = raiz.querySelector('.carga')
+  const seccion = raiz.querySelector('.carga')
   const fin = raiz.querySelector('.fin')
-  let parar
+  const respuesta = preguntar(raiz, seccion.querySelector('.carga-pato:not(.carga-cruza)'), { tira })
+  let parar, callar
+  const sonarla = () => suena() && leerManifiesto(MANIFIESTO).then(() => (callar = sonarLaCarga(raiz, carga)))
   const mostrar = (verla) => {
     parar?.()
-    carga.hidden = !verla
+    callar?.()
+    tocarMusica(null)
+    seccion.hidden = !verla
     fin.hidden = verla
     raiz.classList.toggle('en-escena', !verla)
-    if (verla) parar = cargar(raiz, tiras.map((imagen) => imagen.decode()))
-    else fin.querySelector('.boton-primario').focus()
+    if (verla) {
+      parar = cargar(raiz, tiras.map((imagen) => imagen.decode()), respuesta)
+      respuesta.then(() => !seccion.hidden && sonarla())
+    } else fin.querySelector('.boton-primario').focus()
   }
   raiz.querySelector('.carga-salir').addEventListener('click', () => mostrar(false))
   raiz.querySelector('.fin-otra-vez').addEventListener('click', () => mostrar(true))
@@ -218,23 +329,28 @@ function pantallaDeCarga(raiz) {
 }
 
 // Cada tira lista (cada promesa de `cargas` cumplida) llena su parte de la
-// barra, sin adelantarse a lo que va de `MINIMO`; llena, `listo`. Una que
-// falla cuenta igual: la toma queda en blanco, pero la escena sigue. Devuelve
-// con qué pararla.
-function cargar(raiz, cargas, listo) {
+// barra, sin adelantarse a lo que va de `MINIMO`, y cada bloque que se llena
+// suena; llena, y con la `respuesta` a la pregunta del sonido, `listo`. Una
+// que falla cuenta igual: la toma queda en blanco, pero la escena sigue.
+// Devuelve con qué pararla.
+function cargar(raiz, cargas, respuesta, listo) {
   const barra = raiz.querySelector('.carga-barra')
   const bloques = Number(getComputedStyle(barra).getPropertyValue('--bloques'))
   const desde = performance.now()
   let listas = 0
+  let llenos = 0
   for (const carga of cargas) carga.catch(() => {}).finally(() => listas++)
 
   const reloj = setInterval(() => {
     const parte = Math.min(listas / cargas.length, (performance.now() - desde) / MINIMO)
-    barra.style.setProperty('--llenos', Math.floor(parte * bloques))
+    const ahora = Math.floor(parte * bloques)
+    if (ahora > llenos) tocar('bloque')
+    llenos = ahora
+    barra.style.setProperty('--llenos', ahora)
     barra.setAttribute('aria-valuenow', Math.round(parte * 100))
     if (parte < 1) return
     clearInterval(reloj)
-    if (listo) setTimeout(listo, PASO)
+    if (listo) respuesta.then(() => setTimeout(listo, PASO))
   }, PASO)
   return () => clearInterval(reloj)
 }
@@ -253,9 +369,10 @@ function reproductor(raiz, tiras, modo) {
   const mandos = siguiente.parentElement
   const eleccion = seccion.querySelector('.escena-eleccion')
   const duraciones = new Map([...tiras.keys()].map((toma) => [toma, duracionesDe(toma, modo)]))
+  const banda = bandaSonora()
 
   let TOMAS = []
-  let FINALES, FINAL, enlaces, inicios, despues
+  let FINALES, FINAL, enlaces, numeros, inicios, despues
   let tomas = TOMAS
   let toma = -1
   let linea = 0
@@ -282,12 +399,17 @@ function reproductor(raiz, tiras, modo) {
     texto.classList.toggle('acotacion', Boolean(l && !l.quien))
   }
 
-  // Al empezar una escena, su página queda en la barra de direcciones; y la
-  // tira de la toma que viene se decodifica mientras corre esta.
+  // El número de la escena de la toma que corre; la de los finales, la 12.
+  const numero = () => (tomas === TOMAS ? numeros[inicios.findLastIndex((inicio) => inicio <= toma)] : numeros.at(-1))
+
+  // Al empezar una escena, su página queda en la barra de direcciones; la
+  // tira de la toma que viene se decodifica mientras corre esta, y empieza
+  // su sonido.
   const empiezaToma = () => {
     const escena = tomas === TOMAS ? inicios.indexOf(toma) : -1
     if (escena >= 0) history.replaceState(null, '', enlaces[escena])
     tiras.get(tomas[toma + 1])?.decode().catch(() => {})
+    banda.toma(numero(), tomas[toma])
   }
 
   // Avanza una línea; sin más líneas, a la toma siguiente; sin más tomas, a
@@ -303,6 +425,7 @@ function reproductor(raiz, tiras, modo) {
       empiezaToma()
     } else return porElegir() ? elegir() : terminar()
     decir(tomas[toma].lineas[linea])
+    banda.linea(numero(), tomas[toma], linea, modo)
     const partes = duraciones.get(tomas[toma])
     // La última línea espera, además, a que termine la tira.
     const resta = linea >= tomas[toma].lineas.length - 1 ? desde + cuadrosDe(tomas[toma]) * tomas[toma].ms + 200 - performance.now() : 0
@@ -329,6 +452,7 @@ function reproductor(raiz, tiras, modo) {
     if (porElegir()) return elegir()
     if (FINALES) return location.assign('/nosotros')
     clearTimeout(espera)
+    banda.parar()
     seccion.hidden = true
     toma = -1
     despues()
@@ -384,6 +508,7 @@ function reproductor(raiz, tiras, modo) {
     // Dónde empieza cada escena en TOMAS.
     inicios = guiones.map((_, k) => guiones.slice(0, k).reduce((suma, guion) => suma + guion.TOMAS.length, 0))
     enlaces = lista
+    numeros = lista.map((enlace) => PAGINAS[enlace].numero)
     despues = alTerminar
     seccion.hidden = false
     empezar(TOMAS)

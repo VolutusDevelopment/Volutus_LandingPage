@@ -10,7 +10,7 @@ const paso = pasosDe(3)
 const caminata = caminataDe(3)
 
 export const SONIDOS = [
-  { toma: 'cubierta', nombre: 'cubierta' },
+  { tomas: ['cubierta', 'despegue'], nombre: 'cubierta' },
   paso('cubierta', 'duckOne', 'paso-duck-one-cubierta'),
   // Las medallas se mueven desde que camina hasta que las revisa.
   { toma: 'cubierta', nombre: 'medallas', cuadro: caminata('cubierta', 'duckOne').cuadro },

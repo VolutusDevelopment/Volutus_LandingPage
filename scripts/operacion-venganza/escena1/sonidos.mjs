@@ -14,6 +14,10 @@ export const SONIDOS = [
     nivel: 'suave',
     texto: 'The open ocean at sunset far from any coast: deep rolling swells and wind over the water, and the faint distant rumble of big ship engines slowly growing',
   },
+  // El portaaviones llega al atardecer: el mar abierto y, cuando asoma en el
+  // horizonte, su bocina, muy lejos.
+  { toma: 'llegada', nombre: 'mar' },
+  { toma: 'llegada', nombre: 'bocina', cuadro: 14, lejos: 0.85 },
   { toma: 'orbita', nivel: 'medio', texto: 'A huge aircraft carrier slowly approaching: deep engine rumble, the bow cutting through waves, sea wind' },
   // La alarma ya suena en el portaaviones que llega: lejos sobre el mar,
   // creciendo toda la vuelta, y en la cubierta, tal cual. Los marinos corren

@@ -155,7 +155,9 @@ async function medirAnchos(ruta) {
 async function medirFoco(ruta) {
   const pagina = await abrir(chrome, ruta, ESCRITORIO)
   // Mientras carga, el juego no tiene nada que enfocar, y la carga dura lo
-  // que tarda cada equipo (y al menos `MINIMO`): se cuenta ya empezado.
+  // que tarda cada equipo (y al menos `MINIMO`), y espera a que se responda
+  // si se quiere sonido: se responde que no y se cuenta ya empezado.
+  if (await pagina.$('.venganza[data-desde]')) await pagina.click('.carga-pregunta [data-sonido="no"]')
   await pagina.waitForFunction(() => !document.querySelector('.venganza[data-desde]:not(.en-escena)'))
   await recorrer(pagina)
   await pagina.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }))

@@ -49,7 +49,7 @@ const MOVIMIENTOS = [
 const EN_LA_MESA = 'Starting right away: a stiff polaroid photo tossed onto a bare wooden table, a crisp flat slap of the card on the wood'
 
 export const SONIDOS = [
-  { tomas: TOMAS.slice(0, -1).map((t) => t.id), nombre: 'sala-de-mando' },
+  { tomas: TOMAS.map((t) => t.id), nombre: 'sala-de-mando' },
   {
     toma: 'puerta',
     nivel: 'alto',

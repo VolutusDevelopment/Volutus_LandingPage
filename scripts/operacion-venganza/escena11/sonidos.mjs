@@ -20,6 +20,7 @@ export const SONIDOS = [
   { tomas: EN_CUBIERTA, nombre: 'cubierta' },
   { tomas: EN_LA_BORDA, nombre: 'mar-desde-cubierta' },
   { toma: 'flota', nombre: 'mar' },
+  { toma: 'flota', nombre: 'bocina', cuadro: 20, lejos: 0.9 },
   // Como los demás, el caza de duky suena con su motor: llega de 184 m, toca
   // en el 7,2 y se detiene a 27 m de la cámara (enPista); sigue en marcha
   // mientras sacan a duky y se apaga despacio mientras se lo llevan.

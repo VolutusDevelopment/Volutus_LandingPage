@@ -8,12 +8,17 @@
  * cámara. `desde` corre la primera (con 4,3 de 6 empieza encabritándose,
  * desde donde quedó tras el diálogo); `clave` guarda la vuelta en `s`, una
  * por caza. Con `tonel`, a media aproximación da una vuelta sobre su eje,
- * hacia un lado distinto cada vez. Devuelve en qué parte de la embestida va,
+ * hacia un lado distinto cada vez. Cada una empieza con el aviso de choque y
+ * el rugido del caza que se lanza. Devuelve en qué parte de la embestida va,
  * de 0 a 1.
  */
 export function embestida(c, t, s, j, { periodo = 6, desde = 4.3, clave = 'vuelta', tonel = false } = {}) {
   const u = ((t + desde) % periodo) / periodo
-  if (j.cruza(s, clave, u)) c.saltar(j.w * (0.3 + Math.random() * 0.4), j.h * 0.42, 1100)
+  if (j.cruza(s, clave, u)) {
+    c.saltar(j.w * (0.3 + Math.random() * 0.4), j.h * 0.42, 1100)
+    j.sonar('alerta')
+    j.sonar('embestida', c)
+  }
   if (tonel && u > 0.35 && u < 0.44) c.tonel(Math.random() < 0.5 ? 1 : -1)
   if (u < 0.72) {
     const q = u / 0.72

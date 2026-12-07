@@ -20,11 +20,19 @@
  *
  * Quien juega va justo donde está el ratón, o se arrastra 1:1 con el dedo
  * desde cualquier parte, o con las flechas; solo las ráfagas lo corren.
+ *
+ * Con sonido (src/lib/audio.js), cada caza suena con su motor, más fuerte y
+ * más claro mientras más cerca, del lado de la pantalla en que va y más
+ * agudo mientras se acerca (el doppler: así se oye venir una embestida); cada
+ * pasada cerca de la cámara silba. Cada arma suena una vez por ráfaga, las
+ * balas que pasan rozando zumban y mientras un misil te sigue suena la
+ * alarma de blanco fijado. Cada nivel tiene su música.
  */
 
 import { NIVELES } from '../../lib/operacion-venganza/juego.js'
 import { ALTURAS, GIROS, LADO, LLENADO, RADIO, RETRATOS, rutaDeCaza } from '../../lib/operacion-venganza/cazas.js'
 import { quieto } from '../../lib/movimiento.js'
+import { hablar, panDe, pausar as pausarSonido, tocar, tocarMusica } from '../../lib/audio.js'
 import { BORDE, FLECHA, HUELLA, escalaDe } from '../../lib/operacion-venganza/flecha.js'
 
 const V = 150 // m/s, la velocidad de la cámara, si la vista no dice otra (`velocidad`)
@@ -330,7 +338,12 @@ const cazas = {}
 
 function nuevoCaza({ hoja, destellos = false, torpeza = 0 }) {
   const c = {
+    nombre: hoja,
     hoja: Object.assign(new Image(), { src: rutaDeCaza(hoja) }),
+    motor: null,
+    tiros: 0,
+    forma: null,
+    cerca: false,
     destellos,
     torpeza,
     tiron: 1,
@@ -415,6 +428,7 @@ function pasada(c, t, periodo, desde, y, a) {
 
 // Un tonel: una vuelta entera sobre su eje en `dur` s, hacia `lado`.
 function tonel(c, lado = 1, dur = 0.9) {
+  if (!c.tonel) tocar('tonel', { pan: panDe(c.sx, w) })
   c.tonel ??= { t: 0, dur, lado }
 }
 
@@ -487,6 +501,7 @@ function torpe(c, dt) {
   c.titubeo = c.torpeza * (0.5 * Math.sin(reloj * 4.3) * Math.sin(reloj * 0.9 + 1) + 0.15 * Math.sin(reloj * 11))
   if ((c.tiron -= dt) > 0) return
   c.tiron = 0.8 + Math.random() * 1.6
+  tocar('torpe', { pan: panDe(c.sx, w), minimo: 1 })
   c.x.v += (Math.random() - 0.5) * w * 1.3 * c.torpeza
   c.y.v += (Math.random() - 0.5) * h * 1.1 * c.torpeza
 }
@@ -568,6 +583,7 @@ const viento = { x: 0, y: 0 }
 const estelas = []
 
 function soplar(lado, fuerza = 1, dur = 2.2) {
+  tocar('rafaga', { pan: -lado * 0.7 })
   rafagas.push({ lado, sube: (Math.random() - 0.5) * 0.5, fuerza, t: 0, dur })
 }
 
@@ -747,6 +763,8 @@ function corchetes(cx, cy, rx, color, ry = rx) {
 let balas = []
 const chispas = []
 const RADIOS = { punta: 1, gruesa: 2, estrella: 1.5, violeta: 1 }
+// Lo cerca que pasa una bala que no da, en px, para que zumbe.
+const ROCE = 9
 
 function disparo(x, y, vx, vy, extra = {}) {
   balas.push({ tipo: 'plana', forma: 'punta', x, y, vx, vy, ay: 0, curva: 0, ...extra })
@@ -759,11 +777,14 @@ function abanico(c, n, abre, rapidez, centro = Math.atan2(jugador.y - c.sy, juga
     const ang = centro + (n > 1 ? (i / (n - 1) - 0.5) * abre : 0)
     disparo(c.sx, c.sy, Math.cos(ang) * rapidez, Math.sin(ang) * rapidez, extra)
   }
+  c.tiros += n
+  c.forma = extra.forma
   c.fogonazo = 0.07
 }
 
 function hondo(c, tx, ty, T = 1.2) {
   balas.push({ tipo: 'honda', x0: c.sx, y0: c.sy, tx: limitar(tx, 4, w - 4), ty: limitar(ty, 4, h - 4), t: 0, T, x: c.sx, y: c.sy })
+  tocar('bomba', { pan: panDe(tx, w), minimo: 0.25 })
   c.fogonazo = 0.07
 }
 
@@ -771,6 +792,7 @@ function hondo(c, tx, ty, T = 1.2) {
 function misil(c, { rapidez = 70, giro = 2.2, guia = 3, abre = 1.6 } = {}) {
   const ang = Math.atan2(jugador.y - c.sy, jugador.x - c.sx) + (Math.random() - 0.5) * abre
   balas.push({ tipo: 'misil', x: c.sx, y: c.sy, ang, v: 20, rapidez, giro, guia, t: 0, humo: 0 })
+  tocar(guia ? 'misil' : 'cohete', { pan: panDe(c.sx, w), minimo: 0.1 })
   c.fogonazo = 0.07
 }
 
@@ -779,6 +801,8 @@ function rayo(c, tx, ty, { carga = 0.7, dura = 0.25, barre = 0, ancho = 3, dano 
   const b = { tipo: 'rayo', c, tx, ty, carga, dura, barre, ancho, dano, t: 0 }
   apuntar(b)
   balas.push(b)
+  tocar('rayo-carga', { pan: panDe(c.sx, w), minimo: 0.2 })
+  tocar('alerta', { minimo: 0.6 })
 }
 
 // Desde donde va el caza, hacia su punto, corrido lo que lleva barrido.
@@ -795,7 +819,7 @@ const afuera = (b, m = 24) => b.x < -m || b.x > w + m || b.y < -m || b.y > h + m
 // Cada uno devuelve si la bala se acaba; `p`, el centro de quien juega, es
 // adonde van los misiles.
 const MOVER = {
-  plana(b, dt) {
+  plana(b, dt, p) {
     if (b.curva) {
       const c = Math.cos(b.curva * dt), s = Math.sin(b.curva * dt)
       ;[b.vx, b.vy] = [b.vx * c - b.vy * s, b.vx * s + b.vy * c]
@@ -805,7 +829,13 @@ const MOVER = {
     b.x += b.vx * dt
     b.y += b.vy * dt
     if (afuera(b)) return true
-    if (!toca(b.x, b.y, RADIOS[b.forma])) return false
+    if (!toca(b.x, b.y, RADIOS[b.forma])) {
+      if (!b.rozo && Math.hypot(b.x - p.x, b.y - p.y) < ROCE) {
+        b.rozo = true
+        tocar('zumbido', { pan: panDe(b.x, w), minimo: 0.12 })
+      }
+      return false
+    }
     herir(b.dano)
     return true
   },
@@ -837,6 +867,7 @@ const MOVER = {
     if ((b.t > b.guia && afuera(b, 30)) || b.t > 8) return true
     if (!toca(b.x, b.y, 1.5)) return false
     herir(b.dano)
+    tocar('impacto', { pan: panDe(b.x, w) })
     chispas.push({ x: b.x, y: b.y, t: 0.18 })
     return true
   },
@@ -847,6 +878,7 @@ const MOVER = {
     if (b.t <= b.carga) return false
     // Al encenderse, la pantalla tiembla y salta un fogonazo donde nace.
     if (antes <= b.carga) {
+      tocar('rayo', { pan: panDe(b.x, w) })
       camara.sacudida = Math.max(camara.sacudida, 0.7)
       chispas.push({ x: b.x, y: b.y, t: 0.18 })
     }
@@ -951,6 +983,7 @@ function pintarBalas() {
 function herir(dano = guion.DANO ?? DANO) {
   if (jugador.inmune > 0 || estado !== 'ataque') return
   jugador.pv = Math.max(0, jugador.pv - dano)
+  tocar(dano > 10 ? 'golpe-fuerte' : 'golpe')
   jugador.inmune = 1.1
   jugador.golpe = 0.25
   camara.sacudida = dano > 10 ? 2 : 1
@@ -975,6 +1008,53 @@ function cruza(s, clave, valor) {
   return antes != null && valor < antes
 }
 
+// ── El sonido ────────────────────────────────────────────────────────────
+// El arma de cada piloto, y lo poco que una ráfaga de ella vuelve a sonar: el
+// cañón de moby es un solo bramido largo.
+const ARMAS = { 'duck-one': 'ametralladora', moby: 'canon-gordo', duke: 'estrellas', duky: 'laser' }
+const PAUSAS = { 'canon-gordo': 0.9, anillo: 0.3, estrellas: 0.2, ametralladora: 0.15, laser: 0.1 }
+// Una pasada es cerca de la cámara desde estos metros.
+const CERCA = 140
+let cielo = null
+let fijado = null
+
+// Cada cuadro: el motor de cada caza según dónde va y cómo se mueve, el
+// silbido de la pasada cercana y las ráfagas del cuadro; y la alarma mientras
+// un misil te sigue.
+function sonarCazas() {
+  for (const c of Object.values(cazas)) {
+    const a = c.a.x
+    const pan = panDe(c.sx, w)
+    c.motor ??= tocar(`motor-${c.nombre}`)
+    c.motor?.ajustar({
+      ganancia: Math.min(1.6, (CERCA / a) ** 0.8),
+      lejos: limitar(1 - 160 / a, 0, 0.7),
+      tono: limitar(340 / (340 + c.a.v * 0.6), 0.75, 1.3),
+      pan,
+    })
+    if (a < CERCA && !c.cerca) tocar('pasada', { pan, minimo: 2 })
+    c.cerca = a < CERCA
+    if (!c.tiros) continue
+    const arma = c.forma === 'estrella' ? 'estrellas' : c.tiros >= 6 ? 'anillo' : ARMAS[c.nombre]
+    tocar(arma, { pan, minimo: PAUSAS[arma] })
+    c.tiros = 0
+  }
+  const sigue = balas.some((b) => b.tipo === 'misil' && b.t < b.guia)
+  if (sigue && !fijado) fijado = tocar('fijado')
+  if (!sigue && fijado) {
+    fijado.parar()
+    fijado = null
+  }
+}
+
+// Todo lo que suena en el nivel se apaga: al salir, o al empezarlo de nuevo.
+function callar() {
+  for (const voz of [cielo, fijado, ...Object.values(cazas).map((c) => c.motor)]) voz?.parar(0.6)
+  cielo = fijado = null
+  tocarMusica(null)
+  pausarSonido(false)
+}
+
 // La pantalla tiembla con el cañón que no para.
 const sacudir = (fuerza) => (camara.sacudida = Math.max(camara.sacudida, fuerza))
 
@@ -991,7 +1071,14 @@ const prestar = {
   jugador,
   cazas,
   futuro,
-  disparo,
+  // Las que el guion suelta solo: con gravedad, bombas que caen; si no,
+  // ráfagas desde abajo.
+  disparo(x, y, vx, vy, extra = {}) {
+    disparo(x, y, vx, vy, extra)
+    tocar(extra.ay ? 'bomba' : 'ametralladora', { pan: panDe(x, w), minimo: 0.3 })
+  },
+  // Un sonido de la pelea por su nombre, desde donde va `c`.
+  sonar: (nombre, c) => tocar(nombre, { pan: c ? panDe(c.sx, w) : 0 }),
   soplar,
   sacudir,
   salpicar,
@@ -1009,9 +1096,13 @@ const prestar = {
 const FILAS = Object.fromEntries(RETRATOS.map(({ quien }, fila) => [quien, fila]))
 let caja, retrato, quien, texto, dicho, falta, leido
 let cola = [], alTerminar = null, frase = '', letras = 0, espera = 0, hablaba
+// Las voces grabadas de lo que se dice: `voces` y el número de la línea.
+let voces = '', dichas = 0
 
-function decir(lineas, despues) {
+function decir(lineas, despues, deQuien) {
   cola = [...lineas]
+  voces = deQuien
+  dichas = 0
   alTerminar = despues
   hablaba = undefined
   caja.hidden = false
@@ -1029,7 +1120,10 @@ function siguiente() {
   }
   const l = cola.shift()
   // Cada vez que cambia quien habla, el cuadro se abre de nuevo en su lugar.
+  dichas++
+  hablar(typeof l.texto === 'string' ? `${voces}-${dichas}` : `${voces}-${dichas}-${modo}`)
   if (l.quien !== hablaba) {
+    tocar('radio')
     caja.classList.remove('abre')
     void caja.offsetWidth
     caja.classList.add('abre')
@@ -1081,7 +1175,10 @@ function presentar(v) {
       if (c.presente) irse(c)
       continue
     }
-    if (!c.presente) saltar(c, w * 1.3, h * 0.15, 500)
+    if (!c.presente) {
+      saltar(c, w * 1.3, h * 0.15, 500)
+      tocar('entra', { pan: 0.6 })
+    }
     c.presente = true
   }
   v.presenta(prestar)
@@ -1102,10 +1199,11 @@ function empezarVista(i, conDialogo = true) {
   }
   if (!conDialogo) return atacar()
   estado = 'dialogo'
-  decir(VISTAS[i].lineas, atacar)
+  decir(VISTAS[i].lineas, atacar, `nivel${raiz.dataset.nivel}/vista${i + 1}`)
 }
 
 function jugar(desde = 0, conDialogo = true) {
+  tocarMusica(`combate-${raiz.dataset.nivel}`)
   panel('portada').hidden = true
   panel('derrota').hidden = true
   jugador.pv = PV_MAX
@@ -1124,6 +1222,8 @@ function jugar(desde = 0, conDialogo = true) {
 
 function perder() {
   estado = 'derrota'
+  tocarMusica(null)
+  tocar('derrota')
   caja.hidden = true
   raiz.classList.remove('jugando')
   raiz.querySelector('.nivel-derrota-vista').textContent = VISTAS[vistaActual].nombre
@@ -1134,13 +1234,17 @@ function perder() {
 // Los cazas se van y, tras las últimas líneas, siguen las escenas.
 function ganar() {
   estado = 'final'
+  tocarMusica(null)
+  tocar('victoria')
+  tocar('se-va')
   for (const c of Object.values(cazas)) if (c.presente) ir(c, w * 1.5, -h * 0.4, 420, 1.6)
-  decir(guion.FINAL, salir)
+  decir(guion.FINAL, salir, `nivel${raiz.dataset.nivel}/final`)
 }
 
 // Vuelven las bandas negras de las escenas y, cuando llegan, siguen ellas.
 function salir() {
   const sigue = () => {
+    callar()
     parar.abort()
     alSalir()
   }
@@ -1155,6 +1259,7 @@ function pintarPV() {
 }
 
 function rotular(rotulo) {
+  tocar('vista')
   panel('rotulo').textContent = rotulo
   panel('rotulo').classList.add('visible')
   rotuloHasta = reloj + 1.8
@@ -1164,6 +1269,8 @@ const jugable = () => estado === 'ataque' || estado === 'dialogo' || estado === 
 
 function pausar(si) {
   pausado = si
+  if (si) tocar('pausa')
+  pausarSonido(si)
   panel('pausado').hidden = !si
   panel('pausa').setAttribute('aria-pressed', String(si))
   raiz.classList.toggle('jugando', !si && jugable())
@@ -1187,6 +1294,7 @@ function actualizar(dt) {
     }
   } else if (estado === 'portada') v.mover(reloj, memoria, prestar)
   for (const c of Object.values(cazas)) moverCaza(c, dt)
+  sonarCazas()
   moverHumo(dt)
   moverNubes(dt)
   if (estado !== 'portada') moverJugador(dt)
@@ -1194,6 +1302,7 @@ function actualizar(dt) {
   if (!caja.hidden) {
     if (letras < frase.length) {
       letras += dt * LETRAS_POR_SEGUNDO
+      tocar('letra', { minimo: 0.07 })
       escribir()
     } else if ((espera -= dt) <= 0) siguiente()
   }
@@ -1305,6 +1414,9 @@ function escuchar() {
       panel('portada').hidden = false
       panel('jugar').focus({ preventScroll: true })
     })
+  // Los menús del juego suenan al moverse por ellos y al elegir.
+  oir(raiz, 'focusin', ({ target }) => target.matches('.juego-opcion') && tocar('elegir', { minimo: 0.05 }))
+  oir(raiz, 'click', ({ target }) => target.closest('.juego-opcion') && tocar('aceptar'))
   oir(panel('jugar'), 'click', () => jugar())
   oir(panel('reintentar'), 'click', () => jugar(vistaActual, false))
   oir(panel('principio'), 'click', () => jugar())
@@ -1319,6 +1431,7 @@ function escuchar() {
 // Todo como empieza un nivel: los cazas, las nubes, las balas, la cámara,
 // quien juega y el diálogo.
 function reiniciar() {
+  callar()
   w = h = 0
   for (const nombre of Object.keys(cazas)) delete cazas[nombre]
   for (const lista of [nubes, humos, brillos, rafagas, estelas, chispas]) lista.length = 0
@@ -1385,6 +1498,7 @@ export default function iniciar(elemento, despues) {
     cazas[nombre].presente = true
   }
   escuchar()
+  cielo = tocar('cielo')
   // Antes de jugar, las reglas, si el nivel las trae, y quién es cada piloto.
   const reglas = panel('reglas')
   if (reglas) reglas.hidden = false

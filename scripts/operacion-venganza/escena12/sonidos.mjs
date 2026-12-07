@@ -11,6 +11,9 @@ const paso = pasosDe(12)
 // En `ataque` el cursor llega al portaaviones en el cuadro 13 (GOLPE en
 // tomas.mjs), y desde ahí lo parte en dos.
 export const SONIDOS = [
+  // Cada final con su música.
+  { tomas: ['caos', 'lagrima', 'ataque', 'hundimiento'], musica: 'final-hundir' },
+  { toma: 'alejan', musica: 'final-vivir' },
   { tomas: ['llega', 'aire', 'mira', 'espalda', 'harari', 'vuelve', 'dios', 'retira', 'lagrima'], nombre: 'mar-desde-cubierta' },
   { tomas: ['caza', 'persigue', 'huye'], nombre: 'cubierta' },
   { tomas: ['ataque', 'hundimiento', 'alejan'], nombre: 'mar' },

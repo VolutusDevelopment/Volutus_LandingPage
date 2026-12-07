@@ -26,6 +26,9 @@ const caminata = caminataDe(10)
 // 16 (SE_SIENTA).
 export const SONIDOS = [
   { tomas: EN_CABINA, nombre: 'cabina-duky' },
+  { toma: 'retirada', nombre: 'cielo' },
+  // La pelea, con su música, hasta que duky se retira.
+  { tomas: EN_EL_AIRE.slice(0, EN_EL_AIRE.indexOf('retirada') + 1), musica: 'ataque' },
   { tomas: ['frente', 'costado'], nombre: 'motor-f22' },
   { toma: 'cola', nombre: 'motor-f22', lejos: 0.5 },
   // Dispara sin parar de `patrones` a `cero`, donde el último tiro sale en el

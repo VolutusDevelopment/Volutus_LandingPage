@@ -1,6 +1,6 @@
 import { ALTO, ANCHO } from '../lib/operacion-venganza/escena1.js'
 import { FINALES } from '../lib/operacion-venganza/escena12.js'
-import { CARGAS } from '../lib/operacion-venganza/cargas.js'
+import { CARGAS, PREGUNTA, rutaDe } from '../lib/operacion-venganza/cargas.js'
 import { NIVELES, PAGINAS, siguienteDe } from '../lib/operacion-venganza/juego.js'
 import { BORDE, FLECHA, HUELLA } from '../lib/operacion-venganza/flecha.js'
 import { CUADROS_DE_RETRATO, RETRATOS, rutaDeRetratos } from '../lib/operacion-venganza/cazas.js'
@@ -70,9 +70,15 @@ function PantallaDeCarga({ ruta, nombre, tira, quieto, paso, destellos, corredor
   )
 }
 
+// Empieza mirando a quien juega, con la pregunta (`Pregunta`); al responder,
+// operacion-venganza.js lo celebra (`carga-celebra`) y después camina.
 function Pato({ tira, quieto, paso, destellos, escondido }) {
   return (
-    <div className={`carga-pato${quieto ? ' carga-quieto' : ''}`} style={{ '--tira': `url('${tira}')`, animationDuration: paso && `${paso}s` }} hidden={escondido}>
+    <div
+      className={`carga-pato carga-mira${quieto ? ' carga-quieto' : ''}`}
+      style={{ '--tira': `url('${tira}')`, '--mira': `url('${rutaDe(tira, 'mira')}')`, '--celebra': `url('${rutaDe(tira, 'celebra')}')`, '--paso': paso && `${paso}s` }}
+      hidden={escondido}
+    >
       {destellos?.map(([x, y], k) => (
         <span key={k} className="carga-destello" style={{ left: `${x}%`, top: `${y}%`, animationDelay: `-${(k * 0.37).toFixed(2)}s` }} />
       ))}
@@ -120,6 +126,7 @@ function Escenas() {
         <button className="escena-boton escena-saltar" type="button">
           Saltar escena
         </button>
+        <BotonDeSonido />
         <button className="escena-boton escena-siguiente" type="button">
           Siguiente
         </button>
@@ -189,6 +196,7 @@ function Nivel({ enlace, nivel, nombre }) {
 
       <header className="nivel-arriba">
         <p className="nivel-nombre">{`Nivel ${nivel} · ${nombre}`}</p>
+        <BotonDeSonido />
         <button className="juego-ventana nivel-pausa" type="button" aria-pressed="false">
           Pausa
         </button>
@@ -293,10 +301,43 @@ function Nivel({ enlace, nivel, nombre }) {
   )
 }
 
+// Lo que pregunta quien camina en la carga: con un clic, el navegador deja
+// sonar el juego. No es un formulario: son dos botones.
+function Pregunta() {
+  return (
+    <div className="carga-pregunta juego-ventana" role="group" aria-labelledby="carga-pregunta">
+      <p id="carga-pregunta">{PREGUNTA}</p>
+      <div className="juego-menu">
+        <button className="juego-opcion" type="button" data-sonido="si">
+          Sí
+        </button>
+        <button className="juego-opcion" type="button" data-sonido="no">
+          No
+        </button>
+      </div>
+    </div>
+  )
+}
+
+// Con o sin sonido, en las escenas y en los niveles: un altavoz, con sus
+// ondas o tachado. Todos los del juego van juntos (operacion-venganza.js).
+function BotonDeSonido() {
+  return (
+    <button className="venganza-sonido" type="button" aria-label="Sonido" aria-pressed="false">
+      <svg width="24" height="24" viewBox="0 0 12 12" shapeRendering="crispEdges" aria-hidden="true">
+        <path fill="currentColor" d="M1 4h2v4H1zM3 4h1V3h1V2h1v8H5V9H4V8H3z" />
+        <path className="venganza-sonido-ondas" fill="currentColor" d="M7 5h1v2H7zM8 3h1v1H8zM9 4h1v4H9zM8 8h1v1H8z" />
+        <path className="venganza-sonido-tachado" fill="currentColor" d="M7 4h1v1H7zM8 5h1v2H8zM9 4h1v1H9zM7 7h1v1H7zM9 7h1v1H9z" />
+      </svg>
+    </button>
+  )
+}
+
 function Carga({ titulo, salir, children }) {
   return (
     <section className="carga" aria-label={titulo}>
       {children}
+      <Pregunta />
       <div className="carga-barra" role="progressbar" aria-label="Cargando el juego" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
         <div className="carga-llena" />
       </div>

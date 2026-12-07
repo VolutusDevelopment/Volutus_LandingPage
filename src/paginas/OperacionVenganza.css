@@ -70,7 +70,29 @@
   height: var(--lado);
   background: var(--tira) 0 0 / calc(var(--lado) * 8) var(--lado) no-repeat;
   image-rendering: pixelated;
-  animation: carga-pasos 0.8s steps(8) infinite;
+  animation: carga-pasos var(--paso, 0.8s) steps(8) infinite;
+}
+
+/* De frente, hablándole a quien juega mientras le pregunta: su tira `mira`,
+   de ocho cuadros, también la de Duky. */
+.carga-pato.carga-mira {
+  background-image: var(--mira);
+  background-size: calc(var(--lado) * 8) var(--lado);
+  animation: carga-pasos 1.6s steps(8) infinite;
+}
+
+/* Al responder la pregunta lo celebra una vez, de frente, y queda en su último
+   cuadro, en reposo, hasta que camina. */
+.carga-pato.carga-celebra {
+  background-image: var(--celebra);
+  background-size: calc(var(--lado) * 16) var(--lado);
+  animation: carga-celebra 2.4s steps(15) forwards;
+}
+
+@keyframes carga-celebra {
+  to {
+    background-position: calc(var(--lado) * -15) 0;
+  }
 }
 
 .carga-pato[hidden] {
@@ -168,6 +190,47 @@
   }
 }
 
+/* La pregunta, en una ventana del juego pegada bajo quien la hace (a la
+   altura de su sombra), con su cola de pixeles hacia él. Mientras pregunta,
+   no dice «Cargando»: así cabe en las pantallas bajas. Al responder se va. */
+.carga-pregunta {
+  position: relative;
+  z-index: 1;
+  max-width: min(100%, 30em);
+  margin-top: calc(-1 * var(--e-8));
+  padding: var(--letra-juego) calc(1.5 * var(--letra-juego)) calc(var(--letra-juego) / 2);
+}
+
+.carga-pregunta::before {
+  content: '';
+  position: absolute;
+  bottom: 100%;
+  left: 50%;
+  width: 21px;
+  height: 12px;
+  margin: 0 0 3px -10px;
+  background: #ffffff;
+  clip-path: polygon(0 12px, 0 9px, 3px 9px, 3px 6px, 6px 6px, 6px 3px, 9px 3px, 9px 0, 12px 0, 12px 3px, 15px 3px, 15px 6px, 18px 6px, 18px 9px, 21px 9px, 21px 12px);
+}
+
+.carga-pregunta[hidden] {
+  display: none;
+}
+
+.carga-pregunta:not([hidden]) ~ .carga-texto {
+  display: none;
+}
+
+.carga-pregunta p {
+  margin: 0;
+}
+
+.carga-pregunta .juego-menu {
+  grid-auto-flow: column;
+  justify-content: start;
+  gap: calc(3 * var(--letra-juego));
+}
+
 .carga-barra {
   box-sizing: content-box;
   width: calc(var(--bloques) * 20px);
@@ -219,11 +282,12 @@
     display: grid;
     grid-template-areas:
       'pato .'
+      'pato pregunta'
       'pato barra'
       'pato texto'
       'pato salir'
       'pato .';
-    grid-template-rows: 1fr auto auto auto 1fr;
+    grid-template-rows: 1fr auto auto auto auto 1fr;
     place-items: center;
     gap: 0;
   }
@@ -232,6 +296,23 @@
   .carga > .carga-pato:not(.carga-cruza) {
     grid-area: pato;
     margin-right: var(--e-8);
+  }
+
+  .carga-pregunta {
+    grid-area: pregunta;
+    margin: 0 0 var(--e-4);
+  }
+
+  /* Al lado, la cola apunta a quien pregunta. */
+  .carga-pregunta::before {
+    top: 50%;
+    right: 100%;
+    bottom: auto;
+    left: auto;
+    width: 12px;
+    height: 21px;
+    margin: -10px 3px 0 0;
+    clip-path: polygon(12px 0, 9px 0, 9px 3px, 6px 3px, 6px 6px, 3px 6px, 3px 9px, 0 9px, 0 12px, 3px 12px, 3px 15px, 6px 15px, 6px 18px, 9px 18px, 9px 21px, 12px 21px);
   }
 
   .carga-barra {
@@ -536,6 +617,56 @@
 
 .escena-boton:hover {
   border-color: currentColor;
+}
+
+/* El altavoz: con ondas, suena; tachado, no. En las escenas va bajo
+   «Siguiente» y, donde cabe, arriba al medio, entre él y «Saltar escena»; en
+   los niveles, junto a la pausa. */
+.venganza-sonido {
+  display: inline-grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.venganza-sonido:hover {
+  color: #f2c440;
+}
+
+.venganza-sonido:focus-visible {
+  outline-color: #f2c440;
+}
+
+.venganza-sonido[aria-pressed='true'] .venganza-sonido-tachado,
+.venganza-sonido[aria-pressed='false'] .venganza-sonido-ondas {
+  display: none;
+}
+
+.escena .venganza-sonido {
+  position: absolute;
+  top: calc(max(var(--e-4), env(safe-area-inset-top)) + 44px + var(--e-2));
+  right: max(var(--e-4), env(safe-area-inset-right));
+}
+
+@media (min-width: 600px) {
+  .escena .venganza-sonido {
+    top: max(var(--e-4), env(safe-area-inset-top));
+    right: auto;
+    left: 50%;
+    translate: -50% 0;
+  }
+}
+
+.nivel-arriba .venganza-sonido {
+  margin-left: auto;
+  color: #ffffff;
+  filter: drop-shadow(2px 2px 0 #0a1a2a);
 }
 
 /* ---- El final ----
@@ -1212,7 +1343,9 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .carga-pato {
+  .carga-pato,
+  .carga-pato.carga-mira,
+  .carga-pato.carga-celebra {
     animation: none;
   }
 

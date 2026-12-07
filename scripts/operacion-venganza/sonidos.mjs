@@ -73,6 +73,13 @@ const PASOS = {
   'carrera-marinero': carrera('a panicked sailor in rubber-soled work boots'),
 }
 
+const ruido = (donde) => ({
+  nivel: 'apenas',
+  segundos: 10,
+  bucle: true,
+  fondo: true,
+  texto: `Very low, steady room tone ${donde}, like brown noise, completely uniform from the first second to the last, no events, no tones, no voices`,
+})
 const ambiente = (nivel, texto, detalles) => ({ nivel, segundos: 10, bucle: true, fondo: true, texto, detalles })
 const SIN_EVENTOS = 'steady and even, with no distinct events'
 const EN_CUBIERTA = ['gaviota-1', 'gaviota-2', 'gaviota-3', 'rafaga-en-cubierta']
@@ -110,7 +117,19 @@ export const COMUNES = {
   'escotilla-lejana': lejano([9, 22], 'A heavy steel hatch slams shut with a dull metallic thud and its latch clanks'),
   'cadenas-lejanas': lejano([11, 26], 'Tie-down chains rattle and clink as deck crews move them'),
   'tractor-lejano': lejano([14, 30], 'A small aircraft tow tractor drives slowly past on the flight deck above, its diesel engine puttering'),
-  ropa: roce('the short rustle of a uniform sleeve as someone moves their arm, soft fabric, close'),
+  ropa: { ...roce('the short rustle of a uniform sleeve as someone moves their arm, soft fabric, close'), variantes: 4 },
+  // Los ruidos de fondo: la capa de abajo de cada lugar, casi inaudible, que
+  // se pone sola debajo de su ambiente (ver `capasDe`).
+  'ruido-casco': ruido('inside a huge steel ship: a deep, constant hull hum and faint machinery vibration'),
+  'ruido-cabina': ruido('in a fighter jet cockpit: the faint electrical hum of avionics and a soft airflow hiss from the vents'),
+  'ruido-mar': ruido('outdoors far out at sea: a soft broadband wind wash and a distant surf hiss'),
+  'ruido-viento': ruido('at high altitude: a soft, even rushing hiss of thin wind'),
+  // Lo que se mueve en una toma en que nadie camina: quien está en la cabina
+  // toca los mandos, y el caza que vuela, se ladea.
+  mandos: { nivel: 'susurro', segundos: 0.9, variantes: 4, texto: "Starting right away: a gloved hand on a fighter jet control stick: a soft leather glove creak, a small switch click and a seat harness strap rustle" },
+  alabeo: { nivel: 'medio', segundos: 2, variantes: 3, texto: 'A fighter jet banking in flight, heard from close: a smooth airy whoosh of air over the wings rising and falling, the engine roar shifting' },
+  // La bocina del portaaviones, que se oye lejos sobre el mar.
+  bocina: { nivel: 'alto', segundos: 4, texto: "A huge aircraft carrier's deep ship horn blowing one long, low blast across the open sea, echoing far over the water" },
   // Duck-One se mueve con todas sus medallas: un sonido por movimiento, y
   // varias versiones de cada uno, que nunca suenan dos veces seguidas igual.
   'duck-one-brazo': deDuckOne(0.8, 4, 'the short stiff rustle of a uniform sleeve moving, and many small light medals clinking and tinkling'),
@@ -243,9 +262,34 @@ export const rutaDeSonidoDeCombate = (nombre) => (COMUNES[nombre] ? rutaComun(no
 // Un sonido sin `texto` es el que ya se pidió, el común o el de la escena, y
 // suena como se pidió: con su nivel, su largo y, si se repetía, repitiéndose.
 // Los `detalles` de un fondo común van en las mismas tomas que él.
-export const sonidosDe = (TOMAS, SONIDOS) => {
+// Cada toma lleva sus capas: el ruido de fondo de su lugar (lo dice su primer
+// ambiente) y, si nada se mueve en ella, un movimiento a un tercio de la tira:
+// las medallas de duck-one si habla él, o lo del lugar. La música (`musica`)
+// no es un sonido de la escena: la pone el juego.
+const LUGARES = [
+  [/^sala/, 'ruido-casco', 'ropa'],
+  [/^cabina/, 'ruido-cabina', 'mandos'],
+  [/^(cubierta|mar-desde-cubierta|alarma|corren)$/, 'ruido-mar', 'ropa'],
+  [/^mar$/, 'ruido-mar'],
+  [/^(cielo|motor-)/, 'ruido-viento', 'alabeo'],
+]
+const capasDe = (TOMAS, SONIDOS, pedidos) => {
+  const esFondo = (s) => Boolean((COMUNES[s.nombre] ?? pedidos[s.nombre ?? s.toma] ?? s).fondo)
+  return TOMAS.flatMap((toma) => {
+    const de = SONIDOS.filter((s) => !s.musica && (s.tomas ?? [s.toma]).includes(toma.id))
+    const fondo = de.find(esFondo)
+    const [, ruido, movimiento] = (fondo && LUGARES.find(([lugar]) => lugar.test(fondo.nombre ?? fondo.toma))) ?? []
+    if (!ruido) return []
+    if (de.some((s) => !esFondo(s))) return [{ toma: toma.id, nombre: ruido }]
+    const gesto = toma.lineas.some((l) => l.quien === 'Duck-One') ? 'duck-one-brazo' : movimiento
+    return [{ toma: toma.id, nombre: ruido }, ...(gesto ? [{ toma: toma.id, nombre: gesto, cuadro: Math.floor(cuadrosDe(toma) * 0.3) }] : [])]
+  })
+}
+
+export const sonidosDe = (TOMAS, conMusica) => {
+  const SONIDOS = conMusica.filter((s) => !s.musica)
   const pedidos = Object.fromEntries(SONIDOS.filter((s) => s.texto).map((s) => [s.nombre ?? s.toma, s]))
-  const conDetalles = SONIDOS.flatMap((sonido) => [
+  const conDetalles = [...SONIDOS, ...capasDe(TOMAS, SONIDOS, pedidos)].flatMap((sonido) => [
     sonido,
     ...(COMUNES[sonido.nombre]?.detalles ?? []).map((nombre) => ({ tomas: sonido.tomas ?? [sonido.toma], nombre })),
   ])
@@ -279,7 +323,7 @@ export const sonidosDe = (TOMAS, SONIDOS) => {
 }
 
 // Nada de voces: el modelo las pone donde hay alguien o algo con vida.
-const SIN_VOCES = '; no human voice, no speech, no shouting'
+const SIN_VOCES = '; no human voice, no human speech, no human shouting'
 
 const pedir = (cliente, { texto, segundos, bucle, tramo }) =>
   cliente.textToSoundEffects.convert({

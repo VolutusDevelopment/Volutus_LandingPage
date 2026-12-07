@@ -8,18 +8,42 @@
 // es lo que dura un ciclo de la tira, en segundos (0,8 si no lo dice), y
 // `destellos`, dónde brillan alrededor de la cara: [x, y] en porcentaje de la
 // caja.
+//
+// Al empezar, quien camina se detiene, mira a quien juega (su tira `mira`,
+// hablando de frente) y le hace la `PREGUNTA`. Responda lo que responda, lo
+// celebra (su tira `celebra`, de `FESTEJO` cuadros) antes de seguir. Con
+// sonido, sus `pasos` suenan dos por ciclo de la tira, y su `adorno` (las
+// medallas de duck-one, que se mueven mientras camina; o, cada tantos
+// segundos, los destellos de Duke y el chirrido de Duky); al voltearse suena
+// su `gira`.
 
 export const LADO = 72
-export const CUADROS = 8
 
-const marinero = (k, datos) => ({ tira: `/operacion-venganza/cargas/marinero-${k}.png`, ...datos })
+export const PREGUNTA = 'Este juego se disfruta mejor con sonido. ¿Aceptas?'
+// La tira de una `pose` de quien camina: `mira` o `celebra`.
+export const rutaDe = (tira, pose) => tira.replace(/\.png$/, `-${pose}.png`)
+export const CUADROS = 8
+export const FESTEJO = 16
+
+const marinero = (k, datos) => ({ tira: `/operacion-venganza/cargas/marinero-${k}.png`, pasos: 'carrera-marinero', ...datos })
 
 export const CARGAS = {
-  '/operacion-venganza/carga-duck-one': { nombre: 'duck-one camina', tira: '/operacion-venganza/cargas/duck-one.png', escenas: [1, 2, 3] },
+  '/operacion-venganza/carga-duck-one': {
+    nombre: 'duck-one camina',
+    quien: 'Duck-One',
+    tira: '/operacion-venganza/cargas/duck-one.png',
+    escenas: [1, 2, 3],
+    pasos: 'paso-duck-one',
+    adorno: ['medallas'],
+    gira: 'duck-one-gira',
+  },
   '/operacion-venganza/carga-duke': {
     nombre: 'Duke camina',
+    quien: 'Duke SkyDucker',
     tira: '/operacion-venganza/cargas/duke.png',
     escenas: [4, 5],
+    pasos: 'paso-duke',
+    adorno: ['destello', 3.6],
     destellos: [
       [30, 12],
       [76, 8],
@@ -28,9 +52,23 @@ export const CARGAS = {
       [54, 0],
     ],
   },
-  '/operacion-venganza/carga-moby-duck': { nombre: 'Moby camina', tira: '/operacion-venganza/cargas/moby-duck.png' },
-  '/operacion-venganza/carga-duky': { nombre: 'Duky, quieto', tira: '/operacion-venganza/cargas/duky.png', quieto: true, escenas: [6, 7, 8, 9] },
-  '/operacion-venganza/carga-almirante': { nombre: 'El almirante camina', tira: '/operacion-venganza/cargas/almirante.png', paso: 1.8, escenas: [10, 11, 12] },
+  '/operacion-venganza/carga-moby-duck': { nombre: 'Moby camina', quien: 'Moby-Duck', tira: '/operacion-venganza/cargas/moby-duck.png', pasos: 'paso-moby' },
+  '/operacion-venganza/carga-duky': {
+    nombre: 'Duky, quieto',
+    quien: 'Duky',
+    tira: '/operacion-venganza/cargas/duky.png',
+    quieto: true,
+    escenas: [6, 7, 8, 9],
+    adorno: ['chirrido-duky', 4],
+  },
+  '/operacion-venganza/carga-almirante': {
+    nombre: 'El almirante camina',
+    quien: 'Almirante',
+    tira: '/operacion-venganza/cargas/almirante.png',
+    paso: 1.8,
+    escenas: [10, 11, 12],
+    pasos: 'paso-almirante',
+  },
   '/operacion-venganza/carga-marineros': {
     nombre: 'Los marineros corren',
     corredores: [
