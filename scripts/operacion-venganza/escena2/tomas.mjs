@@ -7,7 +7,7 @@
 // 'cursor' o 'huella', como desde el atacante en la escena 1.
 
 import { ASIENTOS, ENTRADA, K, PUERTA, anteLaCamara, desdeDuky, enUnidades, entra, fase, girar, giroHacia, huecoDePuerta, recorrido, reunion } from './reunion.mjs'
-import { EN_BRAZOS, PRENDIDO, SIN_HUMO, almirante, duckOne, duke, duky, dukyEnBrazos, marinero, moby, silueta } from './patoon.mjs'
+import { AIRE, EN_BRAZOS, PRENDIDO, SIN_HUMO, almirante, duckOne, duke, duky, dukyEnBrazos, marinero, moby, silueta } from './patoon.mjs'
 import { FOTOS_3D } from './fotos.mjs'
 import { PANTALLA } from '../escena1/lugares.mjs'
 import { silaba, suave } from '../escena1/personajes.mjs'
@@ -255,7 +255,7 @@ export const TOMAS_3D = {
   // Los mira de a uno y vuelve al frente.
   noot: { escena: anteDuky((u) => ({ duky: duky.mira((u - 0.08) / 0.84, AL_EQUIPO) })), camara: A_DUKY },
   ese: { escena: anteDuky((u) => ({ moby: [moby.hablando(u, PRENDIDO), aDuky('moby', 1)] })), camara: fija([-0.1, 1.75, -2.1], [-1.0, 0.95, 1.0], 50) },
-  desinfla: { escena: anteDuky((u) => ({ duky: duky.seDesinfla(u) })), camara: A_DUKY },
+  desinfla: { escena: anteDuky((u) => ({ duky: duky.seDesinfla(u) })), camara: A_DUKY, hule: AIRE.desinfla },
 
   // La baliza sigue girando, al ritmo de siempre, mientras duky se vuelve a
   // inflar del susto.
@@ -266,6 +266,7 @@ export const TOMAS_3D = {
         return [...reunion({ u, pantalla: modo, alarma: prendida, figuras: elenco(u, { duckOne: [duckOne.carpeta(1), DUCK_A_LA_MESA], moby: moby.sentado(u, PRENDIDO), duky: duky.seInfla(u) }) }), ...velo(prendida)]
       },
       camara: () => CAMARA_DE_LA_ALARMA,
+      hule: AIRE.infla,
     },
     0,
     27 / 12,

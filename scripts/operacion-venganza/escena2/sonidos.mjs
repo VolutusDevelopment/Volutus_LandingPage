@@ -10,8 +10,9 @@ import { TOMAS } from '../../../src/lib/operacion-venganza/escena2.js'
 // final suena 1,8 s después de empezar), el marinero se inclina sobre el
 // sillón del 15 al 20,6 y deja a duky en el 20,6, cada foto se asienta en el 2,5,
 // el 12,5 y el 22,5, el palo toca la pantalla en el 1,7 y el 7,5 de cada
-// vuelta, duky se desinfla del 2 al 10 y la carpeta se cierra en el 5. Los
-// que se van se paran de sus sillones: moby en el 0 y duke en el 2.
+// vuelta y la carpeta se cierra en el 5. Los que se van se paran de sus
+// sillones: moby en el 0 y duke en el 2. Duky se desinfla en `desinfla` y se
+// vuelve a inflar en `alarma`, y suena como se mueve (hule.mjs).
 const paso = pasosDe(2)
 const caminata = caminataDe(2)
 
@@ -100,15 +101,9 @@ export const SONIDOS = [
   { toma: 'tos', nombre: 'encendedor', cuadro: 3 },
   { toma: 'expediente', nivel: 'suave', texto: 'Quickly flipping through paper pages in a folder' },
   { toma: 'miran', nombre: 'sillas-giran' },
-  {
-    toma: 'desinfla',
-    nivel: 'medio',
-    cuadro: 2,
-    segundos: 1.5,
-    texto: 'A rubber duck toy slowly deflating: a steady squeaky whistle of escaping air for one second, then a soft rubbery wobble',
-  },
+  { toma: 'desinfla', nombre: 'hule-desinfla', nivel: 'medio' },
   { toma: 'alarma', nombre: 'alarma', adentro: true },
-  { toma: 'alarma', nombre: 'reinfla', nivel: 'medio', segundos: 1, texto: 'A rubber duck toy suddenly reinflates with a quick rising squeaky whoosh of air and a little bounce' },
+  { toma: 'alarma', nombre: 'hule-alarma', nivel: 'medio' },
   { toma: 'carpeta', nivel: 'alto', cuadro: 3.5, segundos: 0.5, texto: 'A thick cardboard folder snapped shut with one quick sharp slap' },
   { toma: 'porfin', nombre: 'silla' },
   // Se van todos, cada uno con su paso; la puerta queda abierta.

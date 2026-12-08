@@ -126,7 +126,10 @@ function Escenas() {
         <button className="escena-boton escena-saltar" type="button">
           Saltar escena
         </button>
-        <BotonDeSonido />
+        <span className="escena-iconos">
+          <BotonDeSonido />
+          <BotonDePantallaCompleta />
+        </span>
         <button className="escena-boton escena-siguiente" type="button">
           Siguiente
         </button>
@@ -293,6 +296,20 @@ function BotonDeSonido() {
         <path fill="currentColor" d="M1 4h2v4H1zM3 4h1V3h1V2h1v8H5V9H4V8H3z" />
         <path className="venganza-sonido-ondas" fill="currentColor" d="M7 5h1v2H7zM8 3h1v1H8zM9 4h1v4H9zM8 8h1v1H8z" />
         <path className="venganza-sonido-tachado" fill="currentColor" d="M7 4h1v1H7zM8 5h1v2H8zM9 4h1v1H9zM7 7h1v1H7zM9 7h1v1H9z" />
+      </svg>
+    </button>
+  )
+}
+
+// La pantalla completa, en las escenas: cuatro esquinas que se abren o se
+// cierran. Escondido hasta que operacion-venganza.js ve que el navegador la
+// deja (en el iPhone, no).
+function BotonDePantallaCompleta() {
+  return (
+    <button className="venganza-completa" type="button" aria-label="Pantalla completa" aria-pressed="false" hidden>
+      <svg width="24" height="24" viewBox="0 0 12 12" shapeRendering="crispEdges" aria-hidden="true">
+        <path className="venganza-completa-abrir" fill="currentColor" d="M2 2h3v1H3v2H2zM7 2h3v3H9V3H7zM2 7h1v2h2v1H2zM9 7h1v3H7V9h2z" />
+        <path className="venganza-completa-cerrar" fill="currentColor" d="M4 2h1v3H2V4h2zM7 2h1v2h2v1H7zM2 7h3v3H4V8H2zM7 7h3v1H8v2H7z" />
       </svg>
     </button>
   )

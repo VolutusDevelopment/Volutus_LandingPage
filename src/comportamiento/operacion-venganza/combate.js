@@ -1574,7 +1574,7 @@ const prestar = {
 // mismo lado; y viran a lo lejos para acercarse otra vez. Los viajes son
 // siempre los mismos y salen de un mazo: ninguno se repite hasta que pasaron
 // todos. Si vuelan dos, una de las cartas es la formación: llegan juntos y se
-// separan antes de la cámara (`romper`), y así empieza la portada. Cada
+// separan antes de la cámara (`romper`); la portada empieza de a uno. Cada
 // viraje lejano es a una de las LEJANIAS, nunca la misma dos veces seguidas.
 // Cada pasada suena con otra versión de su sonido, y todo se oye como de
 // verdad (`oirDeVerdad`).
@@ -1671,21 +1671,36 @@ function puesto({ lider, lado }) {
 }
 const enSuPuesto = (f) => f.ala.vuelo.tramo === 'forma' && f.ala.vuelo.enPuesto
 
-// Al empezar vienen de lejos hacia su primera pasada; si son dos, juntos: la
-// primera es la de la formación.
+// De dónde sale cada uno hacia su primera pasada, [adelante, a la derecha,
+// arriba] en metros de la cámara, según cuántos vuelan. Si son dos, el
+// primero sale cerca, para no hacerse esperar, y el otro, por el otro lado y
+// más atrás: pasa después.
+const SALIDAS = {
+  1: [[900, -400, 100]],
+  2: [
+    [500, -300, 100],
+    [1000, 350, 120],
+  ],
+}
+
+// Al empezar vienen de lejos hacia su primera pasada, de a uno. La primera
+// vuelta del mazo no trae la formación ni los viajes que cambian de
+// velocidad: así pasan en el orden de sus `SALIDAS`.
 function despegar() {
-  const [lider, ala] = Object.values(cazas)
-  mazo = []
+  const todos = Object.values(cazas)
+  const [lider, ala] = todos
   formacion = ala ? { lider, ala, lado: Math.random() < 0.5 ? -1 : 1, pide: null, rupturas: 0 } : null
-  ultimoViaje = formacion && FORMACION
-  lider.P = delante(ala ? [1500, -formacion.lado * 200, 140] : [900, -400, 100])
-  lider.vel = [0, 0, 0]
-  lider.vuelo = { tramo: 'lejos', viaje: ala ? FORMACION : sacarViaje() }
-  trazar(lider, ala ? 'junta' : 'ida')
-  lider.vel = esc(uni(res(lider.vuelo.blanco, lider.P)), AVIONES[lider.nombre].crucero)
-  lider.Fw = uni(lider.vel)
-  lider.Uw = uni(res([0, 1, 0], esc(lider.Fw, lider.Fw[1])))
-  if (ala) Object.assign(ala, { P: puesto(formacion), vel: lider.vel, Fw: lider.Fw, Uw: lider.Uw })
+  mazo = VIAJES.filter((v) => !v.rapidez)
+  ultimoViaje = null
+  todos.forEach((c, i) => {
+    c.P = delante(SALIDAS[todos.length][i])
+    c.vel = [0, 0, 0]
+    c.vuelo = { tramo: 'lejos', viaje: sacarViaje() }
+    trazar(c, 'ida')
+    c.vel = esc(uni(res(c.vuelo.blanco, c.P)), AVIONES[c.nombre].crucero)
+    c.Fw = uni(c.vel)
+    c.Uw = uni(res([0, 1, 0], esc(c.Fw, c.Fw[1])))
+  })
 }
 
 // Hacia dónde gira `c` (1 o −1) para virar hacia el lado `lado` de la

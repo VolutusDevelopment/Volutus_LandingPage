@@ -226,7 +226,7 @@ const despegando = (s) => {
 // respaldo (`pegar`, con `g` de 0 a 1): se achata contra él.
 const CARA = DUKY_HULE.slice(6)
 const PICO = DUKY_HULE[7]
-const caraQueJadea = (k) => [
+export const caraQueJadea = (k) => [
   ...CARA.filter((forma) => forma !== PICO),
   el(sum(PICO.c, [0, 0.03 + 0.05 * k, 0]), [0.36, 0.08, 0.32], C.picoHule, { rot: [0, 0, 6 + 10 * k] }),
   el(sum(PICO.c, [-0.04, -0.03 - 0.06 * k, 0]), [0.3, 0.07, 0.28], C.picoHule, { rot: [0, 0, -14 * k] }),
@@ -246,10 +246,12 @@ const pegar = (formas, g) => deformar(formas, [-1.2, -1.9, 0], [1 - 0.35 * g, 1 
 // Jadea `veces` por segundo, con fuerza `fuerza` (de 0 a 1).
 const jadea = (s, veces, fuerza = 1) => fuerza * (0.5 - 0.5 * Math.cos(s * Math.PI * 2 * veces))
 // En la pista va pegado al asiento; en el aire se suelta, se queda quieto y,
-// a su hora, jadea de la emoción: una vez cada 0,4 s.
+// a su hora, jadea de la emoción: una vez cada 0,4 s. Lo que se aprieta al
+// jadear es su aire, y suena con él (hule.mjs).
+const jadeo = (s) => jadea(Math.max(0, s - PISTA.feliz), 2.5, tramo(s, PISTA.feliz, PISTA.feliz + 0.4))
 const dukyDespega = (s) => {
   const g = tramo(s, PISTA.lanza, PISTA.lanza + 0.15) * (1 - tramo(s, PISTA.sale + 0.06, PISTA.sale + 0.42))
-  const k = jadea(Math.max(0, s - PISTA.feliz), 2.5, tramo(s, PISTA.feliz, PISTA.feliz + 0.4))
+  const k = jadeo(s)
   return pegar(aplastar(dukyFigura({ cara: g > 0.05 ? caraPegada(g) : caraQueJadea(k) }), k), g)
 }
 
@@ -395,6 +397,7 @@ export const TOMAS_3D = {
       const tiembla = s > PISTA.lanza && s < PISTA.sale + 0.15 ? 0.08 * Math.sin(Math.floor(s * 10) * 2.3) : 0
       return [punto(enCabina(sum(TABLERO.ojo, [0, tiembla, tiembla]))), punto(enCabina(TABLERO.mira)), TABLERO.campo, res(punto([0, 1, 0]), punto([0, 0, 0]))]
     },
+    hule: (u) => -jadeo(u * PISTA.dura),
   },
 
   // Desde su consola, junto a la pantalla, de frente al oficial; el almirante,

@@ -97,6 +97,7 @@ function duracionesDe(toma, modo) {
 export default function iniciar(raiz) {
   flecha(raiz)
   altavoces(raiz)
+  pantallaCompleta(raiz)
   despertarCuandoSePueda()
   if ('carga' in raiz.dataset) return pantallaDeCarga(raiz)
   juego(raiz)
@@ -131,6 +132,21 @@ function altavoces(raiz) {
       if (encendido()) conSonido()
       mostrar()
     })
+  mostrar()
+}
+
+// La pantalla completa, donde el navegador la deja (Safari del iPhone no la
+// da para una página): la página entera, para que siga de las escenas a los
+// niveles. El botón dice si está y la pone o la quita; Esc también la quita.
+function pantallaCompleta(raiz) {
+  if (!document.fullscreenEnabled) return
+  const botones = raiz.querySelectorAll('.venganza-completa')
+  const mostrar = () => botones.forEach((boton) => boton.setAttribute('aria-pressed', String(Boolean(document.fullscreenElement))))
+  for (const boton of botones) {
+    boton.hidden = false
+    boton.addEventListener('click', () => (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen()).catch(() => {}))
+  }
+  document.addEventListener('fullscreenchange', mostrar)
   mostrar()
 }
 

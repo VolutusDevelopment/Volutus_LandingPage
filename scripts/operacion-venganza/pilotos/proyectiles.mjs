@@ -36,8 +36,25 @@ export const trazadora = (punta, cola, g) => {
   return [M.hueso(punta, a, g * 1.1, C.blanco, brilla(TRAZADORA.punta)), M.hueso(a, b, g, C.boca, brilla(TRAZADORA.cuerpo)), M.hueso(b, cola, g * 0.7, C.boca, brilla(TRAZADORA.cola))]
 }
 
-// El fogonazo en la boca de un cañón.
-export const fogonazo = (boca) => el(boca, [0.5, 0.35, 0.35], C.blanco, brilla(TRAZADORA.punta))
+// Lo que brilla a menos de CERCA m de la cámara no se pinta: pegado al lente,
+// un tiro de un par de pixeles llenaría el cuadro.
+const CERCA = 6
+const aCuanto = (p, [a, b]) => {
+  const ab = res(b, a)
+  const k = Math.max(0, Math.min(1, ab.reduce((s, v, i) => s + v * (p[i] - a[i]), 0) / ab.reduce((s, v) => s + v * v, 0)))
+  return Math.hypot(...res(p, lerp(a, b, k)))
+}
+
+// Un tiro visto desde `camara`: su trazadora de un par de pixeles de grueso.
+export const bala = (punta, cola, [ojo, , campo]) => (aCuanto(ojo, [cola, punta]) < CERCA ? [] : trazadora(punta, cola, grueso(punta, ojo, campo)))
+
+// El fogonazo en la boca de un cañón que dispara hacia `dir`: una llama
+// chica, de un cuarto de metro, con el centro al blanco vivo, que se asoma
+// por delante de su halo naranja.
+export const fogonazo = (boca, dir, [ojo]) =>
+  Math.hypot(...res(boca, ojo)) < CERCA
+    ? []
+    : orientado([el([0.08, 0, 0], [0.1, 0.07, 0.07], C.naranja, brilla(TRAZADORA.cuerpo)), el([0.14, 0, 0], [0.13, 0.035, 0.035], C.blanco, brilla(TRAZADORA.punta))], boca, uni(dir))
 
 // Un cuerpo con forma de misil de `largo` m a cada lado de su centro, de
 // `radio` m, en su rampa, con la ojiva, cuatro aletas y, si las lleva, `bandas`
@@ -54,15 +71,22 @@ const orientado = (formas, p, dir) => transformar([0, aGrados(Math.atan2(-dir[2]
 
 // Un misil que dejó `desde` hace `t` s hacia `destino`, y sigue de largo:
 // acelera con la llama encendida y suelta humo, que el `aire` (m/s, lo que
-// corren las nubes) se lleva hacia atrás. Con `guiado`, lleva la banda.
-export const misilEnVuelo = (desde, destino, t, aire, { guiado = true } = {}) => {
-  const dir = uni(res(destino, desde))
-  const donde = (s) => sum(desde, esc(dir, 20 * s + 300 * s * s))
-  const humo = [1, 2, 3, 4, 5, 6].map((j) => j * 0.04).filter((a) => a <= t)
-  return [
-    ...orientado([...cuerpo(1.2, 0.09, C.blanco, guiado ? [ROJO, AZUL] : []), el([-1.45, 0, 0], [0.3, 0.1, 0.1], C.naranja, brilla(LLAMA[0]))], donde(t), dir),
-    ...humo.map((a) => el(sum(donde(t - a), [-aire * a, 0, 0]), esc([1, 1, 1], 0.15 + 1.2 * a), C.humo)),
-  ]
+// corren las nubes) se lleva hacia atrás. Con `guiado`, lleva la banda. Con
+// `suelta`, cae esos segundos de su riel, apagado y con la punta hacia
+// `adelante` (hacia donde iba el caza), y recién ahí se enciende. Su humo no
+// se pinta a menos de CERCA m de la `camara`.
+export const misilEnVuelo = (desde, destino, t, aire, { guiado = true, suelta = 0, adelante = [1, 0, 0], camara: [ojo] = [] } = {}) => {
+  const cae = (s) => sum(desde, [0, -1.2 * s - 4.9 * s * s, 0])
+  const misil = (llama) => cuerpo(1.2, 0.09, C.blanco, guiado ? [ROJO, AZUL] : []).concat(llama ? [el([-1.45, 0, 0], [0.3, 0.1, 0.1], C.naranja, brilla(LLAMA[0]))] : [])
+  if (t < suelta) return orientado(misil(false), cae(t), uni(adelante))
+  const sale = cae(suelta)
+  const vuela = t - suelta
+  const dir = uni(res(destino, sale))
+  const donde = (s) => sum(sale, esc(dir, 20 * s + 300 * s * s))
+  // El humo: por donde pasó la llama en los instantes de antes, que el aire
+  // se lleva hacia atrás, unido en una estela que se ensancha.
+  const humo = [0, 1, 2, 3, 4, 5, 6].map((j) => j * 0.025).filter((a) => a <= vuela).map((a) => [sum(donde(vuela - a), sum(esc(dir, -1.45), [-aire * a, 0, 0])), 0.05 + 0.5 * a])
+  return [...orientado(misil(true), donde(vuela), dir), ...humo.slice(1).flatMap(([p, r], j) => (ojo && aCuanto(ojo, [humo[j][0], p]) < CERCA ? [] : [M.hueso(humo[j][0], p, r, C.humo, { flat: '#eceaf2' })]))]
 }
 
 // Una bomba verde que sale de `desde` hacia `destino`, frena y a los
@@ -90,12 +114,32 @@ export const bombaQueRevienta = (desde, destino, t, [ojo, , campo], { revienta =
 
 // El railgun de duky desde `boca` hacia `destino`: mientras se carga (`t` < 0),
 // un brillo violeta que crece en la boca; al disparar, el haz de núcleo blanco y
-// bordes violeta, con una onda en la boca, que se apaga en `dura` s.
+// bordes violeta, con un destello en la boca, que se apaga en `dura` s, y una
+// onda: un anillo de chispas que se abre alrededor del haz y se apaga en
+// `ONDA` s.
+const ONDA = 0.5
+const CHISPAS = 16
 export const railgun = (boca, destino, t, [ojo, , campo], { carga = 0.6, dura = 0.3 } = {}) => {
   const g = grueso(boca, ojo, campo)
   if (t < 0) return [el(boca, esc([1, 1, 1], g * (1 + 3 * Math.min(1, (t + carga) / carga))), C.blanco, brilla(RAILGUN.borde))]
-  if (t > dura) return []
-  const lejos = sum(boca, esc(uni(res(destino, boca)), 600))
+  const dir = uni(res(destino, boca))
+  const lado = uni([-dir[2], 0, dir[0]])
+  const alto = [dir[1] * lado[2], dir[2] * lado[0] - dir[0] * lado[2], -dir[1] * lado[0]]
+  const onda =
+    t < ONDA
+      ? Array.from({ length: CHISPAS }, (_, i) => {
+          const a = (i / CHISPAS) * Math.PI * 2
+          const p = sum(boca, sum(esc(sum(esc(lado, Math.cos(a)), esc(alto, Math.sin(a))), 0.6 + 10 * t), esc(dir, 3 * t)))
+          return el(p, esc([1, 1, 1], grueso(p, ojo, campo) * 1.5 * (1 - t / ONDA)), C.blanco, brilla(RAILGUN.aviso[0]))
+        })
+      : []
+  if (t > dura) return onda
+  const lejos = sum(boca, esc(dir, 600))
   const se = 1 - t / dura
-  return [M.hueso(boca, lejos, g * 3 * se + g, C.blanco, brilla(RAILGUN.borde)), M.hueso(boca, lejos, g * se + g * 0.5, C.blanco, brilla(RAILGUN.nucleo)), ...(t < 0.1 ? [el(boca, esc([1, 1, 1], g * 8), C.blanco, brilla(RAILGUN.nucleo))] : [])]
+  return [
+    M.hueso(boca, lejos, g * 3 * se + g, C.blanco, brilla(RAILGUN.borde)),
+    M.hueso(boca, lejos, g * se + g * 0.5, C.blanco, brilla(RAILGUN.nucleo)),
+    ...(t < 0.1 ? [el(boca, esc([1, 1, 1], g * 5), C.blanco, brilla(RAILGUN.nucleo))] : []),
+    ...onda,
+  ]
 }

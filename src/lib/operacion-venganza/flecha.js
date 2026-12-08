@@ -62,13 +62,17 @@ const TOPE = 100000
 export const escalaDe = (ancho, alto) => Math.max(2, Math.sqrt((ancho * alto) / TOPE), pixelDeLaEscena(ancho, alto))
 
 // Cuántos px de pantalla mide un pixel del cuadro de las escenas, como lo
-// dibuja el CSS (`.escena-cuadro` y `--banda`, en
+// dibuja el CSS (`.escena-cuadro`, `--banda-arriba` y `--banda-abajo`, en
 // src/paginas/OperacionVenganza.css): en 21:9 entre dos bandas, que en un
-// teléfono apaisado no van.
+// teléfono apaisado no van. Arriba, los botones; abajo, los renglones de los
+// subtítulos, de 22 px, y el nombre, de 13.
 function pixelDeLaEscena(ancho, alto) {
-  const rem = parseFloat(getComputedStyle(document.documentElement).fontSize)
-  const banda = ancho > alto && alto <= 500 ? 0 : (ancho < 360 ? 9.375 : 7.5) * rem + 32
-  return Math.min(ancho, ((alto - 2 * banda) * 21) / 9) / ANCHO
+  const angosta = ancho < 600
+  const renglones = ancho < 340 ? 5 : angosta ? 4 : 2
+  const arriba = 16 + (angosta ? 2 : 1) * (44 + 8)
+  const abajo = 8 + 1.5 * 13 + 8 + renglones * 1.35 * 22 + 16
+  const bandas = ancho > alto && alto <= 500 ? 0 : arriba + abajo
+  return Math.min(ancho, ((alto - bandas) * 21) / 9) / ANCHO
 }
 
 // Cuántos px de pantalla mide el pixel en que están escritas las velocidades

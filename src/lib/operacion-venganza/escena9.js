@@ -19,14 +19,16 @@ const DUKE = 'Duke SkyDucker'
 
 export const TOMAS = [
   { id: 'monitores', ms: 150, segunModo: true, lineas: [{ texto: 'En la sala de mando, Duck-One, Moby y Duke observan los monitores.' }] },
-  // Lo que graba la pelea de duky, con cortes entre cámaras de dentro y de
-  // fuera del caza (escena9/tomas.mjs).
-  { id: 'vuela', ms: 150, cuadros: 24, segunModo: true, lineas: [{ texto: 'En la pantalla, el Fantasma Amarillo vuela…' }] },
-  { id: 'ataca', ms: 150, cuadros: 36, segunModo: true, lineas: [{ texto: '…ataca…' }] },
+  // La pelea de duky, como en una película, en tres planos largos: los
+  // misiles, que empiezan en `vuela`, el railgun y el tonel de `esquiva`, a
+  // 100 ms por cuadro para que la acción no salte (escena9/tomas.mjs). Corren
+  // una vez: si dieran la vuelta, sus primeros cuadros asomarían al final.
+  { id: 'vuela', ms: 100, cuadros: 27, unaVez: true, lineas: [{ texto: 'En la pantalla, el Fantasma Amarillo vuela…' }] },
+  { id: 'ataca', ms: 100, cuadros: 54, unaVez: true, segunModo: true, lineas: [{ texto: '…ataca…' }] },
   {
     id: 'esquiva',
-    ms: 150,
-    cuadros: 24,
+    ms: 100,
+    cuadros: 36,
     unaVez: true,
     segunModo: true,
     lineas: [{ texto: { cursor: '…y esquiva al cursor.', huella: '…y esquiva al dedo.' } }],

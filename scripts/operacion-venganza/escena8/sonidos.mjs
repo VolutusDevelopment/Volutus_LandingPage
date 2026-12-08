@@ -108,7 +108,8 @@ export const SONIDOS = [
   // Desde la cabina, como se oye de verdad: los motores ya a toda potencia en
   // la catapulta, toda la toma; el disparo de la catapulta, que lo sacude
   // desde PISTA.lanza (0,36 s) hasta que deja la proa (1,86 s); el tren que
-  // sube en el 24, y duky, que jadea de la emoción desde el 39.
+  // sube en el 24, y duky, que jadea de la emoción desde el 39 y suena como se
+// aprieta (hule.mjs).
   {
     toma: 'despegue',
     nombre: 'acelera-duky',
@@ -134,13 +135,7 @@ export const SONIDOS = [
     segundos: 2,
     texto: 'Starting right away: inside a fighter jet cockpit in flight, the landing gear retracting, a short hydraulic whine and two solid thunks as the wheels lock up',
   },
-  {
-    toma: 'despegue',
-    nombre: 'despegue-feliz',
-    nivel: 'alto',
-    cuadro: 39,
-    texto: 'A rubber squeaky toy squeezed very fast over and over: quick high-pitched rubber squeaks in and out with little puffs of air, bouncy and giddy, a toy, not a person, no laughter',
-  },
+  { toma: 'despegue', nombre: 'hule-despegue', nivel: 'alto' },
   { tomas: EN_LA_TORRE, nombre: 'sala' },
   {
     tomas: ['pitido', 'termina', 'otroPitido'],

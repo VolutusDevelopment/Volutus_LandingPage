@@ -14,11 +14,11 @@
 //   juego repite (`tramoDe`) cierra sin corte. La capa lejana sale con los
 //   mismos tiempos que la cercana: el juego las cruza tiro a tiro.
 //
-// Cada cañón sale `sostenida`: arranca, repite su tramo mientras dispara y,
-// después del tramo, lo que queda al soltar (las colas de los últimos tiros,
-// los tubos que frenan y la compuerta que se cierra), que el juego toca desde
-// ahí con la misma ganancia. Y `corta`, una ráfaga entera, para las escenas.
-// De lejos no se oyen los tubos ni la compuerta: solo los tiros y su eco.
+// Cada cañón arranca, repite su tramo mientras dispara y, después del tramo,
+// suena lo que queda al soltar (las colas de los últimos tiros, los tubos que
+// frenan y la compuerta que se cierra), que el juego toca desde ahí con la
+// misma ganancia. De lejos no se oyen los tubos ni la compuerta: solo los
+// tiros y su eco.
 //
 //   node --env-file=.env.local scripts/operacion-venganza/rafagas.mjs
 //
@@ -49,16 +49,12 @@ export const PARTES = {
 // Desde dónde se oye cada tiro: su parte, cuánto suena antes de que lo tape
 // el que sigue (`corte`, s), en cuánto se apaga su estampido (`decae`, s: de
 // cerca, el de un tiro de verdad dura unos milisegundos; de lejos queda el
-// eco entero) y si se oyen los tubos y la compuerta. De frente, desde quien
-// recibe los tiros, las balas restallan al pasar (el `roce` de las escenas)
-// y el estampido del cañón llega `RETRASO` s después.
+// eco entero) y si se oyen los tubos y la compuerta.
 const LUGARES = {
   cerca: { parte: 'cerca', corte: 0.14, decae: { 'tiro-30': 0.025, 'tiro-20': 0.012 }, mecanica: true },
   lejos: { parte: 'lejos', corte: 0.9 },
   cabina: { parte: 'cabina', corte: 0.12, decae: { 'tiro-20': 0.015 }, mecanica: true },
-  frente: { parte: 'cerca', corte: 0.14, decae: { 'tiro-20': 0.012 }, chasquidos: true },
 }
-const RETRASO = 0.3
 // El azar de cada tubo sale de esta semilla. El segundo tubo de un cañón
 // doble sale corrido DESFASE s; la compuerta del
 // F-22 se abre estos s antes del primer tiro, y se cierra estos s después de
@@ -67,9 +63,7 @@ const SEMILLA = 7
 const DESFASE = 0.012
 const ABRE = 0.04
 const CIERRA = 0.35
-// Lo que dura lo parejo de una ráfaga corta, y lo que suena después de soltar,
-// en s.
-const CORTA = 0.25
+// Lo que suena después de soltar, en s.
 const DESPUES = 3
 
 // Lo que se arma: cada sonido, de qué cañón, desde dónde y cómo, con su capa
@@ -77,10 +71,8 @@ const DESPUES = 3
 // común, si está en COMUNES).
 const conCapaLejana = (rafaga) => [rafaga, { ...rafaga, lugar: 'lejos', lejana: true }]
 const RAFAGAS = [
-  ...Object.entries({ 'canon-gordo': 'gau-8', ametralladora: 'm61a1', 'canon-f22': 'm61a2' }).flatMap(([nombre, canon]) => conCapaLejana({ nombre, canon, lugar: 'cerca', forma: 'sostenida' })),
-  ...conCapaLejana({ nombre: 'canon-f22-corta', canon: 'm61a2', lugar: 'cerca', forma: 'corta', escena: 9 }),
-  { nombre: 'canon-f22-cabina', canon: 'm61a2', lugar: 'cabina', forma: 'sostenida', escena: 10 },
-  { nombre: 'canon-f22-de-frente', canon: 'm61a2', lugar: 'frente', forma: 'sostenida', escena: 10 },
+  ...Object.entries({ 'canon-gordo': 'gau-8', ametralladora: 'm61a1', 'canon-f22': 'm61a2' }).flatMap(([nombre, canon]) => conCapaLejana({ nombre, canon, lugar: 'cerca' })),
+  { nombre: 'canon-f22-cabina', canon: 'm61a2', lugar: 'cabina', escena: 10 },
 ]
 
 // Una parte desde su golpe (lo primero que llega a un tercio del pico, menos
@@ -129,17 +121,14 @@ const sumar = (y, x, en, ganancia = 1) => {
 
 // Lo que suena del cañón `canon` oído desde `lugar` en `largo` s, si dispara
 // hasta `soltar` s: sus tiros y, después, sus colas. Cada tubo a su cadencia
-// (el F-22 de Duky lleva uno por ala), y de frente, los chasquidos primero.
+// (el F-22 de Duky lleva uno por ala).
 function fuego(canon, lugar, soltar, largo) {
   const { cadencia, arranca, tiro } = CANONES[canon]
-  const { parte, corte, decae = {}, chasquidos } = LUGARES[lugar]
-  const capas = [[versionesDe(`${PARTES_EN}/${tiro}-${parte}.mp3`, PARTES[`${tiro}-${parte}`].variantes, corte, decae[tiro]), 1, chasquidos ? RETRASO : 0]]
-  if (chasquidos) capas.push([versionesDe(`${PUBLICO}/operacion-venganza/sonidos/roce.mp3`, 4, 0.05, 0.01), 0.8, 0])
+  const { parte, corte, decae = {} } = LUGARES[lugar]
+  const versiones = versionesDe(`${PARTES_EN}/${tiro}-${parte}.mp3`, PARTES[`${tiro}-${parte}`].variantes, corte, decae[tiro])
   const y = new Float32Array(Math.ceil(largo * MUESTRAS))
   cadencia.forEach((porSegundo, tubo) => {
-    for (const [versiones, ganancia, retraso] of capas)
-      for (const t of tiros(porSegundo, arranca, versiones.length, SEMILLA + tubo, soltar))
-        sumar(y, versiones[t.version], t.t + t.corre + tubo * DESFASE + retraso, t.volumen * ganancia)
+    for (const t of tiros(porSegundo, arranca, versiones.length, SEMILLA + tubo, soltar)) sumar(y, versiones[t.version], t.t + t.corre + tubo * DESFASE, t.volumen)
   })
   return y
 }
@@ -152,8 +141,8 @@ function alSoltar(y, canon, lugar, soltar) {
   if (CANONES[canon].compuerta) sumar(y, unaParte('compuerta-cierra'), soltar + CIERRA, 0.6)
 }
 
-function armar({ canon, lugar, forma }) {
-  const soltar = forma === 'corta' ? CANONES[canon].arranca + CORTA : tramoDe(canon)[1]
+function armar({ canon, lugar }) {
+  const soltar = tramoDe(canon)[1]
   const y = fuego(canon, lugar, soltar, soltar + DESPUES)
   alSoltar(y, canon, lugar, soltar)
   if (!CANONES[canon].compuerta) return y

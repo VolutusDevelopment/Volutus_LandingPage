@@ -691,8 +691,8 @@ export const CAZA_MOBY = [
 // El F-22 de Duky lleva pintura de guerra: negro entero, con la cúpula
 // dorada del real y, a cada costado, un contador de bajas en amarillo que
 // va de la cabina a la cola.
-const FURTIVO = ['#5c636c', '#2e333a', '#1d2026', '#0c0d10']
-const BOCA = '#0c0e12'
+export const FURTIVO = ['#5c636c', '#2e333a', '#1d2026', '#0c0d10']
+export const BOCA = '#0c0e12'
 
 // Lockheed Martin F-22A Raptor: 18,9 m de largo, 13,56 m de envergadura y
 // 5,08 m de alto, calcado de un plano de tres vistas. Morro con aristas,

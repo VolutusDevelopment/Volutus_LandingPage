@@ -133,14 +133,16 @@ export const aSuDistancia = (celdas, distancias, lejos, dibuja) => {
 
 // La misma toma 3D en una tira más larga, al mismo ritmo: el u de la tira
 // nueva recorre de `desde` a `hasta` del u de la vieja. Antes de 0 queda como
-// empieza, y después de 1 como termina, o sigue su ciclo.
-export const alargar = ({ escena, camara, encima, abre }, desde, hasta) => {
+// empieza, y después de 1 como termina, o sigue su ciclo. Con ella va el aire
+// de duky (`hule`, hule.mjs), si lo lleva.
+export const alargar = ({ escena, camara, encima, abre, hule }, desde, hasta) => {
   const viejo = (u) => desde + (hasta - desde) * u
   return {
     abre,
     escena: (u, modo) => escena(viejo(u), modo),
     camara: (u) => camara(viejo(u)),
     encima: encima && ((celdas, u, modo, distancias) => encima(celdas, viejo(u), modo, distancias)),
+    hule: hule && ((u) => hule(viejo(u))),
   }
 }
 

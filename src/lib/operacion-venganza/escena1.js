@@ -78,7 +78,7 @@ export const TOMAS = [
   {
     id: 'oficial',
     ms: 150,
-    lineas: [{ quien: OFICIAL, texto: 'Ninguna. El responsable parece haberlo hecho por diversión.' }],
+    lineas: [{ quien: OFICIAL, texto: 'Ninguna señor.' }],
   },
   {
     id: 'gafas',
@@ -87,7 +87,7 @@ export const TOMAS = [
     unaVez: true,
     lineas: [
       { texto: 'El almirante se quita lentamente las gafas.' },
-      { quien: ALMIRANTE, texto: '¿Por diversión?' },
+      { quien: ALMIRANTE, texto: '¿Habrá sido por diversión?' },
     ],
   },
   // La cámara recorre la pantalla, foto por foto, y gira hasta el oficial que
@@ -135,15 +135,15 @@ export const TOMAS = [
   {
     id: 'atardecer',
     ms: 300,
-    lineas: [{ texto: 'Se queda mirando el atardecer.' }, { quien: ALMIRANTE, texto: 'Llamen al escuadrón Patoon-4.' }],
+    lineas: [{ texto: 'Se queda mirando el atardecer.' }, { quien: ALMIRANTE, texto: 'Llama al escuadrón Patoon-4.' }],
   },
   {
     id: 'cuatro',
     ms: 150,
     segunModo: true,
     lineas: [
-      { quien: OFICIAL, texto: '¿A los cuatro mejores pilotos de la armada?' },
-      { quien: ALMIRANTE, texto: 'A los cuatro que están disponibles.' },
+      { quien: ALMIRANTE, texto: 'No me importa que sean unos ineptos fracasados,' },
+      { quien: ALMIRANTE, texto: 'son nuestra única esperanza' },
     ],
   },
   { id: 'silencio', ms: 150, unaVez: true, segunModo: true, lineas: [{ quien: OFICIAL, texto: '…' }] },

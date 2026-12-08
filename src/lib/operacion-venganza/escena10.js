@@ -8,7 +8,7 @@
  * scripts/operacion-venganza/escena10/sprites.mjs, desde las tomas en 3D.
  *
  * Desde la cabina de duky, con el indicador de munición, que baja de toma en
- * toma hasta cero; después, la sala de mando. Las líneas que nombran a quien
+ * toma hasta cero, o desde detrás de su caza; después, la sala de mando. Las líneas que nombran a quien
  * juega dicen cursor o dedo, según el modo, y las tomas que lo muestran van
  * `segunModo`. duck-one escribe como habla: sus faltas de ortografía son
  * suyas y van tal cual.
@@ -21,22 +21,23 @@ const DUKE = 'Duke SkyDucker'
 const segunQuien = (frase) => ({ cursor: frase('cursor'), huella: frase('dedo') })
 
 export const TOMAS = [
-  // La cabina de duky, cortada con tomas de afuera. Cada tira dura lo que se
-  // tarda en leer su línea: el ataque no se detiene.
+  // Un plano por toma, desde la cabina de duky o desde detrás del caza. Cada
+  // tira dura lo que se tarda en leer su línea: el ataque no se detiene.
   { id: 'patrones', segunModo: true, ms: 100, cuadros: 37, unaVez: true, lineas: [{ texto: segunQuien((el) => `El ${el} esquiva una sucesión de patrones cada vez más complejos.`) }] },
-  { id: 'frente', ms: 90, cuadros: 14, unaVez: true, lineas: [] },
   { id: 'lluvia', segunModo: true, ms: 100, cuadros: 34, unaVez: true, lineas: [{ texto: 'La pantalla se llena de proyectiles y de munición derrochada.' }] },
-  { id: 'costado', segunModo: true, ms: 90, cuadros: 14, unaVez: true, lineas: [] },
   { id: 'secuencia', segunModo: true, ms: 100, cuadros: 25, unaVez: true, lineas: [{ texto: 'Duky ejecuta una última secuencia, precisa…' }] },
   { id: 'cola', segunModo: true, ms: 100, cuadros: 30, unaVez: true, lineas: [{ texto: segunQuien((el) => `…que obliga al ${el} a moverse sin descanso.`) }] },
   { id: 'cero', segunModo: true, ms: 150, cuadros: 24, unaVez: true, lineas: [{ texto: 'Finalmente, el indicador de munición llega a cero.' }] },
   { id: 'silencio', segunModo: true, ms: 150, lineas: [{ texto: 'Silencio.' }] },
 
   // Desde el tablero, y desde afuera. Sin balas, vuelve a ser un pato de hule.
+  // El chillido corre una vez, lo que tardan sus líneas: sus apretones y su
+  // grito son los de su sonido.
   {
     id: 'chillido',
     ms: 100,
-    cuadros: 24,
+    cuadros: 76,
+    unaVez: true,
     lineas: [{ texto: 'Duky se descontrola: es su primera misión fallida y no lo puede soportar.' }, { texto: 'Se retira con un chillido de guerra y de rabia.' }],
   },
   { id: 'retirada', ms: 150, cuadros: 32, unaVez: true, lineas: [{ texto: 'Su caza se da la vuelta rápidamente y se dirige al portaaviones.' }] },
