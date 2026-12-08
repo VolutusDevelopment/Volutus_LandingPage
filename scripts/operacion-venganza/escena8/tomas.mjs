@@ -15,13 +15,14 @@ import { EN_BRAZOS, duky, marinero } from '../escena2/patoon.mjs'
 import { el, transformar } from '../pilotos/tres.mjs'
 import { DUKY as DUKY_HULE, RAMPAS as C, hueso } from '../pilotos/modelos.mjs'
 import { PERSONAJES, dukyFigura, figura, manosAndando } from '../pilotos/cuerpos.mjs'
-import { ASCENSOR, HANGAR, MAR, colocar, enMarcha, poner, portaaviones } from '../escena1/lugares.mjs'
+import { ASCENSOR, HANGAR, MAR, SOL, colocar, enMarcha, poner, portaaviones } from '../escena1/lugares.mjs'
 import { ALMIRANTE, OFICIAL, OFICIOS, marineroTronco, pMarinero, suave } from '../escena1/personajes.mjs'
 import { K, SUELO, caza, enCabina, puntaDelCinturon } from './hangar.mjs'
 import { cic } from './cic.mjs'
 import { girosHacia, losTres } from '../escena7/tomas.mjs'
 import { EN_CABINA } from '../tiras.mjs'
 import { TOMAS } from '../../../src/lib/operacion-venganza/escena8.js'
+import { TONOS, formarNube, tono } from '../../../src/comportamiento/operacion-venganza/nubes.js'
 
 const sum = (a, b) => a.map((v, i) => v + b[i])
 const res = (a, b) => a.map((v, i) => v - b[i])
@@ -225,7 +226,7 @@ const despegando = (s) => {
 // respaldo (`pegar`, con `g` de 0 a 1): se achata contra él.
 const CARA = DUKY_HULE.slice(6)
 const PICO = DUKY_HULE[7]
-const caraQueJadea = (k) => [
+export const caraQueJadea = (k) => [
   ...CARA.filter((forma) => forma !== PICO),
   el(sum(PICO.c, [0, 0.03 + 0.05 * k, 0]), [0.36, 0.08, 0.32], C.picoHule, { rot: [0, 0, 6 + 10 * k] }),
   el(sum(PICO.c, [-0.04, -0.03 - 0.06 * k, 0]), [0.3, 0.07, 0.28], C.picoHule, { rot: [0, 0, -14 * k] }),
@@ -245,10 +246,12 @@ const pegar = (formas, g) => deformar(formas, [-1.2, -1.9, 0], [1 - 0.35 * g, 1 
 // Jadea `veces` por segundo, con fuerza `fuerza` (de 0 a 1).
 const jadea = (s, veces, fuerza = 1) => fuerza * (0.5 - 0.5 * Math.cos(s * Math.PI * 2 * veces))
 // En la pista va pegado al asiento; en el aire se suelta, se queda quieto y,
-// a su hora, jadea de la emoción: una vez cada 0,4 s.
+// a su hora, jadea de la emoción: una vez cada 0,4 s. Lo que se aprieta al
+// jadear es su aire, y suena con él (hule.mjs).
+const jadeo = (s) => jadea(Math.max(0, s - PISTA.feliz), 2.5, tramo(s, PISTA.feliz, PISTA.feliz + 0.4))
 const dukyDespega = (s) => {
   const g = tramo(s, PISTA.lanza, PISTA.lanza + 0.15) * (1 - tramo(s, PISTA.sale + 0.06, PISTA.sale + 0.42))
-  const k = jadea(Math.max(0, s - PISTA.feliz), 2.5, tramo(s, PISTA.feliz, PISTA.feliz + 0.4))
+  const k = jadeo(s)
   return pegar(aplastar(dukyFigura({ cara: g > 0.05 ? caraPegada(g) : caraQueJadea(k) }), k), g)
 }
 
@@ -259,11 +262,57 @@ const TABLERO = { ojo: [3.6, 0.55, 0], mira: [-0.4, -0.5, 0], campo: 72 }
 // ── En vuelo ─────────────────────────────────────────────────────────────
 
 // A 300 m sobre el mar. El caza se queda donde está y las nubes pasan hacia
-// atrás, una vuelta de 600 m por bucle, más abajo y al otro lado del caza que
-// la cámara: nunca lo tapan.
+// atrás, repartidas alrededor del eje de vuelo: arriba, abajo y a los dos
+// lados. Ninguna entra al pasillo de los cazas y las cámaras: 55 m alrededor
+// del eje y, hacia el mar, 15 m a cada lado, por donde el caza pasa a ras del
+// agua.
 export const ALTURA = [0, 300, 0]
-const NUBES = [[-80, -30, 120, 40], [60, -50, 200, 55], [200, -20, 90, 35], [330, -45, 160, 60], [470, -25, 110, 45]]
-export const nubes = (u) => NUBES.map(([x, y, z, r]) => el([((((x - 600 * u + 900) % 600) + 600) % 600) - 300, 300 + y, z], [r, r * 0.3, r * 0.6], C.nube))
+
+// Las nubes son las del combate (src/comportamiento/operacion-venganza/
+// nubes.js), con el sol de estas tiras: cada una, sus bocanadas, achicadas a
+// su radio `r`, y cada bocanada de un solo color, el de su luz, como las pinta
+// el combate. Cada nube tiene su semilla (mulberry32): así es la misma en cada
+// cuadro y en cada render.
+const conSemilla = (semilla) => () => {
+  semilla = (semilla + 0x6d2b79f5) | 0
+  let t = Math.imul(semilla ^ (semilla >>> 15), 1 | semilla)
+  t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t
+  return ((t ^ (t >>> 14)) >>> 0) / 2 ** 32
+}
+const colorDeLuz = (luz) => '#' + tono(Math.round(Math.min(1, luz) * (TONOS - 1)) / (TONOS - 1)).map((v) => Math.round(v).toString(16).padStart(2, '0')).join('')
+
+// Por vuelta de la tira, las nubes corren `PASO` m hacia atrás (en las tiras
+// de 1,8 s, 333 m/s) dentro de un tramo de `PASO` m centrado en el caza: la
+// que sale por detrás vuelve a entrar por delante, y la tira cierra. Para que
+// ese salto no se vea desde las cabinas, que miran a lo largo del eje, cada
+// nube crece al llegar y se achica al irse, en torno a su centro: es entera a
+// la altura del caza y nada en las puntas del tramo. En las tiras de 12
+// cuadros avanzan 50 m por cuadro, así que el crecer ocupa todo el medio
+// tramo: en el primer cuadro y en el último, la nube mide unos pocos píxeles.
+// Cada nube: [x, y, z] al empezar, desde el caza, y su radio.
+const PASO = 600
+const escala = (x) => suave(1 - Math.abs(x) / (PASO / 2))
+const NUBES = [
+  [0, 0, 130, 35],
+  [0, 156, 90, 35],
+  [300, 126, -34, 55],
+  [0, 23, -87, 35],
+  [300, -45, -78, 35],
+  [0, -92, -92, 55],
+  [300, -113, 65, 35],
+  [100, -23, 87, 35],
+].map(([x, y, z, r], i) => {
+  const { bocanadas, radio } = formarNube(SOL, conSemilla(i + 1))
+  const k = r / radio
+  return { x, y, z, bocanadas: bocanadas.map((b) => ({ p: b.p.map((v) => v * k), r: b.r * k, color: colorDeLuz(b.luz) })) }
+})
+export const nubes = (u) =>
+  NUBES.flatMap(({ x, y, z, bocanadas }) => {
+    const cx = ((((x - PASO * u + PASO / 2) % PASO) + PASO) % PASO) - PASO / 2
+    const k = escala(cx)
+    if (!k) return []
+    return bocanadas.map((b) => el(sum([cx, ALTURA[1] + y, z], b.p.map((v) => v * k)), [b.r * k, b.r * k, b.r * k], C.nube, { flat: b.color }))
+  })
 const volando = (u, piloto = DUKY.sentado(0)) => [MAR, ...nubes(u), ...poner(conDuky({ motor: true, tren: false, t: u }, piloto), 0, ALTURA)]
 const enVueloDe = (p) => sum(enCabina(p), ALTURA)
 
@@ -348,6 +397,7 @@ export const TOMAS_3D = {
       const tiembla = s > PISTA.lanza && s < PISTA.sale + 0.15 ? 0.08 * Math.sin(Math.floor(s * 10) * 2.3) : 0
       return [punto(enCabina(sum(TABLERO.ojo, [0, tiembla, tiembla]))), punto(enCabina(TABLERO.mira)), TABLERO.campo, res(punto([0, 1, 0]), punto([0, 0, 0]))]
     },
+    hule: (u) => -jadeo(u * PISTA.dura),
   },
 
   // Desde su consola, junto a la pantalla, de frente al oficial; el almirante,

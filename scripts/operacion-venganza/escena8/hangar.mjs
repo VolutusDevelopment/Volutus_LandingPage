@@ -5,8 +5,8 @@
 // El caza va en sus metros (morro hacia +x, ruedas en `SUELO`) y duky, en
 // unidades de pato a la escala `K` de la cabina.
 
-import { el } from '../pilotos/tres.mjs'
-import { RAMPAS as C, ambos, hueso } from '../pilotos/modelos.mjs'
+import { el, placa } from '../pilotos/tres.mjs'
+import { BOCA, FURTIVO, RAMPAS as C, ambos, hueso } from '../pilotos/modelos.mjs'
 import { CABINAS, aCaza, avion, cabinaCon, conCupula } from '../pilotos/interiores.mjs'
 
 const CFG = { ...CABINAS.duky }
@@ -76,17 +76,48 @@ const LADOS = ambos((s) => {
   }
 })
 const SOPORTES_Y_BOMBAS = LADOS.flatMap(({ fijo }) => fijo)
-// Los doce misiles de a pares, uno de cada ala, en el orden en que los dispara.
-export const MISILES = LADOS[0].misiles.flatMap((m, i) => [m, LADOS[1].misiles[i]])
+// Los doce misiles de a pares, uno de cada ala, en el orden en que los
+// dispara: de adentro hacia afuera, primero los de abajo, junto al fuselaje.
+export const MISILES = LADOS[0].misiles.flatMap((m, i) => [m, LADOS[1].misiles[i]]).reverse()
+
+// Los dos cañones van en el techo de las tomas de aire, uno de cada lado,
+// delante del borde de ataque del ala (en 2 m de x): sus tiros salen hacia
+// adelante y nunca por encima del ala. El techo baja de la cabina (z 0,74)
+// al borde (z 1,98). Al disparar se abre la compuerta, una tapa al ras de la
+// piel que sube por su borde de adentro; cerrada no se ve, como en un caza
+// furtivo. CANONES es la boca de cada uno, donde nacen el tiro y el fogonazo.
+const techoDeLaToma = (z) => 0.34 - (0.34 * (Math.abs(z) - 0.74)) / 1.24
+const PUERTA = { atras: 3.15, adelante: 3.85, adentro: 1.02, afuera: 1.36 }
+const ABRE_GRADOS = 65
+const enElTecho = (x, z, s, sobre = 0) => [x, techoDeLaToma(z) + sobre, s * z]
+export const CANONES = ambos((s) => enElTecho(PUERTA.adelante + 0.04, 1.19, s, 0.05))
+const compuerta = (s, abre) => {
+  const { atras, adelante, adentro, afuera } = PUERTA
+  const ancho = afuera - adentro
+  const inclinada = Math.atan2(techoDeLaToma(afuera) - techoDeLaToma(adentro), ancho)
+  const giro = inclinada + (ABRE_GRADOS * Math.PI * abre) / 180
+  const borde = (x) => [x, techoDeLaToma(adentro) + ancho * Math.sin(giro), s * (adentro + ancho * Math.cos(giro))]
+  const hueco = [[atras, adentro], [adelante, adentro], [adelante, afuera], [atras, afuera]].map(([x, z]) => enElTecho(x, z, s, 0.012))
+  return [
+    placa(hueco, 0.01, C.negro, { flat: BOCA }),
+    hueso(enElTecho(atras + 0.1, 1.19, s, -0.01), CANONES[s > 0 ? 0 : 1], 0.05, C.grisOscuro),
+    placa([enElTecho(atras, adentro, s, 0.02), enElTecho(adelante, adentro, s, 0.02), borde(adelante), borde(atras)], 0.03, FURTIVO),
+  ]
+}
+// Las puntas de las alas, donde lleva sus luces rojas (pilotos/modelos.mjs):
+// de ahí sale el vapor cuando tira fuerte.
+export const PUNTAS = ambos((s) => [-3.85, -0.32, s * 6.8])
 
 // El caza en sus metros, sin duky, que va aparte con sus patas: la cúpula
 // abierta `cupula` grados, el cinturón tirado `cinturon` (suelto, si no),
 // sin `motor`, con la tobera apagada (las estelas son las formas con luz
 // propia), sin los primeros `disparados` misiles, sin `armas` cuando ya las
-// gastó contra quien juega, y con el tablero en el instante `t` de la toma.
-export const caza = ({ cupula = 0, cinturon: tira = 0, motor = false, tren = true, armas = true, disparados = 0, t = 0 } = {}) => [
+// gastó contra quien juega, las compuertas de los cañones abiertas
+// `canones` (de 0 a 1) y con el tablero en el instante `t` de la toma.
+export const caza = ({ cupula = 0, cinturon: tira = 0, motor = false, tren = true, armas = true, disparados = 0, canones = 0, t = 0 } = {}) => [
   ...cabinaCon({ ...conCupula(CFG, cupula), t }, []).filter((f) => motor || !f.luz),
   ...cinturon(tira),
   ...(armas ? [...SOPORTES_Y_BOMBAS, ...MISILES.slice(disparados).flatMap(misil)] : []),
+  ...(canones > 0 ? [1, -1].flatMap((s) => compuerta(s, canones)) : []),
   ...(tren ? TREN : []),
 ]

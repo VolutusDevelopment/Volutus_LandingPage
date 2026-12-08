@@ -8,13 +8,14 @@
  * Cada vista dice dónde mira la cámara (`camara`, en grados) y, si no va a 300
  * m ni a 150 m/s, a qué altura sobre el mar (`altura`, m) y a qué velocidad
  * (`velocidad`, m/s), cuánto dura el ataque (`dur`, s), qué se dice antes
- * (`lineas`), dónde espera el caza mientras tanto (`presenta`), cómo se mueve
- * (`mover`) y qué dispara (`disparar`). Las tres últimas reciben `j`, lo que el
- * combate les presta (ver `prestar` en
+ * (`lineas`), cómo se mueve el caza (`mover`) y qué dispara (`disparar`). Se
+ * mueve desde que empieza la vista, también mientras se habla, pero dispara
+ * solo en el ataque, que empieza al terminar de hablar. Las dos reciben el
+ * tiempo `t` desde que empezó lo suyo (la vista o el ataque, que también está
+ * en `j.ataque`), `s`, un objeto propio de la vista para recordar cosas, y
+ * `j`, lo que el combate les presta (ver `prestar` en
  * src/comportamiento/operacion-venganza/combate.js), con los cazas de `CAZAS`
- * en `j.cazas`, y las dos últimas el tiempo `t` desde que empezó el ataque y
- * `s`, un objeto propio de la vista para recordar cosas. Una vista con `cazas`
- * lleva solo esos; si no, todos.
+ * en `j.cazas`. Una vista con `cazas` lleva solo esos; si no, todos.
  *
  * El caza mira hacia donde se mueve en la pantalla; `avance` es la parte de
  * la velocidad de la cámara que conserva (0,35 si no lo dice) y `fondo`
@@ -23,18 +24,20 @@
  * hace que el caza mismo pegue si toca a quien juega.
  *
  * Duck-One es el que menos sabe pilotar (`torpeza`): se le va el ala, da
- * tirones de mandos y apunta mal (`torcido`).
+ * tirones de mandos y apunta mal (`torcido`). Como todos, dispara solo hacia
+ * adelante (combate.js, `alFrente`): si quien juega le queda atrás, suelta
+ * bengalas, que no hacen nada, y grita (`GRITOS`).
  */
 
-import { embestida, enCirculo } from './maniobras.js'
+import { ametralla, embestida, enCirculo } from './maniobras.js'
 
 const DUCK_ONE = 'Duck-One'
 
 export const CAZAS = { duckOne: { hoja: 'duck-one', torpeza: 1 } }
 
-// La ventana antes de jugar: quién es cada piloto (su retrato sale de
-// lib/operacion-venganza/cazas.js), su lema, cómo pelea y lo que dice quien te
-// derriba.
+// Quién es cada piloto, para los datos estructurados del juego
+// (scripts/prerender.mjs); de qué se trata el nivel, en la ventana antes de
+// jugar, en tres líneas a lo más; y lo que dice quien te derriba.
 export const FICHAS = [
   {
     quien: DUCK_ONE,
@@ -43,12 +46,27 @@ export const FICHAS = [
     personalidad: 'Mentón arriba, ceja alzada y medallas chuecas pegadas como stickers. Habla como quien dicta cátedra, con palabras difíciles y mal escritas.',
   },
 ]
-export const LEMA = '«Superioridad intelectual».'
-export const INTRO = 'Es el que menos sabe pilotar: vuela a tirones y apunta mal, así que no se sabe adónde va a disparar.'
+export const INTRO = 'Lo que tiene de confianza y medallas le falta de disciplina'
 export const TRIUNFO = 'Superioridad tactico-operativa confirmada.'
+
+// Lo que grita en plena pelea (`j.gritar`).
+export const GRITOS = { evasivas: { quien: DUCK_ONE, texto: '¡INICIANDO MANIOVRAS EVITATORIAS!' } }
 
 // Hacia quien juega, errado hasta `desvio` radianes.
 const torcido = (c, j, desvio = 0.5) => Math.atan2(j.jugador.y - c.sy, j.jugador.x - c.sx) + (Math.random() - 0.5) * desvio
+
+// Dispara con `tiro` hacia `ang`, si lo tiene delante; si le queda atrás,
+// suelta bengalas y grita, a lo más cada 1,6 s.
+function tirarOEvadir(c, s, j, t, ang, tiro) {
+  if (!c.atras(ang)) return tiro(ang)
+  if (!j.cada(s, 'bengalas', 1.6, t)) return
+  c.bengalas(4)
+  j.gritar('evasivas')
+}
+
+// Si quien juega le queda debajo, cerca de donde caerían sus bombas (que
+// avanzan con él): si no, no las suelta.
+const encima = (c, j) => j.jugador.y > c.sy && Math.abs(j.jugador.x - c.sx - c.svx * 0.3) < j.w * 0.25
 
 export const VISTAS = [
   {
@@ -61,9 +79,8 @@ export const VISTAS = [
       { texto: 'Duck-One llega a la zona de combate.' },
       { quien: DUCK_ONE, texto: 'Estimado hadbersario, procederé a ejecutar la Formasión Imperial de Triangulación Inbersa.' },
     ],
-    presenta: (j) => j.cazas.duckOne.ir(j.w * 0.72, j.h * 0.3, 110, 2.5),
     mover(t, s, j) {
-      s.n = j.cazas.duckOne.pasada(t, 3.2, 0.68, j.h * (0.22 + 0.05 * Math.sin(1.6 * t)), 95)
+      s.n = ametralla(j.cazas.duckOne, t, s, j, { periodo: 3.2, desde: 0.68, arriba: j.h * 0.22, cuanto: [0.55, 0.95], a: 95 })
     },
     disparar(t, s, j) {
       if (t > 8 && !s.rafaga) {
@@ -73,9 +90,10 @@ export const VISTAS = [
       const c = j.cazas.duckOne
       if (!c.enPantalla(j.w * 0.06)) return
       if (s.n % 2 === 0) {
-        if (j.cada(s, 'tiro', 1.2, t)) c.abanico(2, 0.3, 52, torcido(c, j))
-      } else if (j.cada(s, 'bomba', 0.4, t)) {
-        j.disparo(c.sx, c.sy, c.svx * 0.3, 6, { ay: 32 })
+        if (j.cada(s, 'tiro', 0.5, t)) tirarOEvadir(c, s, j, t, torcido(c, j), (ang) => c.abanico(4, 0.45, 52, ang))
+      } else if (encima(c, j) && j.cada(s, 'bomba', 0.4, t)) {
+        // Con lo que lleva el caza, que se mide en pixeles del lienzo.
+        j.disparo(c.sx, c.sy, (c.svx * 0.3) / j.unidad, 6, { ay: 32, forma: 'bomba' }, c)
       }
     },
   },
@@ -87,24 +105,21 @@ export const VISTAS = [
       { texto: 'Duck-One se aleja, da la vuelta y vuelve de frente.' },
       { quien: DUCK_ONE, texto: 'En los livros de combate, a esto se le conoce como sicocombate 101.' },
     ],
-    presenta: (j) => j.cazas.duckOne.ir(j.w * 0.5, j.h * 0.36, 260, 2),
     // Pasadas de 6 s: aparece en el horizonte, se acerca y se encabrita por
     // encima de la cámara. La primera empieza encabritándose.
     mover(t, s, j) {
-      embestida(j.cazas.duckOne, t, s, j, { tonel: true })
+      s.u = embestida(j.cazas.duckOne, t, s, j, { tonel: true })
     },
     // Tiros que llegan desde el fondo a donde estaba quien juega y, una vez
-    // por pasada, una fila o una columna entera que hay que dejar.
+    // por pasada, una columna o una fila entera, una y otra, que hay que dejar.
     disparar(t, s, j) {
-      const u = ((t + 4.3) % 6) / 6
       const c = j.cazas.duckOne
-      if (u < 0.2 || u > 0.68 || !c.enPantalla()) return
-      if (j.cada(s, 'tiro', 1, t)) c.hondo(j.jugador.x + (Math.random() - 0.5) * 10, j.jugador.y + (Math.random() - 0.5) * 10)
-      const vuelta = Math.floor((t + 4.3) / 6)
-      if (u > 0.45 && s.linea !== vuelta) {
-        s.linea = vuelta
+      if (s.u < 0.2 || s.u > 0.68 || !c.enPantalla()) return
+      if (j.cada(s, 'tiro', 0.85, t)) c.hondo(j.jugador.x + (Math.random() - 0.5) * 10, j.jugador.y + (Math.random() - 0.5) * 10)
+      if (s.u > 0.45 && j.cada(s, 'linea', 6, t)) {
+        s.lineas = (s.lineas ?? 0) + 1
         const paso = Math.max(24, Math.min(j.w, j.h) / 5)
-        if (vuelta % 2) for (let y = paso / 2; y < j.h; y += paso) c.hondo(j.jugador.x, y, 1.8)
+        if (s.lineas % 2) for (let y = paso / 2; y < j.h; y += paso) c.hondo(j.jugador.x, y, 1.8)
         else for (let x = paso / 2; x < j.w; x += paso) c.hondo(x, j.jugador.y, 1.8)
       }
     },
@@ -119,9 +134,8 @@ export const VISTAS = [
       { texto: 'Entra viento desde el mar, en ráfagas.' },
       { quien: DUCK_ONE, texto: 'Aparentemente, por cambios en la conbergencia de la gravedad cósmica, esa bala no llegó a su objetivo.' },
     ],
-    presenta: (j) => j.cazas.duckOne.ir(j.w * 0.3, j.h * 0.25, 130, 2.5),
     mover(t, s, j) {
-      j.cazas.duckOne.pasada(t, 3.5, 0.34, j.h * (0.2 + 0.06 * Math.sin(1.1 * t)), 120)
+      ametralla(j.cazas.duckOne, t, s, j, { periodo: 3.5, desde: 0.34, arriba: j.h * 0.2, cuanto: [0.55, 0.95], a: 120 })
     },
     disparar(t, s, j) {
       s.soplo ??= 0
@@ -131,8 +145,8 @@ export const VISTAS = [
       }
       const c = j.cazas.duckOne
       if (!c.enPantalla(j.w * 0.05)) return
-      if (j.cada(s, 'abanico', 2.6, t)) c.abanico(4, 1, 42, torcido(c, j, 0.6))
-      if (j.cada(s, 'tiro', 1.4, t, 0.7)) c.abanico(1, 0, 55, torcido(c, j))
+      if (j.cada(s, 'abanico', 1.8, t)) tirarOEvadir(c, s, j, t, torcido(c, j, 0.6), (ang) => c.abanico(5, 1, 42, ang))
+      if (j.cada(s, 'tiro', 0.85, t, 0.7)) tirarOEvadir(c, s, j, t, torcido(c, j), (ang) => c.abanico(1, 0, 55, ang))
     },
   },
   {
@@ -145,12 +159,13 @@ export const VISTAS = [
     lineas: [
       { texto: { cursor: 'Duck-One sube y vuela en círculos sobre el cursor.', huella: 'Duck-One sube y vuela en círculos sobre el dedo.' } },
     ],
-    presenta: (j) => j.cazas.duckOne.ir(j.w * 0.5, j.h * 0.32, 170, 2),
     // Círculos a 140 m por encima, siempre a la misma altura, ladeado hacia dentro.
     mover(t, s, j) {
       j.cazas.duckOne.enMundo(enCirculo(0.9 * t), 6)
     },
-    // Una espiral, tres flores y unos tiros directos, cada 7 s.
+    // Cada 7 s: una espiral de tres brazos (el que le queda atrás suelta
+    // bengalas), bombas que revientan en flores de esquirlas, y unos tiros
+    // directos.
     disparar(t, s, j) {
       if (t > 9 && !s.rafaga) {
         s.rafaga = true
@@ -159,17 +174,13 @@ export const VISTAS = [
       const c = j.cazas.duckOne
       const fase = t % 7
       if (fase < 3.5) {
-        if (j.cada(s, 'espiral', 0.26, t)) {
+        if (j.cada(s, 'espiral', 0.1, t)) {
           s.giro = (s.giro ?? 0) + 0.3
-          c.abanico(1, 0, 36, s.giro)
-          c.abanico(1, 0, 36, s.giro + Math.PI)
+          for (let i = 0; i < 3; i++) tirarOEvadir(c, s, j, t, s.giro + (i * 2 * Math.PI) / 3, (a) => c.abanico(1, 0, 36, a))
         }
       } else if (fase > 4.2 && fase < 6.3) {
-        if (j.cada(s, 'flor', 1.05, t)) {
-          s.flor = (s.flor ?? 0) + 1
-          for (let i = 0; i < 8; i++) c.abanico(1, 0, 32, (i / 8) * 2 * Math.PI + s.flor * 0.17)
-        }
-      } else if (fase >= 6.3 && j.cada(s, 'tiro', 0.8, t)) c.abanico(2, 0.35, 55, torcido(c, j))
+        if (j.cada(s, 'flor', 0.35, t)) c.racimo({ ang: torcido(c, j, 0.8), n: 16, esquirlas: 34 })
+      } else if (fase >= 6.3 && j.cada(s, 'tiro', 0.3, t)) tirarOEvadir(c, s, j, t, torcido(c, j), (ang) => c.abanico(3, 0.4, 55, ang))
     },
   },
   {
@@ -193,14 +204,14 @@ export const VISTAS = [
       },
       { quien: DUCK_ONE, texto: 'Ningún hadbersario escapa de mi Persecusión Rasante Imperial.' },
     ],
-    presenta: (j) => j.cazas.duckOne.ir(j.w * 0.5, j.h * 0.45, 100, 2),
-    // Se pone debajo de quien juega, tarde y pasándose. Cada 4,5 s toma
-    // impulso hacia atrás y embiste hacia arriba: el avión también pega.
+    // Se pone debajo de quien juega, tarde y pasándose. En el ataque, cada
+    // 4,5 s toma impulso hacia atrás y embiste hacia arriba: el avión también
+    // pega.
     mover(t, s, j) {
       const c = j.cazas.duckOne
-      const fase = (t + 1) % 4.5
-      const embiste = t > 2 && fase > 3.6
-      const impulso = t > 2 && fase > 3 && !embiste
+      const fase = (j.ataque + 1) % 4.5
+      const embiste = j.ataque > 2 && fase > 3.6
+      const impulso = j.ataque > 2 && fase > 3 && !embiste
       const y = embiste ? Math.max(j.h * 0.2, j.jugador.y) : j.h * (impulso ? 0.92 : 0.8)
       c.ir(j.jugador.x + 5, y, 100, embiste ? 4 : 2.5)
       s.embiste = embiste || impulso
@@ -210,12 +221,12 @@ export const VISTAS = [
     disparar(t, s, j) {
       const c = j.cazas.duckOne
       if (s.embiste || !c.enPantalla()) return
-      if (j.cada(s, 'tiro', 0.65, t, 0.5)) {
+      if (j.cada(s, 'tiro', 1.1, t, 0.5)) {
         const ala = j.h * 0.05
-        j.disparo(c.sx - ala, c.sy, 0, -95)
-        j.disparo(c.sx + ala, c.sy, 0, -95)
+        j.disparo(c.sx - ala, c.sy, 0, -95, {}, c)
+        j.disparo(c.sx + ala, c.sy, 0, -95, {}, c)
       }
-      if (j.cada(s, 'suelto', 1.7, t, 1.2)) c.abanico(1, 0, 70, -Math.PI / 2 + (Math.random() - 0.5) * 1.4)
+      if (j.cada(s, 'suelto', 2.4, t, 1.2)) c.abanico(1, 0, 70, -Math.PI / 2 + (Math.random() - 0.5) * 1.4)
     },
   },
 ]

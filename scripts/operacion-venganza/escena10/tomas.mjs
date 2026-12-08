@@ -1,39 +1,38 @@
 // Las tomas de la escena 10, en 3D: qué se ve en el instante u ∈ [0, 1) y desde
-// dónde, como las de la escena 9 (escena9/tomas.mjs), de donde salen la cabina
-// de duky y la pantalla de la sala. El guion, con sus líneas, está en
-// src/lib/operacion-venganza/escena10.js; el indicador de munición y la marca
-// de quien juega, en visor.mjs.
+// dónde, como las de la escena 9 (escena9/tomas.mjs), de donde salen las
+// cámaras de la pelea y la pantalla de la sala. El guion, con sus líneas,
+// está en src/lib/operacion-venganza/escena10.js; el indicador de munición y
+// la marca de quien juega, en visor.mjs.
 //
 // Duky tira todo lo que tiene y no le da a quien juega: cada ráfaga va a donde
-// estaba, y quien juega ya no está. En la lluvia gasta además los doce misiles
-// y el arma prototipo, los racimos violeta del juego. Las cámaras van dentro de
-// la cabina, como en las láminas v15 (pilotos/cabinas.mjs), y el caza alabea y
-// cabecea de verdad. Sin balas, duky chilla como el pato de hule que es, vuelve
-// al portaaviones en una S partida y se calma: primero exhala y después inhala.
+// estaba, y quien juega ya no está. Gasta además los misiles que le quedan,
+// de a pares, y una bomba que revienta, como en el juego, todo con las armas
+// de verdad (pilotos/proyectiles.mjs), que salen de donde las lleva el caza.
+// Cada toma es un plano: desde la cabina, como en las láminas v15
+// (pilotos/cabinas.mjs), con el indicador de munición, o desde afuera, detrás
+// del caza. Sin balas, duky chilla como el pato de hule que es, vuelve al
+// portaaviones en una S partida y se calma: primero exhala y después inhala.
 // En la sala, la cámara de duky se corta, moby llora y la cámara sigue a cada
 // uno a lo suyo hasta una esquina.
 
 import { MAR, portaaviones, poner } from '../escena1/lugares.mjs'
-import { el, transformar } from '../pilotos/tres.mjs'
 import * as M from '../pilotos/modelos.mjs'
-import { RAMPAS as C } from '../pilotos/modelos.mjs'
 import { PERSONAJES, dukeAbierto, dukyFigura, espejoDeMano, figura, manosAndando, pDuckOne, pDuke, pMoby } from '../pilotos/cuerpos.mjs'
 import { recoge } from '../pilotos/recoge.mjs'
 import { silaba, suave } from '../escena1/personajes.mjs'
 import { duckOne, sentar } from '../escena2/patoon.mjs'
 import { ASIENTOS, fase, giroHacia, girar, recorrido, reunion } from '../escena2/reunion.mjs'
-import { ALTURA, conDuky, nubes } from '../escena8/tomas.mjs'
-import { MISILES, enCabina, misil } from '../escena8/hangar.mjs'
-import { ASIENTO, BISEL, CANONES, DE_FRENTE, DONDE, FILA, LILA, MONITORES, VIOLETA, dentro, dukyFeliz, radar } from '../escena9/tomas.mjs'
-import { enemigo } from '../escena9/visor.mjs'
+import { ALTURA, caraQueJadea, conDuky, nubes } from '../escena8/tomas.mjs'
+import { CANONES, MISILES, enCabina } from '../escena8/hangar.mjs'
+import { ASIENTO, BISEL, DE_FRENTE, DONDE, FILA, MONITORES, MORRO, dentro, dukyFeliz, enManiobra, marcar, persecucion, radar } from '../escena9/tomas.mjs'
+import { bala, bombaQueRevienta, fogonazo, misilEnVuelo } from '../pilotos/proyectiles.mjs'
 import { EN_CABINA, aSuDistancia, alargar, proyectar } from '../tiras.mjs'
 import { aLoLejos, municion } from './visor.mjs'
+import { TOMAS } from '../../../src/lib/operacion-venganza/escena10.js'
+import { cuadrosDe } from '../../../src/lib/operacion-venganza/escena1.js'
 
 const sum = (a, b) => a.map((v, i) => v + b[i])
 const res = (a, b) => a.map((v, i) => v - b[i])
-const esc = (a, k) => a.map((v) => v * k)
-const uni = (a) => esc(a, 1 / Math.hypot(...a))
-const aGrados = (r) => (r * 180) / Math.PI
 const lerp = (a, b, k) => a.map((v, i) => v + (b[i] - v) * k)
 const entre = (a, b, k) => a + (b - a) * k
 const tramo = (u, a, b) => suave((u - a) / (b - a))
@@ -44,6 +43,12 @@ const lejos = ([ojo], punto) => Math.hypot(...res(punto, ojo))
 const juntos = (...quienes) => (u) => Object.assign({}, ...quienes.map((q) => q(u)))
 
 const [DUCK_ONE, , DUKE] = PERSONAJES
+
+// Lo que dura la tira de una toma, en segundos.
+const segundosDe = (id) => {
+  const toma = TOMAS.find((t) => t.id === id)
+  return (cuadrosDe(toma) * toma.ms) / 1000
+}
 
 // ── Duky, de hule ────────────────────────────────────────────────────────
 
@@ -66,8 +71,9 @@ const aplastar = (formas, escala, pivote) => {
 const desinflado = (formas, k) => aplastar(formas, [1 + 0.3 * k, 1 - 0.5 * k, 1 + 0.3 * k], ASIENTO)
 
 // Sin `armas` después del ataque: las gastó todas contra quien juega. Antes,
-// sin los misiles ya `disparados`.
-const enElCaza = (piloto, armas = true, disparados = 0, t = 0) => conDuky({ motor: true, tren: false, armas, disparados, t }, piloto).filter((f) => !f.vidrio)
+// sin los misiles ya `disparados` y con las compuertas de los cañones
+// abiertas `canones`.
+const enElCaza = (piloto, { armas = true, disparados = 0, canones = 0, t = 0 } = {}) => conDuky({ motor: true, tren: false, armas, disparados, canones, t }, piloto).filter((f) => !f.vidrio)
 // Mientras tiene balas, va feliz como en la escena 9.
 const feliz = (u) => dukyFeliz(u, 6)
 const DE_HULE = conDuky({ motor: true, tren: false, armas: false }, dukyFigura({}))
@@ -75,15 +81,10 @@ const DE_HULE = conDuky({ motor: true, tren: false, armas: false }, dukyFigura({
 // ── Las maniobras ────────────────────────────────────────────────────────
 
 // Una maniobra da, en el instante u, el alabeo, el rumbo y el cabeceo del caza
-// en grados, a 300 m sobre el mar; `en` lo corre de ahí.
-const enManiobra = ({ alabeo = 0, rumbo = 0, cabeceo = 0, en = [0, 0, 0] }) => transformar([alabeo, rumbo, cabeceo], [0, 0, 0], sum(ALTURA, en))
+// en grados (enManiobra, escena9/tomas.mjs).
 const NIVELADO = () => ({})
 // Alabea `grados` de un lado al otro y tira del morro `tirones` veces.
 const virajes = (grados, tirones = 1) => (u) => ({ alabeo: grados * Math.sin(vuelta(u)), cabeceo: 12 * Math.sin(vuelta(u) * tirones * 2) })
-// Un tonel entero por tira.
-const TONEL = (u) => ({ alabeo: 360 * u, cabeceo: 6 * Math.sin(vuelta(u)) })
-// Sacudido por los chillidos.
-const TEMBLOR = (u) => ({ alabeo: 8 * Math.sin(Math.floor(u * 48) * 2.3) })
 
 // Una cámara amarrada a la cabina, en sus unidades (pilotos/interiores.mjs)
 // como las de las láminas v15: vira con el caza.
@@ -96,7 +97,9 @@ const CAMARAS = {
   detras: [[-0.9, 1.6, 0], [6, 0.6, 0], 80],
   tablero: [[3.4, 1.0, 0], [0, 0.1, 0], 85],
   tresCuartos: [[2.8, 0.8, -1.2], [0, 0.1, 0.1], 80],
-  hombro: [[-1.0, 1.3, -0.85], [2.5, 0.0, 0.3], 95],
+  // Por encima de su cabeza: el tablero, la cúpula y, delante, quien juega,
+  // con la cabeza de duky chica, abajo.
+  encima: [[-1.6, 2.3, 0], [8, 2.4, 0], 70],
 }
 
 // ── Los tiros ────────────────────────────────────────────────────────────
@@ -107,24 +110,13 @@ const QUIETO = blanco(1)
 const NERVIOSO = blanco(2)
 const SIN_DESCANSO = blanco(4)
 
-// Cada tiro sale de un cañón (los de la escena 9) hacia `destino`, el lugar
-// al que apuntó, y sigue de largo: quien juega ya se movió. Tarda `VIAJE` en
-// llegar. Como en la escena 9, cerca avanza más rápido y tiene un par de
-// pixeles de grueso con cualquier `campo`. Al salir, un fogonazo en la boca
-// del cañón.
+// Una ráfaga: `tiros` por vuelta, que se turnan los `canones` (los del techo
+// de las tomas de aire, escena8/hangar.mjs), y `desvio(k, t)`, lo que el tiro
+// k, disparado en el instante t, se aparta de quien juega, en metros (y, z).
+// Cada tiro va hacia donde apuntó y sigue de largo: quien juega ya se movió.
+// Tarda VIAJE (en u) en llegar; al salir, su fogonazo. Solo los que salen
+// antes de `hasta` en cada vuelta, y los disparados desde `desde`.
 const VIAJE = 0.25
-// El grosor que se ve de un par de pixeles en `p`, desde `ojo` y con `campo`.
-const grueso = (p, ojo, campo) => (0.02 + 0.02 * Math.hypot(...res(p, ojo))) * (Math.tan((campo * Math.PI) / 360) / Math.tan(Math.PI / 4.5))
-const trazadora = (canon, destino, s, [ojo, , campo]) => {
-  const [a, b] = [lerp(canon, destino, s ** 2), lerp(canon, destino, (s + 0.18) ** 2)]
-  return M.hueso(a, b, grueso(a, ojo, campo), C.boca, { flat: VIOLETA, brilla: true })
-}
-const fogonazo = (canon) => el(canon, [0.5, 0.35, 0.35], C.blanco, { flat: LILA, brilla: true })
-
-// Una ráfaga: `tiros` por vuelta, que se turnan los `canones`, y `desvio(k,
-// t)`, lo que el tiro k, disparado en el instante t, se aparta de quien juega,
-// en metros (y, z). Solo los que salen antes de `hasta` en cada vuelta, y los
-// disparados desde `desde`.
 const rafaga = ({ tiros, objetivo, desvio, hasta = 1, desde = -Infinity, canones = CANONES }) => (u, T, camara) =>
   Array.from({ length: tiros }, (_, k) => {
     const sale = k / tiros
@@ -132,9 +124,9 @@ const rafaga = ({ tiros, objetivo, desvio, hasta = 1, desde = -Infinity, canones
     const vuela = ciclo(u - sale)
     const s = vuela / VIAJE
     if (s > 1.6 || u - vuela < desde) return []
-    const canon = T.punto(canones[k % canones.length])
+    const boca = T.punto(canones[k % canones.length])
     const destino = sum(objetivo(sale), [0, ...desvio(k, u - vuela)])
-    return [trazadora(canon, destino, s, camara), ...(s < 0.15 ? [fogonazo(canon)] : [])]
+    return [...bala(lerp(boca, destino, (s + 0.18) ** 2), lerp(boca, destino, s ** 2), camara), ...(s < 0.15 ? fogonazo(boca, res(destino, boca), camara) : [])]
   }).flat()
 
 // Abanicos que giran: cada tiro, en un rayo de una estrella de `puntas`.
@@ -146,93 +138,53 @@ const estrella = (puntas, radio) => (k) => {
 // Una espiral que se abre.
 const espiral = (k) => [(6 + (k % 9) * 2.5) * Math.sin(k * ORO), (6 + (k % 9) * 2.5) * Math.cos(k * ORO)]
 
-const RAFAGAS = {
-  patrones: rafaga({ tiros: 24, objetivo: QUIETO, desvio: estrella(6, 14) }),
-  lluvia: rafaga({ tiros: 48, objetivo: NERVIOSO, desvio: espiral }),
-  secuencia: rafaga({ tiros: 36, objetivo: SIN_DESCANSO, desvio: () => [0, 0] }),
-}
-
 // ── El derroche ──────────────────────────────────────────────────────────
 
-// Un misil que dejó su riel en `desde` hace `t` s, hacia `destino`, y sigue de
-// largo: acelera con la llama encendida y suelta humo, que el `aire` (m/s,
-// lo que corren las nubes) se lleva hacia atrás y se deshace.
-const misilEnVuelo = (desde, destino, t, aire) => {
-  const dir = uni(res(destino, desde))
-  const donde = (s) => sum(desde, esc(dir, 20 * s + 300 * s * s))
-  const cuerpo = transformar([0, aGrados(Math.atan2(-dir[2], dir[0])), aGrados(Math.asin(dir[1]))], [0, 0, 0], donde(t)).formas([
-    ...misil([0, 0, 0, 1.2]),
-    el([-1.45, 0, 0], [0.3, 0.1, 0.1], C.naranja, { flat: '#ffd59a', brilla: true }),
-  ])
-  const humo = [1, 2, 3, 4, 5, 6].map((j) => j * 0.04).filter((a) => a <= t)
-  return [...cuerpo, ...humo.map((a) => el(sum(donde(t - a), [-aire * a, 0, 0]), esc([1, 1, 1], 0.15 + 1.2 * a), C.humo))]
-}
-
-// Una toma del derroche: su `maniobra`, su `objetivo`, los `segundos` que
-// dura una vuelta, cuándo sale cada par de misiles (`salvas`, en segundos;
-// `antes`, los pares que salieron en tomas de antes) y cada `racimo`.
-const DERROCHE = {
-  lluvia: { maniobra: virajes(70, 2), objetivo: NERVIOSO, segundos: 3, salvas: [0.2, 0.7, 1.2, 1.7], antes: 0, racimos: [0.9, 2.1] },
-  costado: { maniobra: TONEL, objetivo: NERVIOSO, segundos: 1.26, salvas: [0.1, 0.4], antes: 4, racimos: [] },
-}
+// Los misiles que le quedan salen de a pares, de adentro hacia afuera
+// (MISILES): el primero lo gastó en la escena 9. Cada toma que dispara dice
+// su `maniobra`, su `objetivo`, cuándo sale cada par (`salvas`, en segundos),
+// los pares que salieron `antes` y cuándo sale cada bomba que revienta
+// (`racimos`). Cada misil cae de su riel SUELTA s y se enciende.
+export const SUELTA = 0.3
+const DE_LA_ESCENA_9 = 1
+export const LLUVIA = { maniobra: virajes(40, 2), objetivo: NERVIOSO, segundos: segundosDe('lluvia'), salvas: [0.4, 1.3, 2.2], antes: DE_LA_ESCENA_9, racimos: [1.7] }
+export const COLA = { maniobra: virajes(35, 2), objetivo: SIN_DESCANSO, segundos: segundosDe('cola'), salvas: [0.5, 1.6], antes: DE_LA_ESCENA_9 + 3, racimos: [] }
 const TODOS = () => MISILES.length
 const disparados = ({ segundos, salvas, antes }) => (u) => 2 * (antes + salvas.filter((sale) => sale <= u * segundos).length)
-const misiles = ({ maniobra, objetivo, segundos, salvas, antes }) => (u) =>
+const misiles = ({ maniobra, objetivo, segundos, salvas, antes }) => (u, camara) =>
   salvas.flatMap((sale, i) => {
     const t = u * segundos - sale
-    if (t < 0 || t > 0.9) return []
+    if (t < 0 || t > SUELTA + 0.9) return []
     const T = enManiobra(maniobra(sale / segundos))
-    return [0, 1].flatMap((lado) => misilEnVuelo(T.punto(MISILES[2 * (antes + i) + lado].slice(0, 3)), objetivo(sale / segundos), t, 600 / segundos))
+    const adelante = res(T.punto([1, 0, 0]), T.punto([0, 0, 0]))
+    return [0, 1].flatMap((lado) => misilEnVuelo(T.punto(MISILES[2 * (antes + i) + lado].slice(0, 3)), objetivo(sale / segundos), t, 600 / segundos, { suelta: SUELTA, adelante, camara }))
   })
 
-// El arma prototipo: un racimo, como en el juego (combate.js). Una bola de luz
-// violeta, que parpadea en blanco, sale del morro hacia donde estaba quien
-// juega, frena y a los `REVIENTA` s revienta en un anillo de `PUNTAS` tiros
-// que se abre, con un destello lila. Todo de un par de pixeles a lo menos.
-const MORRO = [9.7, 0, 0]
-const REVIENTA = 0.45
+// El arma prototipo: una bomba verde que sale del morro hacia donde estaba
+// quien juega, frena y a los `REVIENTA` s revienta en un anillo de `PUNTAS`
+// esquirlas al rojo, como en el juego (combate.js).
+export const REVIENTA = 0.45
 const PUNTAS = 12
-const racimo = (desde, destino, t, [ojo, , campo]) => {
-  const dir = uni(res(destino, desde))
-  const centro = sum(desde, esc(dir, 90 * (1 - (1 - Math.min(1, t / REVIENTA)) ** 2)))
-  const g = grueso(centro, ojo, campo)
-  if (t < REVIENTA) return [el(centro, esc([1, 1, 1], 1.6 * g), C.blanco, { flat: Math.floor(t * 10) % 2 ? '#ffffff' : VIOLETA, brilla: true })]
-  const a = t - REVIENTA
-  const lado = uni([-dir[2], 0, dir[0]])
-  const alto = [dir[1] * lado[2], dir[2] * lado[0] - dir[0] * lado[2], -dir[1] * lado[0]]
-  const tiros = Array.from({ length: PUNTAS }, (_, i) => {
-    const ang = (i / PUNTAS) * Math.PI * 2
-    const sale = sum(esc(lado, Math.cos(ang)), esc(alto, Math.sin(ang)))
-    const p = sum(centro, sum(esc(sale, 4 + 45 * a), esc(dir, 15 * a)))
-    return M.hueso(p, sum(p, esc(sale, 3)), grueso(p, ojo, campo), C.boca, { flat: VIOLETA, brilla: true })
-  })
-  return [...tiros, ...(a < 0.12 ? [el(centro, esc([1, 1, 1], 5 * g), C.blanco, { flat: LILA, brilla: true })] : [])]
-}
 const racimos = ({ maniobra, objetivo, segundos, racimos: cuando }) => (u, T, camara) =>
   cuando.flatMap((sale) => {
     const t = u * segundos - sale
-    return t < 0 || t > REVIENTA + 0.6 ? [] : racimo(enManiobra(maniobra(sale / segundos)).punto(MORRO), objetivo(sale / segundos), t, camara)
+    return t < 0 || t > REVIENTA + 0.6 ? [] : bombaQueRevienta(enManiobra(maniobra(sale / segundos)).punto(MORRO), objetivo(sale / segundos), t, camara, { revienta: REVIENTA, n: PUNTAS })
   })
-const derrocha = (cual, balas) => (u, T, camara) => [...balas(u, T, camara), ...misiles(DERROCHE[cual])(u), ...racimos(DERROCHE[cual])(u, T, camara)]
-
-// Quien juega donde lo vea `camara`, tapado por lo que tenga delante.
-const marcar = (camara, objetivo, abre) => (celdas, u, modo, distancias) => {
-  const c = camara(u)
-  aSuDistancia(celdas, distancias, lejos(c, objetivo(u)), (cs) => enemigo(cs, u, modo, proyectar(c, objetivo(u), abre)))
-}
+const derrocha = (derroche, balas) => (u, T, camara) => [...balas(u, T, camara), ...misiles(derroche)(u, camara), ...racimos(derroche)(u, T, camara)]
 
 // ── El ataque ────────────────────────────────────────────────────────────
 
 // Desde la cabina: la maniobra, la ráfaga, quien juega, las balas que
 // quedan, de `municiones[0]` (en u = `empieza`) a `municiones[1]` (en u = 1),
-// el `piloto` en el instante u y los misiles que ya `disparo`.
-const cabina = ({ maniobra = NIVELADO, camara = 'detras', objetivo = QUIETO, dispara, municiones: [desde, hasta], empieza = 0, piloto = feliz, disparo = () => 0 }) => {
+// el `piloto` en el instante u, los misiles que ya `disparo` y las compuertas
+// abiertas `canones(u)`.
+const cabina = ({ maniobra = NIVELADO, camara = 'encima', objetivo = QUIETO, dispara, municiones: [desde, hasta], empieza = 0, piloto = feliz, disparo = TODOS, canones = () => 1 }) => {
   const cam = aBordo(maniobra, CAMARAS[camara])
   return {
     abre: EN_CABINA,
     escena: (u) => {
       const T = enManiobra(maniobra(u))
-      return [MAR, ...nubes(u), ...T.formas(enElCaza(piloto(u), true, disparo(u), u)), ...(dispara ? dispara(u, T, cam(u)) : [])]
+      return [MAR, ...nubes(u), ...T.formas(enElCaza(piloto(u), { disparados: disparo(u), canones: canones(u), t: u })), ...(dispara ? dispara(u, T, cam(u)) : [])]
     },
     camara: cam,
     encima: (celdas, u, modo, distancias) => {
@@ -242,67 +194,83 @@ const cabina = ({ maniobra = NIVELADO, camara = 'detras', objetivo = QUIETO, dis
   }
 }
 
-// Desde afuera: el caza entero y, si hay `objetivo`, quien juega (sin él,
-// quien juega es la cámara).
-const afuera = ({ maniobra, objetivo, dispara, camara, disparo = () => 0 }) => ({
-  escena: (u) => {
-    const T = enManiobra(maniobra(u))
-    return [MAR, ...nubes(u), ...T.formas(conDuky({ motor: true, tren: false, disparados: disparo(u) }, feliz(u))), ...dispara(u, T, camara(u))]
-  },
-  camara,
-  encima: objetivo && marcar(camara, objetivo),
-})
+// Desde afuera, detrás del caza, con las compuertas abiertas: el caza entero
+// y quien juega delante.
+const afuera = ({ maniobra, objetivo, dispara, camara, disparo }) => {
+  const cam = (u) => camara(enManiobra(maniobra(u)))
+  return {
+    escena: (u) => {
+      const T = enManiobra(maniobra(u))
+      return [MAR, ...nubes(u), ...T.formas(conDuky({ motor: true, tren: false, disparados: disparo(u), canones: 1 }, feliz(u))), ...dispara(u, T, cam(u))]
+    },
+    camara: cam,
+    encima: marcar(cam, objetivo),
+  }
+}
 
-// Las tomas que duran más que su vuelta siguen al mismo ritmo, antes de u = 0
-// o después de 1 (alargar): los patrones empiezan con estrellas de tres
-// puntas y se complican; la lluvia empieza con la pantalla vacía.
+// Los patrones son más largos que su vuelta y siguen al mismo ritmo antes de
+// u = 0 (alargar): empiezan con estrellas de tres puntas y se complican.
+const PATRONES = rafaga({ tiros: 24, objetivo: QUIETO, desvio: (k, t) => estrella(t < 0 ? 3 : 6, 14)(k) })
+const SECUENCIA = rafaga({ tiros: 36, objetivo: SIN_DESCANSO, desvio: () => [0, 0], canones: [CANONES[1]] })
+// En cero, el último tiro sale en u = ULTIMO, y la compuerta se cierra
+// CIERRA s después, como suena (rafagas.mjs).
+export const ULTIMO = 0.3
+const CIERRA = 0.35 / segundosDe('cero')
 const ATAQUE = {
-  patrones: alargar(
-    cabina({ maniobra: virajes(45), objetivo: QUIETO, dispara: rafaga({ tiros: 24, objetivo: QUIETO, desvio: (k, t) => estrella(t < 0 ? 3 : 6, 14)(k) }), municiones: [999, 720], empieza: -5 / 32 }),
-    -5 / 32,
-    1,
-  ),
-  // Desde donde está quien juega: el caza le viene de frente, disparándole.
-  frente: afuera({ maniobra: virajes(30), dispara: RAFAGAS.patrones, camara: (u) => [QUIETO(u), sum(ALTURA, [0, 1, 0]), 11] }),
-  // Con las balas, los misiles de a pares y los racimos.
-  lluvia: alargar(
-    cabina({
-      maniobra: DERROCHE.lluvia.maniobra,
-      camara: 'hombro',
-      objetivo: NERVIOSO,
-      dispara: derrocha('lluvia', rafaga({ tiros: 48, objetivo: NERVIOSO, desvio: espiral, desde: -4 / 30 })),
-      municiones: [720, 400],
-      empieza: -4 / 30,
-      disparo: disparados(DERROCHE.lluvia),
-    }),
-    -4 / 30,
-    1,
-  ),
-  // A su lado, dando un tonel mientras la lluvia sale hacia adelante y se le
-  // van los últimos misiles.
-  costado: afuera({ maniobra: DERROCHE.costado.maniobra, objetivo: NERVIOSO, dispara: derrocha('costado', RAFAGAS.lluvia), camara: fija(sum(ALTURA, [-1, 3, -18]), sum(ALTURA, [2, 4, 0]), 60), disparo: disparados(DERROCHE.costado) }),
-  // De tres cuartos, el cañón de estribor queda detrás de duky, y sus tiros le
-  // saldrían de la cara: dispara solo el de babor.
-  secuencia: alargar(
-    cabina({ maniobra: virajes(60, 2), camara: 'tresCuartos', objetivo: SIN_DESCANSO, dispara: rafaga({ tiros: 36, objetivo: SIN_DESCANSO, desvio: () => [0, 0], canones: [CANONES[1]] }), municiones: [400, 60], disparo: TODOS }),
-    0,
-    25 / 24,
-  ),
-  // Por detrás y arriba, siguiendo los tiros hasta quien juega.
-  cola: alargar(afuera({ maniobra: virajes(80, 2), objetivo: SIN_DESCANSO, dispara: RAFAGAS.secuencia, camara: fija(sum(ALTURA, [-32, 6, 4]), sum(ALTURA, [140, 16, 0]), 46), disparo: TODOS }), -6 / 24, 1),
-  cero: cabina({ maniobra: virajes(20), dispara: rafaga({ tiros: 24, objetivo: QUIETO, desvio: estrella(3, 10), hasta: 0.3 }), municiones: [60, -140], disparo: TODOS }),
-  // Sin balas, se queda quieto.
-  silencio: cabina({ municiones: [0, 0], piloto: () => dukyFigura({}), disparo: TODOS }),
+  // Desde la cabina: las estrellas, alrededor de quien juega.
+  patrones: alargar(cabina({ maniobra: virajes(30), objetivo: QUIETO, dispara: PATRONES, municiones: [999, 720], empieza: -5 / 32, disparo: () => 2 * DE_LA_ESCENA_9 }), -5 / 32, 1),
+  // Detrás y arriba, el derroche: las balas en espiral, tres pares de
+  // misiles y una bomba.
+  lluvia: afuera({ ...LLUVIA, dispara: derrocha(LLUVIA, rafaga({ tiros: 20, objetivo: NERVIOSO, desvio: espiral })), camara: persecucion({ atras: 30, arriba: 8, lado: 6, adelante: 50 }), disparo: disparados(LLUVIA) }),
+  // De tres cuartos, la cara de duky mientras suelta una ráfaga precisa con
+  // el cañón de babor: el de estribor queda detrás de él.
+  secuencia: cabina({ maniobra: virajes(30), camara: 'tresCuartos', objetivo: SIN_DESCANSO, dispara: SECUENCIA, municiones: [400, 60], disparo: () => 2 * (COLA.antes) }),
+  // Detrás y arriba, con teleobjetivo: la ráfaga va detrás de quien juega,
+  // que no para, y salen los dos últimos pares.
+  cola: afuera({ ...COLA, dispara: derrocha(COLA, SECUENCIA), camara: persecucion({ atras: 45, arriba: 2, lado: 0, adelante: 140, alto: 16, campo: 40 }), disparo: disparados(COLA) }),
+  // Las últimas balas, y la compuerta se cierra.
+  cero: cabina({ maniobra: virajes(20), dispara: rafaga({ tiros: 24, objetivo: QUIETO, desvio: estrella(3, 10), hasta: ULTIMO }), municiones: [60, -140], canones: (u) => 1 - tramo(u, ULTIMO + CIERRA - 0.06, ULTIMO + CIERRA) }),
+  // Sin balas, se queda quieto, en el mismo plano.
+  silencio: cabina({ municiones: [0, 0], piloto: () => dukyFigura({}), canones: () => 0 }),
 }
 
 // ── El chillido, la vuelta y el respiro ──────────────────────────────────
 
-// Y después chilla como chillan los patos de hule, apretándose de golpe, una
-// y otra vez.
+// Sin balas se descontrola y chilla como chillan los patos de hule: lo que
+// se aprieta es su aire, y suena con él (`hule`, hule.mjs). Mientras dura la
+// primera línea, apretones de rabia cada vez más seguidos, que se aprietan
+// rápido y se inflan más lento: [empieza, lo que tarda en apretarse, lo que
+// tarda en volver a inflarse (en s), cuánto se aprieta]. Con la segunda, su
+// grito de guerra: un apretón fuerte hasta la mitad y, sin soltar, el resto
+// despacio y a tirones, hasta el fondo; se queda sin aire un instante y se
+// vuelve a inflar despacio. Nada dura menos que un cuadro, ni tiembla más
+// rápido de lo que la tira puede mostrar: lo que suena se ve.
+const CHILLIDO = segundosDe('chillido')
+const APRETONES = [
+  [0.25, 0.15, 0.4, 0.45],
+  [0.9, 0.13, 0.35, 0.55],
+  [1.45, 0.12, 0.3, 0.5],
+  [1.9, 0.12, 0.28, 0.6],
+  [2.32, 0.1, 0.26, 0.55],
+  [2.72, 0.1, 0.24, 0.65],
+  [3.1, 0.1, 0.22, 0.6],
+  [3.45, 0.1, 0.2, 0.7],
+]
+const GRITO = { empieza: 4.2, golpe: 0.25, aprieta: 0.8, vacio: 0.35, infla: 1.1, tirones: 4 }
+const apreton = (t, [empieza, aprieta, infla, cuanto]) => cuanto * (tramo(t, empieza, empieza + aprieta) - tramo(t, empieza + aprieta, empieza + aprieta + infla))
+const grito = (t) => {
+  const { empieza, golpe, aprieta, vacio, infla, tirones } = GRITO
+  const [sigue, suelta] = [empieza + golpe, empieza + golpe + aprieta + vacio]
+  const aTirones = t + 0.03 * Math.sin((t - sigue) * Math.PI * 2 * tirones)
+  return 0.5 * tramo(t, empieza, sigue) + 0.5 * tramo(aTirones, sigue, sigue + aprieta) - tramo(t, suelta, suelta + infla)
+}
+const apretado = (u) => Math.max(grito(u * CHILLIDO), ...APRETONES.map((a) => apreton(u * CHILLIDO, a)))
+// El caza se sacude mientras se aprieta.
+const TEMBLOR = (u) => ({ alabeo: 8 * apretado(u) * Math.sin(Math.floor(u * CHILLIDO * 10) * 2.3) })
 const chilla = (u) => {
-  const aprieta = Math.abs(Math.sin(vuelta(u) * 4)) ** 3
-  const piloto = desinflado(dukyFigura({ inclina: 6 * Math.sin(Math.floor(u * 48) * 1.7) }), 0.45 * aprieta)
-  return [MAR, ...nubes(u), ...enManiobra(TEMBLOR(u)).formas(enElCaza(piloto, false, 0, u))]
+  const k = apretado(u)
+  const piloto = desinflado(dukyFigura({ cara: caraQueJadea(k), inclina: 6 * k * Math.sin(Math.floor(u * CHILLIDO * 10) * 1.7) }), k)
+  return [MAR, ...nubes(u), ...enManiobra(TEMBLOR(u)).formas(enElCaza(piloto, { armas: false, t: u }))]
 }
 
 // Una S partida: se pone de espaldas, tira del morro hasta quedar al revés de
@@ -316,10 +284,8 @@ const S_PARTIDA = (u) => {
 
 // Ya de vuelta, desde el tablero: exhala primero, desinflándose, y después
 // inhala hasta quedar como estaba.
-const respira = (u) => {
-  const k = tramo(u, 0.1, 0.45) - tramo(u, 0.6, 0.9)
-  return [MAR, ...nubes(u * 0.5), ...enManiobra({}).formas(enElCaza(desinflado(dukyFigura({}), k), false, 0, u))]
-}
+const exhalado = (u) => tramo(u, 0.1, 0.45) - tramo(u, 0.6, 0.9)
+const respira = (u) => [MAR, ...nubes(u * 0.5), ...enManiobra({}).formas(enElCaza(desinflado(dukyFigura({}), exhalado(u)), { armas: false, t: u }))]
 
 // ── La sala ──────────────────────────────────────────────────────────────
 
@@ -432,14 +398,14 @@ const SILLON_GIRADO = () => ({ moby: SILLON.giro })
 
 export const TOMAS_3D = {
   ...ATAQUE,
-  chillido: { abre: EN_CABINA, escena: chilla, camara: aBordo(TEMBLOR, CAMARAS.tablero), encima: (celdas, u) => municion(celdas, u, 0) },
+  chillido: { abre: EN_CABINA, escena: chilla, camara: aBordo(TEMBLOR, CAMARAS.tablero), encima: (celdas, u) => municion(celdas, u, 0), hule: (u) => -apretado(u) },
   // Desde atrás y por babor: lo sigue hasta que se pierde hacia el
   // portaaviones.
   retirada: {
     escena: (u) => [MAR, ...nubes(0.4 + 0.2 * u), ...PORTAAVIONES, ...enManiobra(S_PARTIDA(u)).formas(DE_HULE)],
     camara: (u) => [sum(ALTURA, [40, 4, -40]), lerp(sum(ALTURA, S_PARTIDA(u).en), sum(ALTURA, [-400, -40, 60]), tramo(u, 0.65, 1)), 50],
   },
-  respira: { abre: EN_CABINA, escena: respira, camara: aBordo(NIVELADO, CAMARAS.tablero) },
+  respira: { abre: EN_CABINA, escena: respira, camara: aBordo(NIVELADO, CAMARAS.tablero), hule: (u) => -exhalado(u) },
   // Donde estaba duky, solo quien juega y las nubes, quietas.
   vacio: { abre: EN_CABINA, escena: () => [MAR, ...nubes(0.4)], camara: aBordo(NIVELADO, CAMARAS.detras), encima: marcar(aBordo(NIVELADO, CAMARAS.detras), QUIETO, EN_CABINA) },
 

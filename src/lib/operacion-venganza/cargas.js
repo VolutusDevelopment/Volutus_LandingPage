@@ -8,14 +8,28 @@
 // es lo que dura un ciclo de la tira, en segundos (0,8 si no lo dice), y
 // `destellos`, dónde brillan alrededor de la cara: [x, y] en porcentaje de la
 // caja.
+//
+// Quien camina, cada tantas vueltas, se detiene y hace lo suyo (su tira
+// `celebra`, de `FESTEJO` cuadros) antes de seguir. La carga no suena.
 
 export const LADO = 72
+
+// El favicon de las páginas del juego: Duky de tres cuartos, como en su carga.
+export const ICONO = { ruta: '/operacion-venganza/icono.png', lado: 32 }
+
+// La tira de una `pose` de quien camina: `celebra`.
+export const rutaDe = (tira, pose) => tira.replace(/\.png$/, `-${pose}.png`)
 export const CUADROS = 8
+export const FESTEJO = 16
 
 const marinero = (k, datos) => ({ tira: `/operacion-venganza/cargas/marinero-${k}.png`, ...datos })
 
 export const CARGAS = {
-  '/operacion-venganza/carga-duck-one': { nombre: 'duck-one camina', tira: '/operacion-venganza/cargas/duck-one.png', escenas: [1, 2, 3] },
+  '/operacion-venganza/carga-duck-one': {
+    nombre: 'duck-one camina',
+    tira: '/operacion-venganza/cargas/duck-one.png',
+    escenas: [1, 2, 3],
+  },
   '/operacion-venganza/carga-duke': {
     nombre: 'Duke camina',
     tira: '/operacion-venganza/cargas/duke.png',
@@ -29,8 +43,18 @@ export const CARGAS = {
     ],
   },
   '/operacion-venganza/carga-moby-duck': { nombre: 'Moby camina', tira: '/operacion-venganza/cargas/moby-duck.png' },
-  '/operacion-venganza/carga-duky': { nombre: 'Duky, quieto', tira: '/operacion-venganza/cargas/duky.png', quieto: true, escenas: [6, 7, 8, 9] },
-  '/operacion-venganza/carga-almirante': { nombre: 'El almirante camina', tira: '/operacion-venganza/cargas/almirante.png', paso: 1.8, escenas: [10, 11, 12] },
+  '/operacion-venganza/carga-duky': {
+    nombre: 'Duky, quieto',
+    tira: '/operacion-venganza/cargas/duky.png',
+    quieto: true,
+    escenas: [6, 7, 8, 9],
+  },
+  '/operacion-venganza/carga-almirante': {
+    nombre: 'El almirante camina',
+    tira: '/operacion-venganza/cargas/almirante.png',
+    paso: 1.8,
+    escenas: [10, 11, 12],
+  },
   '/operacion-venganza/carga-marineros': {
     nombre: 'Los marineros corren',
     corredores: [

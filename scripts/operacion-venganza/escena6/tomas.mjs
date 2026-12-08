@@ -35,8 +35,8 @@ const MANDOS = { 1: PALANCA, [-1]: ACELERADOR }
 
 // ── En vuelo ─────────────────────────────────────────────────────────────
 
-// duke adelante y moby a su estribor, un poco atrás: las nubes pasan más
-// lejos, a estribor de los dos, y la cámara va por babor.
+// duke adelante y moby a su estribor, un poco atrás, y la cámara por babor.
+// Las nubes pasan alrededor de los dos (escena8/tomas.mjs).
 const EN = { duke: ALTURA, moby: sum(ALTURA, [-10, 7, 18]) }
 const enVuelo = (quien, p) => sum((quien === 'duke' ? DUKE : MOBY).enCabina(p), EN[quien])
 

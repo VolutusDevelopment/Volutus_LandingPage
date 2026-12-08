@@ -48,7 +48,8 @@ import { PAGINAS_DE_SERVICIO } from '../src/data/paginas-de-servicio.js'
 import { PROYECTOS } from '../src/data/proyectos.js'
 import { SOCIOS, socioDe } from '../src/data/socios.js'
 import { ESTIMADOS, desde } from '../src/lib/precios.js'
-import { NIVELES, PAGINAS as PARTES_DEL_JUEGO } from '../src/lib/operacion-venganza/juego.js'
+import { NIVELES, PAGINAS as PARTES_DEL_JUEGO, esDelJuego } from '../src/lib/operacion-venganza/juego.js'
+import { ICONO } from '../src/lib/operacion-venganza/cargas.js'
 
 const root = fileURLToPath(new URL('..', import.meta.url))
 const dist = `${root}dist/`
@@ -455,14 +456,20 @@ const css = readFileSync(`${dist}${enlace[1]}`, 'utf8').trim()
 
 // Cada página de servicio lleva en la pestaña el glifo de su card sobre su
 // color (`faviconDe`), en vez de la ola. El ICO y el ícono del iPhone siguen
-// siendo los del sitio.
+// siendo los del sitio. Las de Operación Venganza llevan a Duky en pixeles
+// (`ICONO`): un PNG en lugar del ICO y del SVG, para que Safari también lo
+// muestre.
+const ICO = '<link rel="icon" href="/favicon.ico" sizes="32x32" />'
 const FAVICON = '<link rel="icon" href="/favicon.svg" type="image/svg+xml" />'
-if (!plantilla.includes(FAVICON)) throw new Error('prerender: falta el favicon SVG en index.html')
+if (!plantilla.includes(ICO) || !plantilla.includes(FAVICON)) throw new Error('prerender: falta el favicon ICO o SVG en index.html')
 const servicioDeRuta = new Map(SERVICIOS.filter(({ ruta }) => ruta).map((servicio) => [servicio.ruta, servicio]))
 mkdirSync(`${dist}iconos`, { recursive: true })
 for (const servicio of servicioDeRuta.values()) writeFileSync(`${dist}iconos/${servicio.id}.svg`, faviconDe(servicio))
 
+const ico = (ruta) => (esDelJuego(ruta) ? `<link rel="icon" href="${ICONO.ruta}" sizes="${ICONO.lado}x${ICONO.lado}" type="image/png" />` : ICO)
+
 function favicon(ruta) {
+  if (esDelJuego(ruta)) return ''
   const servicio = servicioDeRuta.get(ruta)
   return servicio ? `<link rel="icon" href="/iconos/${servicio.id}.svg" type="image/svg+xml" />` : FAVICON
 }
@@ -489,6 +496,7 @@ function cielo(ruta) {
 for (const [ruta, pagina] of Object.entries(PAGINAS)) {
   const html = plantilla
     .replace('<!--meta-->', () => cabecera(ruta, pagina))
+    .replace(ICO, () => ico(ruta))
     .replace(FAVICON, () => favicon(ruta))
     .replace(RAIZ, () => raiz(ruta))
     .replace(CIELO, () => cielo(ruta))

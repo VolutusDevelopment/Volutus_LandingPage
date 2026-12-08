@@ -146,30 +146,39 @@ const mirada = (u, vistas) => {
   return paradas[i] + (paradas[i + 1] - paradas[i]) * tramo(u * tramos - i, 0, 0.4)
 }
 
+// El aire de duky en cada gesto, en u de su toma, como lo lleva dukyFigura
+// (bajo 0 se desinfla; sobre 0, se infla de más). Lo comparten su pose y su
+// sonido (hule.mjs), que sale del aire que entra y sale: así suena como se
+// mueve.
+// - Se desinfla con la cabeza gacha, y el hule tiembla un poco al quedar en
+//   el asiento.
+// - Desinflado, se vuelve a inflar de golpe, se pasa un poco y queda como
+//   siempre.
+// - De la emoción resopla cuatro veces: se desinfla y se infla de más.
+const resoplido = (u) => (u > 0.36 && u < 0.92 ? Math.sin(((u - 0.36) / 0.56) * 4 * Math.PI * 2) : 0)
+export const AIRE = {
+  desinfla: (u) => -tramo(u, 0.12, 0.6) - (u > 0.6 ? 0.1 * Math.sin((u - 0.6) * 18) * (1 - tramo(u, 0.6, 1)) : 0),
+  infla: (u) => tramo(u, 0, 0.2) - 1 + 0.3 * Math.sin(tramo(u, 0.1, 0.5) * Math.PI),
+  resopla: (u) => (resoplido(u) > 0 ? -0.4 * resoplido(u) : -0.7 * resoplido(u)),
+}
+
 // Sentado no se hunde: sube hasta el asiento y le cuelgan las patas.
 const EN_EL_SILLON = 0.15
 const enElSillon = ({ salto = 0, ...pose }) => dukyFigura({ ...pose, salto: EN_EL_SILLON + salto })
 export const duky = {
   sentado: (puntos = 0) => enElSillon({ extra: puntosDeDuky(puntos) }),
   mira: (u, vistas) => enElSillon({ mira: mirada(u, vistas) }),
-  // Se desinfla con la cabeza gacha, y el hule tiembla un poco al quedar en el asiento.
-  seDesinfla: (u) => {
-    const k = tramo(u, 0.12, 0.6)
-    const tirita = u > 0.6 ? 0.1 * Math.sin((u - 0.6) * 18) * (1 - tramo(u, 0.6, 1)) : 0
-    return enElSillon({ aire: -k - tirita, cabeza: -8 * k })
-  },
-  // Desinflado, se vuelve a inflar de golpe con un salto, se pasa un poco y
-  // queda como siempre.
+  seDesinfla: (u) => enElSillon({ aire: AIRE.desinfla(u), cabeza: -8 * tramo(u, 0.12, 0.6) }),
+  // Al inflarse da un salto.
   seInfla: (u) => {
     const k = tramo(u, 0, 0.2)
-    return enElSillon({ aire: k - 1 + 0.3 * Math.sin(tramo(u, 0.1, 0.5) * Math.PI), cabeza: -8 * (1 - k), salto: 0.25 * Math.sin(tramo(u, 0, 0.4) * Math.PI) })
+    return enElSillon({ aire: AIRE.infla(u), cabeza: -8 * (1 - k), salto: 0.25 * Math.sin(tramo(u, 0, 0.4) * Math.PI) })
   },
-  // Mira a los que lo miran, pero de la emoción resopla cuatro veces: se
-  // desinfla, se infla aleteando y dando un saltito, y queda como siempre.
+  // Mira a los que lo miran, y entre medio resopla: al inflarse aletea y da
+  // un saltito.
   resopla: (u, vistas) => {
-    const vez = u > 0.36 && u < 0.92 ? Math.sin(((u - 0.36) / 0.56) * 4 * Math.PI * 2) : 0
-    const toma = Math.max(0, -vez)
-    return enElSillon({ mira: mirada((u - 0.03) / 0.33, vistas), aire: vez > 0 ? -0.4 * vez : 0.7 * toma, aletea: 30 * toma, salto: 0.05 * toma, cabeza: 10 * toma })
+    const toma = Math.max(0, -resoplido(u))
+    return enElSillon({ mira: mirada((u - 0.03) / 0.33, vistas), aire: AIRE.resopla(u), aletea: 30 * toma, salto: 0.05 * toma, cabeza: 10 * toma })
   },
   enBrazos: () => dukyFigura({}),
 }

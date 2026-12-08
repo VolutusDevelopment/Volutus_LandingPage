@@ -7,7 +7,7 @@
 // carpeta, y los otros tres en sus sillones. Duky sigue donde lo dejaron.
 
 import { ASIENTOS, ENTRADA, desdeDuky, entra, girar, giroHacia, reunion } from '../escena2/reunion.mjs'
-import { PRENDIDO, SIN_HUMO, duckOne, duke, duky, moby, sentar } from '../escena2/patoon.mjs'
+import { AIRE, PRENDIDO, SIN_HUMO, duckOne, duke, duky, moby, sentar } from '../escena2/patoon.mjs'
 import * as M from '../pilotos/modelos.mjs'
 import { figura, manosAndando, pDuke, pMoby } from '../pilotos/cuerpos.mjs'
 import { calada } from '../pilotos/calada.mjs'
@@ -139,5 +139,5 @@ export const TOMAS_3D = {
   eficacia: { escena: mirandoADuky((u) => ({ duckOne: [conLaCarpeta(u), aDuky(DUCK_ONE)] })), camara: A_DUCK },
   // Como en la escena 2, los mira a los tres, pero esta vez le toca a él:
   // resopla de la emoción.
-  noot: { escena: mirandoADuky((u) => ({ duky: duky.resopla(u, AL_EQUIPO) })), camara: fija([-0.45, 1.35, -1.5], [-1.75, 0.9, 0.95], 38) },
+  noot: { escena: mirandoADuky((u) => ({ duky: duky.resopla(u, AL_EQUIPO) })), camara: fija([-0.45, 1.35, -1.5], [-1.75, 0.9, 0.95], 38), hule: AIRE.resopla },
 }

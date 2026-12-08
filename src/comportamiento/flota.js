@@ -45,7 +45,8 @@ export default function initFlota() {
   addEventListener('click', (evento) => sobreElBarco(evento) && barco.click())
   addEventListener(
     'pointermove',
-    (evento) => evento.pointerType === 'mouse' && (document.body.style.cursor = sobreElBarco(evento) ? 'pointer' : ''),
+    // Antes de que llegue, el cursor es de la parvada (parvada.js).
+    (evento) => evento.pointerType === 'mouse' && flota.classList.contains('llega') && (document.body.style.cursor = sobreElBarco(evento) ? 'pointer' : ''),
     { passive: true },
   )
 }
