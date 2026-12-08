@@ -204,9 +204,9 @@ export function alejar(lejos) {
  * `minimo`, no si sonó hace menos que eso (una ráfaga que dispara diez balas
  * suena una vez). Con `bucle` se repite (su `tramo`, si lo tiene) y, con
  * `desde: 'azar'`, empieza en cualquier punto. `entra` es lo que tarda en
- * subir.
+ * subir, y `sale`, en apagarse al final de su archivo.
  */
-export function sonar(clave, { bus = 'efectos', en = 0, pico, minimo, bucle, desde, entra = 0.01, ganancia = 1, lejos = 0, tono = 1, pan = 0, adentro } = {}) {
+export function sonar(clave, { bus = 'efectos', en = 0, pico, minimo, bucle, desde, entra = 0.01, sale = pico === undefined ? 0 : BAJADA, ganancia = 1, lejos = 0, tono = 1, pan = 0, adentro } = {}) {
   const sonido = SONIDOS[clave]
   if (!suena() || !sonido) return null
   const ahora = ctx.currentTime
@@ -283,7 +283,7 @@ export function sonar(clave, { bus = 'efectos', en = 0, pico, minimo, bucle, des
     fuente.connect(filtro)
     const comienzo = Math.max(inicio, ctx.currentTime)
     fuente.start(comienzo, punto)
-    if (pico !== undefined) volumen.gain.setTargetAtTime(0, comienzo + buffer.duration - punto - BAJADA, BAJADA / 3)
+    if (sale) volumen.gain.setTargetAtTime(0, comienzo + buffer.duration - punto - sale, sale / 3)
     if (voz.parado) fuente.stop(voz.fin)
     fuente.onended = () => filtro.disconnect()
     voz.duracion = buffer.duration

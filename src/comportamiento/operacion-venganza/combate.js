@@ -464,7 +464,7 @@ function pasada(c, t, periodo, desde, y, a) {
 // Un tonel: `vueltas` vueltas enteras sobre su eje en `dur` s, hacia `lado`.
 // El que está dando va en `tonelActual`: `tonel` es el método del guion.
 function tonel(c, lado = 1, dur = 0.9, vueltas = 1) {
-  if (!c.tonelActual) tocar('tonel', { pan: panDe(c.sx, w) })
+  if (!c.tonelActual) tocar('tonel', { ...desdeElCaza(c), entra: 0.15, sale: 0.3 })
   c.tonelActual ??= { t: 0, dur, lado, vueltas }
 }
 
@@ -1386,9 +1386,9 @@ let fijado = null
 const gananciaA = (d) => Math.min(1, (CERCA / d) ** 1.5)
 const lejosA = (d) => limitar(1 - 160 / d, 0, 0.8)
 
-// Cómo se oye lo que suelta `c` (sus disparos, sus bombas, sus bengalas):
-// como su motor, más bajo y más opaco mientras más lejos está, y del lado de
-// la pantalla en que va.
+// Cómo se oye lo que hace `c` (sus disparos, sus bombas, sus bengalas, sus
+// toneles): como su motor, más bajo y más opaco mientras más lejos está, y
+// del lado de la pantalla en que va.
 const desdeElCaza = (c) => {
   const d = c.d ?? CERCA
   return { pan: panDe(c.sx, w), ganancia: gananciaA(d), lejos: lejosA(d) }
@@ -1427,6 +1427,7 @@ function oirDeVerdad(c) {
   const { P, vel } = c.ecos[0]
   const desde = res(P, o)
   const d = largo(desde)
+  c.d = d
   return { d, oye: true, ganancia: Math.min(1, CERCA / d), tono: limitar(SONIDO / (SONIDO + pto(vel, desde) / d), 0.6, 1.7), pan: limitar(pto(desde, estable.R) / d, -1, 1) * 0.8 }
 }
 
