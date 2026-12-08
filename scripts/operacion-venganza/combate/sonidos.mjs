@@ -7,20 +7,32 @@
 //
 //   node --env-file=.env.local scripts/operacion-venganza/combate/sonidos.mjs [nombre…]
 
-import { CAZAS, COMUNES, escribir, pasadaDe, rutaDeSonido, rutaDeSonidoDeCombate } from '../sonidos.mjs'
+import { COMUNES, escribir, pasadaDe, rutaDeSonido, rutaDeSonidoDeCombate } from '../sonidos.mjs'
 
-// Cada caza suena como el de verdad: su motor, en tres versiones que se turnan
-// (el juego le cambia el volumen, el filtro y el tono según dónde va), y su
-// pasada junto a la cámara (`pasadaDe`, en ../sonidos.mjs).
-const motor = (grupo, caza) => ({
+// Cada caza suena como el de verdad: su motor, en hasta tres versiones que se
+// turnan (el juego le cambia el volumen, el filtro y el tono según dónde va), y su
+// pasada junto a la cámara (`pasadaDe`, en ../sonidos.mjs). El motor tiene
+// que ser parejo de principio a fin: lo que sube y baja lo pone el juego, y
+// uno que crece solo suena como una pasada que no se ve. Se pide con más
+// `influencia` (cuánto se apega al texto): con la de siempre, ElevenLabs lo
+// entregaba como una pasada, y aun así no siempre sale parejo: Duck-One
+// tiene dos versiones y Duky una, las que salieron parejas en tres rondas.
+// Cada caza suena igual en su motor y en su pasada, y su texto entra entero
+// en los 450 caracteres de ElevenLabs.
+const TOMCAT = 'an F-14 Tomcat with its two TF30 turbofans: a deep, throaty roar with a metallic howl'
+const WARTHOG = "an A-10 Warthog with its two TF34 turbofans: a heavy roar with the Warthog's famous high-pitched whistle"
+const HORNET = 'an F/A-18 Hornet with its two F404 turbofans: a sharp, smooth roar with a clean turbine whine'
+const RAPTOR = 'an F-22 Raptor with its two F119 engines: a deep, powerful jet roar'
+const motor = (grupo, caza, variantes = 3) => ({
   grupo,
   nivel: 'medio',
   fondo: true,
   bucle: true,
-  variantes: 3,
+  variantes,
+  influencia: 0.8,
   cuando: 'Su motor, mientras está en la vista: más fuerte cerca, más agudo al acercarse.',
   segundos: 8,
-  texto: `${caza}, heard from a camera flying alongside: a steady, constant roar, no fly-by, no doppler, no events`,
+  texto: `${caza}, recorded from a chase plane flying alongside at the same speed: one long, steady jet roar at constant power and volume from start to end, jet engines only, no fly-by, no doppler, no swells, no fades, no events`,
 })
 const pasada = (grupo, sonido) => ({ grupo, cuando: 'Cada pasada junto a la cámara, en la portada y en la pelea.', ...sonido })
 
@@ -77,8 +89,8 @@ export const SONIDOS = {
   },
   estalla: { grupo: 'Todos los cazas', cuando: 'Una bomba de racimo que revienta delante del caza.', ...COMUNES.estalla },
 
-  'motor-duck-one': motor('Duck-One', CAZAS.tomcat),
-  'pasada-duck-one': pasada('Duck-One', pasadaDe('an F-14 Tomcat with its two TF30 turbofans: a deep, throaty roar with a rising metallic howl')),
+  'motor-duck-one': motor('Duck-One', TOMCAT, 2),
+  'pasada-duck-one': pasada('Duck-One', pasadaDe(TOMCAT)),
   ametralladora: {
     grupo: 'Duck-One',
     nivel: 'alto',
@@ -110,8 +122,8 @@ export const SONIDOS = {
     texto: 'Sea water spraying and hissing as a jet skims just above the waves, rushing wind',
   },
 
-  'motor-moby': motor('Moby-Duck', CAZAS.a10),
-  'pasada-moby': pasada('Moby-Duck', pasadaDe("an A-10 Warthog with its two TF34 turbofans: a heavy roar with the Warthog's famous high-pitched whistle")),
+  'motor-moby': motor('Moby-Duck', WARTHOG),
+  'pasada-moby': pasada('Moby-Duck', pasadaDe(WARTHOG)),
   // Suena en bucle mientras dispara: su `tramo`, sin la subida del comienzo.
   // Una ráfaga larga y pareja, que se repite en su `tramo` mientras dispara:
   // 30 vueltas del traqueteo del BRRRT, para que no se note la unión.
@@ -140,11 +152,11 @@ export const SONIDOS = {
     texto: `Starting right away: a single Hydra 70 unguided rocket fired from an A-10's rocket pod: a sharp ignition crack and a fierce hissing rocket motor roar rushing away, no explosion, real field recording, no music, no cartoon, no video game sound`,
   },
 
-  'motor-duke': motor('Duke SkyDucker', CAZAS.hornet),
-  'pasada-duke': pasada('Duke SkyDucker', pasadaDe('an F/A-18 Hornet with its two F404 turbofans: a sharp, smooth roar with a clean turbine whine')),
+  'motor-duke': motor('Duke SkyDucker', HORNET),
+  'pasada-duke': pasada('Duke SkyDucker', pasadaDe('an F/A-18 Hornet with its two F404 turbofans in afterburner: a loud, powerful, sharp roar with a clean turbine whine')),
   destello: { grupo: 'Duke SkyDucker', cuando: 'Los destellos que lo rodean mientras posa.', ...COMUNES.destello },
 
-  'motor-duky': motor('Duky', CAZAS.f22),
+  'motor-duky': motor('Duky', RAPTOR, 1),
   'pasada-duky': pasada('Duky', COMUNES['pasada-duky']),
   'canon-f22': { grupo: 'Duky', cuando: 'Cada ráfaga de sus balas violeta.', ...COMUNES['canon-f22'] },
   anillo: {
@@ -169,7 +181,7 @@ export const SONIDOS = {
   golpe: {
     grupo: 'Quien juega',
     nivel: 'alto',
-    cuando: 'Cada golpe: 5 PV, o 7 en el nivel 3.',
+    cuando: 'Cada golpe: 6 PV, u 8 en el nivel 3.',
     segundos: 0.5,
     texto: 'A retro 8-bit video game hurt sound, a short harsh crunchy hit',
   },
@@ -231,13 +243,6 @@ export const SONIDOS = {
     cuando: 'El rótulo de cada vista, al empezar el ataque.',
     segundos: 1,
     texto: 'A short retro 8-bit alert chime, two rising notes, ready to fight',
-  },
-  bloque: {
-    grupo: 'Las ventanas',
-    nivel: 'susurro',
-    cuando: 'Cada bloque que se llena en la barra de la carga.',
-    segundos: 0.5,
-    texto: 'A tiny retro 8-bit progress tick, one short soft square-wave blip',
   },
   elegir: {
     grupo: 'Las ventanas',

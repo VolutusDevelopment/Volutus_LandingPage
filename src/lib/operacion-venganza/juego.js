@@ -32,6 +32,10 @@ export const PAGINAS = {
 }
 
 export const ENLACES = Object.keys(PAGINAS)
+
+// Si `ruta` es una página del juego: sus escenas y niveles, sus pantallas de
+// carga y su índice, todas bajo la primera.
+export const esDelJuego = (ruta) => ruta === ENLACES[0] || ruta.startsWith(`${ENLACES[0]}/`)
 export const siguienteDe = (enlace) => ENLACES[ENLACES.indexOf(enlace) + 1]
 
 // Lo que se juega desde `enlace` hasta el final, en tramos: las escenas

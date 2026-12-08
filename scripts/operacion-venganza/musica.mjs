@@ -1,8 +1,8 @@
 // La música de Operación Venganza y de /nosotros, con ElevenLabs Music: solo
 // instrumental. Cada pieza va en public/operacion-venganza/musica y suena
-// donde la pide el juego: la carga, cada nivel, el ataque de la escena 10,
-// cada final de la 12 y la llegada de la flota a /nosotros. Se repiten
-// fundiéndose consigo mismas, así que no necesitan empalmar.
+// donde la pide el juego: cada nivel, el ataque de la escena 10, cada final
+// de la 12 y la llegada de la flota a /nosotros. Se repiten fundiéndose
+// consigo mismas, así que no necesitan empalmar.
 //
 // Como los sonidos (sonidos.mjs), la clave va en .env.local y los mp3 se
 // commitean: sin nombres, pide las que faltan; con nombres, rehace esas.
@@ -22,12 +22,6 @@ export const rutaDeMusica = (nombre) => `/operacion-venganza/musica/${nombre}.mp
 // El juego es pixel art con cinemáticas de 32 bits y un humor serio: la
 // música es la de un juego retro que se toma muy en serio a unos patos.
 export const MUSICA = {
-  carga: {
-    nivel: 'suave',
-    segundos: 40,
-    cuando: 'La pantalla de carga, después de aceptar el sonido.',
-    texto: 'A playful 16-bit chiptune military march for a retro video game loading screen: crisp snare rolls, a bouncy square-wave melody and a cheeky heroic brass-like lead, 110 BPM, instrumental',
-  },
   'combate-1': {
     nivel: 'suave',
     segundos: 90,

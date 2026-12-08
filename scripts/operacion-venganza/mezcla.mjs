@@ -3,7 +3,7 @@
 // src/lib/audio.js:
 //
 // - public/operacion-venganza/sonidos.json: las escenas (cada toma, con sus
-//   sonidos y su música), los sonidos por su nombre (el combate y la carga) y
+//   sonidos y su música), los sonidos por su nombre (el combate) y
 //   las voces que ya se grabaron.
 // - public/sonidos/nosotros/sonidos.json: el atardecer de /nosotros.
 //
@@ -20,13 +20,12 @@
 import { spawnSync } from 'node:child_process'
 import { existsSync, writeFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
-import { COMUNES, NIVELES, rutaDeSonido, rutaDeSonidoDeCombate, sonidosDe, variantesDe } from './sonidos.mjs'
+import { NIVELES, rutaDeSonido, rutaDeSonidoDeCombate, sonidosDe, variantesDe } from './sonidos.mjs'
 import { SONIDOS as DEL_COMBATE } from './combate/sonidos.mjs'
 import { SONIDOS as DE_NOSOTROS, rutaDeSonidoDeNosotros } from './nosotros/sonidos.mjs'
 import { MUSICA, rutaDeMusica } from './musica.mjs'
 import { NIVELES as GUIONES_DE_NIVEL } from '../../src/lib/operacion-venganza/juego.js'
 import { MODOS } from '../../src/lib/operacion-venganza/escena1.js'
-import { CARGAS, PREGUNTA } from '../../src/lib/operacion-venganza/cargas.js'
 
 const PUBLICO = fileURLToPath(new URL('../../public', import.meta.url))
 const ESCENAS = Array.from({ length: 12 }, (_, i) => i + 1)
@@ -146,12 +145,7 @@ for (const numero of ESCENAS) {
 const nombres = Object.fromEntries(
   Object.entries(DEL_COMBATE).map(([nombre, sonido]) => [nombre, sinVacios({ s: agregar(sonido.ruta ?? rutaDeSonidoDeCombate(nombre), sonido), b: sonido.bucle, f: sonido.fondo })]),
 )
-for (const nombre of ['carga', 'combate-1', 'combate-2', 'combate-3']) nombres[nombre] = { s: musica(nombre), b: true }
-// Lo de quienes caminan en la carga: son sonidos de las escenas (el chirrido
-// de Duky, de la 11), y al voltearse, la ropa.
-const deLaCarga = Object.values(CARGAS).flatMap(({ pasos, adorno, gira, corredores = [] }) => [pasos, adorno?.[0], gira, ...corredores.map((c) => c.pasos)])
-for (const nombre of new Set([...deLaCarga, 'ropa'].filter(Boolean)))
-  nombres[nombre] = sinVacios({ s: agregar(rutaDeSonido(11, nombre), COMUNES[nombre] ?? {}), b: COMUNES[nombre]?.bucle })
+for (const nombre of ['combate-1', 'combate-2', 'combate-3']) nombres[nombre] = { s: musica(nombre), b: true }
 
 // Las voces: una por línea con quien la diga, en la carpeta de su escena o
 // nivel; las que dependen de cómo se juega, una por modo. Suenan las que ya
@@ -160,7 +154,6 @@ const lineas = []
 const conVoz = (clave, quien, texto) => {
   for (const [sufijo, dicho] of typeof texto === 'string' ? [['', texto]] : MODOS.map((modo) => [`-${modo}`, texto[modo]])) lineas.push({ clave: clave + sufijo, quien, texto: dicho })
 }
-for (const [ruta, { quien }] of Object.entries(CARGAS)) if (quien) conVoz(`carga/${ruta.split('/carga-')[1]}`, quien, PREGUNTA)
 for (const numero of ESCENAS) {
   const guion = await import(`../../src/lib/operacion-venganza/escena${numero}.js`)
   for (const toma of guion.TODAS ?? guion.TOMAS) toma.lineas.forEach((l, i) => l.quien && conVoz(`escena${numero}/${toma.id}-${i + 1}`, l.quien, l.texto))

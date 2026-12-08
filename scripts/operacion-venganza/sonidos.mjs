@@ -106,9 +106,10 @@ const deDuckOne = (segundos, variantes, texto) => ({ nivel: 'suave', segundos, v
 // La pasada de un caza junto a la cámara, grabada como de verdad: crece desde
 // lejos, truena al pasar con su Doppler y se aleja, en `variantes` versiones.
 // Con `pico`, el juego la hace sonar con lo más fuerte justo cuando el caza
-// pasa más cerca (mezcla.mjs mide dónde está).
+// pasa más cerca (mezcla.mjs mide dónde está). Es de lo más fuerte del juego,
+// como el cañón de moby.
 export const pasadaDe = (caza, variantes = 5) => ({
-  nivel: 'alto',
+  nivel: 'estruendo',
   variantes,
   pico: true,
   segundos: 4,

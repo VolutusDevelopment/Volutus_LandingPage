@@ -1,7 +1,7 @@
 // Las hojas de los cazas del combate (src/lib/operacion-venganza/cazas.js):
 // cada caza desde todos sus giros y alturas, con las llamas de los motores
 // atrás. El F-14 de duck-one vuela con las alas barridas, como sale de la
-// escena 3.
+// escena 3. Y la del portaaviones que navega en el mar, el de las escenas.
 //
 //   node scripts/operacion-venganza/combate/sprites.mjs
 //
@@ -11,21 +11,27 @@
 import { marco } from '../pilotos/tres.mjs'
 import { cerrarGpu } from '../pilotos/gpu.mjs'
 import { ALAS_TOMCAT, CAZA_DUCK_ONE, CAZA_DUKE, CAZA_DUKY, CAZA_MOBY, barrerAlas } from '../pilotos/modelos.mjs'
+import { portaaviones } from '../escena1/lugares.mjs'
 import { escribir, pixel3dGpu, png, rejilla } from '../tiras.mjs'
-import { ALTURAS, GIROS, LADO, LLENADO, RADIO, rutaDeCaza } from '../../../src/lib/operacion-venganza/cazas.js'
+import { ALTURAS, GIROS, LADO, LLENADO, PORTAAVIONES, RADIO, rutaDeCaza } from '../../../src/lib/operacion-venganza/cazas.js'
 
 const CAZAS = { 'duck-one': barrerAlas(CAZA_DUCK_ONE, ALAS_TOMCAT.barridas), moby: CAZA_MOBY, duke: CAZA_DUKE, duky: CAZA_DUKY }
 
-for (const [nombre, caza] of Object.entries(CAZAS)) {
-  const encuadre = { c: marco(caza, true).c, radio: RADIO }
-  const hoja = Array.from({ length: LADO * ALTURAS.length }, () => Array(LADO * GIROS).fill(null))
-  for (const [fila, altura] of ALTURAS.entries()) {
+// `formas` desde cada giro y cada una de sus `alturas`, una fila por altura.
+async function hoja(ruta, formas, encuadre, lado, alturas) {
+  const celdas = Array.from({ length: lado * alturas.length }, () => Array(lado * GIROS).fill(null))
+  for (const [fila, altura] of alturas.entries()) {
     for (let giro = 0; giro < GIROS; giro++) {
-      const celdas = rejilla(await pixel3dGpu(caza, { giro: giro * (360 / GIROS), altura }, LADO, encuadre, LLENADO), LADO)
-      celdas.forEach((linea, y) => linea.forEach((color, x) => (hoja[fila * LADO + y][giro * LADO + x] = color)))
+      const cuadro = rejilla(await pixel3dGpu(formas, { giro: giro * (360 / GIROS), altura }, lado, encuadre, LLENADO), lado)
+      cuadro.forEach((linea, y) => linea.forEach((color, x) => (celdas[fila * lado + y][giro * lado + x] = color)))
     }
   }
-  escribir(rutaDeCaza(nombre), png([hoja]))
+  escribir(ruta, png([celdas]))
 }
+
+for (const [nombre, caza] of Object.entries(CAZAS)) await hoja(rutaDeCaza(nombre), caza, { c: marco(caza, true).c, radio: RADIO }, LADO, ALTURAS)
+
+const { ruta, lado, alturas, centro, radio } = PORTAAVIONES
+await hoja(ruta, portaaviones(), { c: [centro[0], centro[1], 0], radio }, lado, alturas)
 
 await cerrarGpu()

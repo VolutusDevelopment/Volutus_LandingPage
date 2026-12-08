@@ -34,9 +34,9 @@ const DUCK_ONE = 'Duck-One'
 
 export const CAZAS = { duckOne: { hoja: 'duck-one', torpeza: 1 } }
 
-// La ventana antes de jugar: quién es cada piloto (su retrato sale de
-// lib/operacion-venganza/cazas.js), su lema, cómo pelea y lo que dice quien te
-// derriba.
+// Quién es cada piloto, para los datos estructurados del juego
+// (scripts/prerender.mjs); de qué se trata el nivel, en la ventana antes de
+// jugar, en tres líneas a lo más; y lo que dice quien te derriba.
 export const FICHAS = [
   {
     quien: DUCK_ONE,
@@ -45,8 +45,7 @@ export const FICHAS = [
     personalidad: 'Mentón arriba, ceja alzada y medallas chuecas pegadas como stickers. Habla como quien dicta cátedra, con palabras difíciles y mal escritas.',
   },
 ]
-export const LEMA = '«Superioridad intelectual».'
-export const INTRO = 'Es el que menos sabe pilotar: vuela a tirones y apunta mal, así que no se sabe adónde va a disparar.'
+export const INTRO = 'Lo que tiene de confianza y medallas le falta de disciplina'
 export const TRIUNFO = 'Superioridad tactico-operativa confirmada.'
 
 // Lo que grita en plena pelea (`j.gritar`).
@@ -91,7 +90,7 @@ export const VISTAS = [
       const c = j.cazas.duckOne
       if (!c.enPantalla(j.w * 0.06)) return
       if (s.n % 2 === 0) {
-        if (j.cada(s, 'tiro', 0.7, t)) tirarOEvadir(c, s, j, t, torcido(c, j), (ang) => c.abanico(3, 0.35, 52, ang))
+        if (j.cada(s, 'tiro', 0.5, t)) tirarOEvadir(c, s, j, t, torcido(c, j), (ang) => c.abanico(4, 0.45, 52, ang))
       } else if (encima(c, j) && j.cada(s, 'bomba', 0.4, t)) {
         j.disparo(c.sx, c.sy, c.svx * 0.3, 6, { ay: 32, forma: 'bomba' }, c)
       }
@@ -117,7 +116,7 @@ export const VISTAS = [
       const u = ((t + 4.3) % 6) / 6
       const c = j.cazas.duckOne
       if (u < 0.2 || u > 0.68 || !c.enPantalla()) return
-      if (j.cada(s, 'tiro', 1, t)) c.hondo(j.jugador.x + (Math.random() - 0.5) * 10, j.jugador.y + (Math.random() - 0.5) * 10)
+      if (j.cada(s, 'tiro', 0.85, t)) c.hondo(j.jugador.x + (Math.random() - 0.5) * 10, j.jugador.y + (Math.random() - 0.5) * 10)
       const vuelta = Math.floor((t + 4.3) / 6)
       if (u > 0.45 && s.linea !== vuelta) {
         s.linea = vuelta
@@ -184,8 +183,8 @@ export const VISTAS = [
           for (let i = 0; i < 3; i++) tirarOEvadir(c, s, j, t, s.giro + (i * 2 * Math.PI) / 3, (a) => c.abanico(1, 0, 36, a))
         }
       } else if (fase > 4.2 && fase < 6.3) {
-        if (j.cada(s, 'flor', 0.35, t)) c.racimo({ ang: torcido(c, j, 0.8), n: 14, esquirlas: 34 })
-      } else if (fase >= 6.3 && j.cada(s, 'tiro', 0.4, t)) tirarOEvadir(c, s, j, t, torcido(c, j), (ang) => c.abanico(2, 0.35, 55, ang))
+        if (j.cada(s, 'flor', 0.35, t)) c.racimo({ ang: torcido(c, j, 0.8), n: 16, esquirlas: 34 })
+      } else if (fase >= 6.3 && j.cada(s, 'tiro', 0.3, t)) tirarOEvadir(c, s, j, t, torcido(c, j), (ang) => c.abanico(3, 0.4, 55, ang))
     },
   },
   {

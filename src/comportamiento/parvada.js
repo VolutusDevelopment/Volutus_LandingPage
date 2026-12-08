@@ -14,10 +14,12 @@
 //
 // Cada pato cazado grita, cae gritando y se zambulle lejos, cada uno con su
 // voz: versiones distintas de cada grito, y un tono suyo. Cuando llega la
-// flota, se oyen el mar, sus motores, su bocina y su música, mientras el
-// atardecer esté a la vista. El sonido (src/lib/audio.js) baja cuando la
-// parvada sale a volar, y suena desde el primer clic o toque, que es cuando
-// el navegador lo deja.
+// flota, se oyen el mar, sus motores, su bocina y su música, que se alejan
+// mientras se baja la página: desde que el barco pasa la mitad de la
+// pantalla hasta el final de la página, donde se oyen bajos y opacos, pero se
+// oyen: el mar, los motores y la música no paran. El sonido (src/lib/audio.js) baja cuando la parvada sale a
+// volar, y suena desde el primer clic o toque, que es cuando el navegador lo
+// deja.
 // El vuelo y la caída los lleva el CSS (Nosotros.css); aquí se les da la salida
 // y se mira si el puntero da en un pato que se vea: fuera de la lámina,
 // recortado, o detrás de las tarjetas de los socios, no se caza. La sección
@@ -88,7 +90,15 @@ export default function initParvada() {
     audio.tocar('flota', { entra: 20 })
     audio.tocar('bocina', { en: 4, lejos: 0.7 })
     audio.tocarMusica('llegada')
-    new IntersectionObserver(([{ isIntersecting }]) => audio.pausar(!isIntersecting)).observe(telon)
+    const barco = document.querySelector('.flota .barco')
+    const alejar = () => {
+      const { top, height } = barco.getBoundingClientRect()
+      const subido = innerHeight / 2 - top - height / 2
+      const falta = document.documentElement.scrollHeight - innerHeight - scrollY
+      audio.alejar(Math.min(1, Math.max(0, subido / (subido + falta))))
+    }
+    addEventListener('scroll', alejar, { passive: true })
+    alejar()
   }
 
   const salida = new IntersectionObserver(

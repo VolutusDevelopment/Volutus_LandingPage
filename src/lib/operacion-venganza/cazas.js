@@ -14,6 +14,14 @@ export const LLENADO = 0.94
 
 export const rutaDeCaza = (nombre) => `/operacion-venganza/combate/${nombre}.png`
 
+// La hoja del portaaviones que navega, cada tanto, en el mar del combate: como
+// la de un caza, con los mismos `GIROS`, pero vista solo desde arriba, desde
+// sus `alturas` (la cámara nunca le pasa encima), en cuadros de `lado` px con
+// un encuadre de `radio` m alrededor de su `centro` ([adelante, arriba], en m
+// desde el mar en su eje). La pinta
+// scripts/operacion-venganza/combate/sprites.mjs.
+export const PORTAAVIONES = { ruta: '/operacion-venganza/combate/portaaviones.png', lado: 64, alturas: [0, 8, 16, 24], centro: [2, 39], radio: 170 }
+
 // Las pasadas de /patos (src/comportamiento/patos.js): los mismos cazas de
 // perfil, un poco desde abajo, a `pixelesPorMetro`, uno por fila en el orden de
 // `PASADAS`, con la llama de los motores estirada a los largos de `LLAMAS`, uno

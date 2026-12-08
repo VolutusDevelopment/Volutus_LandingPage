@@ -2,15 +2,14 @@
 // menos la de duck-one, que pinta escena1/sprites.mjs. Cada personaje de tres
 // cuartos, como en sus láminas (cargas.mjs), y cada marinero en su toma.
 //
-//   node scripts/operacion-venganza/cargas/sprites.mjs [mira|celebra]
+//   node scripts/operacion-venganza/cargas/sprites.mjs [celebra|icono]
 //
-// Con `mira`, solo las tiras de cuando quien camina se detiene y le habla de
-// frente a quien juega, del mismo tamaño que su caminata: el almirante
-// pregunta con su gesto, y los demás hablan. Con `celebra`, las de cuando
-// responde, de `FESTEJO` cuadros que empiezan y terminan en reposo:
-// el almirante asiente con las manos atrás, Duky gira sobre sí mismo y nada
-// más, duck-one se cuadra y saluda de más, Duke se mira al espejo y Moby
-// fuma.
+// Con `celebra`, solo las tiras de lo que hace quien camina entre una vuelta
+// y otra, de tres cuartos y con el encuadre de su caminata, de `FESTEJO`
+// cuadros que empiezan y terminan en reposo: el almirante asiente con las
+// manos atrás, Duky gira sobre sí mismo y nada más, duck-one se cuadra y
+// saluda de más, Duke se mira al espejo y Moby fuma. Con `icono`, el favicon
+// de las páginas del juego (`ICONO`): Duky de tres cuartos, sin sombra.
 //
 // Se corre a mano y las imágenes se commitean en public/operacion-venganza.
 
@@ -20,13 +19,12 @@ import { DUCK_ONE, MOBY_H, MOBY_TORSO, RAMPAS as C, mobyCabeza } from '../piloto
 import { PERSONAJES, dukyFigura, figura, pDuckOne, pMoby } from '../pilotos/cuerpos.mjs'
 import { ALMIRANTE, MANOS_ATRAS, OFICIOS, almiranteCabeza, almiranteTronco, corre, curva, pAlmirante, suave } from '../escena1/personajes.mjs'
 import { escribir, pixel3dGpu, png, rejilla } from '../tiras.mjs'
-import { CARGAS, CUADROS, FESTEJO, LADO, rutaDe } from '../../../src/lib/operacion-venganza/cargas.js'
+import { CARGAS, CUADROS, FESTEJO, ICONO, LADO, rutaDe } from '../../../src/lib/operacion-venganza/cargas.js'
 
 const TRES_CUARTOS = { giro: -40, altura: 8 }
 const fases = (pose) => Array.from({ length: CUADROS }, (_, k) => pose(k / CUADROS))
 const andando = (archivo) => fases(PERSONAJES.find((p) => p.archivo === archivo).andando)
 
-const DE_FRENTE = { giro: 0, altura: 8 }
 const encuadreDe = (figura) => ((m) => ({ c: m.c, radio: m.radio * 0.9 }))(marco(figura))
 
 const tira = async (ruta, figuras, toma, encuadre = encuadreDe(figuras[0])) => {
@@ -43,15 +41,6 @@ const FIGURAS = {
   '/operacion-venganza/carga-moby-duck': andando('moby-duck'),
   '/operacion-venganza/carga-duky': [sinPatas(dukyFigura({}))],
   '/operacion-venganza/carga-almirante': fases((u) => ALMIRANTE.andando(u * 2)),
-}
-
-const hablando = (archivo) => fases(PERSONAJES.find((p) => p.archivo === archivo).hablando)
-const MIRAN = {
-  '/operacion-venganza/carga-duck-one': [andando('duck-one')[0], hablando('duck-one')],
-  '/operacion-venganza/carga-duke': [FIGURAS['/operacion-venganza/carga-duke'][0], hablando('duke')],
-  '/operacion-venganza/carga-moby-duck': [FIGURAS['/operacion-venganza/carga-moby-duck'][0], hablando('moby-duck')],
-  '/operacion-venganza/carga-duky': [FIGURAS['/operacion-venganza/carga-duky'][0], hablando('duky').map(sinPatas)],
-  '/operacion-venganza/carga-almirante': [FIGURAS['/operacion-venganza/carga-almirante'][0], fases(ALMIRANTE.gestos.find((g) => g.nombre === 'pregunta').pose)],
 }
 
 // El festejo, de u = 0 a 1, los dos en reposo.
@@ -104,18 +93,24 @@ const fuma = (u) => {
   })
 }
 
+// Cada festejo, con el primer cuadro de la caminata, que da el encuadre.
 const CELEBRAN = {
   '/operacion-venganza/carga-duck-one': [andando('duck-one')[0], festejo(seCuadra)],
-  '/operacion-venganza/carga-duke': [MIRAN['/operacion-venganza/carga-duke'][0], festejo(alEspejo)],
-  '/operacion-venganza/carga-moby-duck': [MIRAN['/operacion-venganza/carga-moby-duck'][0], festejo(fuma)],
-  '/operacion-venganza/carga-duky': [MIRAN['/operacion-venganza/carga-duky'][0], festejo(gira)],
-  '/operacion-venganza/carga-almirante': [MIRAN['/operacion-venganza/carga-almirante'][0], festejo(asiente)],
+  '/operacion-venganza/carga-duke': [FIGURAS['/operacion-venganza/carga-duke'][0], festejo(alEspejo)],
+  '/operacion-venganza/carga-moby-duck': [FIGURAS['/operacion-venganza/carga-moby-duck'][0], festejo(fuma)],
+  '/operacion-venganza/carga-duky': [FIGURAS['/operacion-venganza/carga-duky'][0], festejo(gira)],
+  '/operacion-venganza/carga-almirante': [FIGURAS['/operacion-venganza/carga-almirante'][0], festejo(asiente)],
 }
 
-const POSES = { mira: MIRAN, celebra: CELEBRAN }
 const pose = process.argv[2]
-if (POSES[pose]) {
-  for (const [ruta, [camina, figuras]] of Object.entries(POSES[pose])) await tira(rutaDe(CARGAS[ruta].tira, pose), figuras, DE_FRENTE, encuadreDe(camina))
+if (pose === 'celebra') {
+  for (const [ruta, [camina, figuras]] of Object.entries(CELEBRAN)) await tira(rutaDe(CARGAS[ruta].tira, pose), figuras, TRES_CUARTOS, encuadreDe(camina))
+} else if (pose === 'icono') {
+  // A Duky sin patas solo le queda la sombra con `pata`. Se pinta al doble y
+  // queda un pixel de cada dos: pintado chico, el contorno se lo come.
+  const duky = FIGURAS['/operacion-venganza/carga-duky'][0].filter((forma) => !forma.pata)
+  const doble = rejilla(await pixel3dGpu(duky, TRES_CUARTOS, ICONO.lado * 2, encuadreDe(duky)), ICONO.lado * 2)
+  escribir(ICONO.ruta, png([doble.filter((_, y) => y % 2).map((fila) => fila.filter((_, x) => x % 2))]))
 } else {
   for (const [ruta, figuras] of Object.entries(FIGURAS)) await tira(CARGAS[ruta].tira, figuras, TRES_CUARTOS)
   for (const { tira: ruta, oficio, giro, altura } of CARGAS['/operacion-venganza/carga-marineros'].corredores)

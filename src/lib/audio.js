@@ -1,8 +1,11 @@
 /**
  * El sonido del sitio, con Web Audio: Operación Venganza y el atardecer de
- * /nosotros. Nada suena ni baja hasta que `despertar` se llama dentro de un
- * clic o un toque (así lo exigen Safari e iOS), y no hay nada que pagar en las
- * páginas que no lo llaman.
+ * /nosotros. Nada suena ni baja hasta que se llama `despertar`, y nada suena
+ * hasta que el navegador lo deja: tras un clic o un toque en la página (así lo
+ * exigen Safari e iOS) o, en Chrome, tras llegar con un clic desde otra del
+ * sitio. Lo que se pide antes no se acumula: no suena (`suena`), y lo que
+ * espera a que suene, la música incluida, empieza entonces (`cuandoSuene`).
+ * No hay nada que pagar en las páginas que no lo llaman.
  *
  * Lo que suena lo dice un manifiesto (scripts/operacion-venganza/mezcla.mjs,
  * `leerManifiesto`): cada sonido por la ruta de su primera versión, con sus
@@ -14,8 +17,8 @@
  * opaco), su ganancia y su paneo (`pan`, de -1 a 1), con su velocidad
  * (`tono`), y con `adentro`, por el eco de una sala. Va a uno de cuatro buses
  * —fondo, efectos, música y voces— y todos a la salida, que se silencia
- * entera, y a un limitador, para que nada sature. Mientras habla una voz
- * grabada, el fondo y la música bajan.
+ * entera y se aleja (`alejar`), y a un limitador, para que nada sature.
+ * Mientras habla una voz grabada, el fondo y la música bajan.
  */
 
 const PREFERENCIA = 'sonido'
@@ -23,8 +26,16 @@ const BUSES = ['fondo', 'efectos', 'musica', 'voces']
 // Bajo el ruido de una voz: el fondo y la música, a la mitad.
 const BAJO_LA_VOZ = 0.5
 const CRUCE_DE_MUSICA = 3
+// Una pasada aparece de a poco: sube durante el 70 % de lo que le falta para
+// su pico, hasta `SUBIDA` s, porque ElevenLabs las entrega con un arranque
+// de golpe a los 20-40 ms; y se apaga en los últimos `BAJADA` s de su
+// archivo. Si llega tarde, se salta a lo más `SALTO` s del comienzo, y sube
+// al menos en lo que se saltó: si llega más tarde, su pico se atrasa.
+const SUBIDA = 0.8
+const BAJADA = 0.5
+const SALTO = 0.5
 
-let ctx, salida, eco
+let ctx, salida, distancia, cercania, eco
 let pausado = false
 const buses = {}
 const SONIDOS = {}
@@ -34,8 +45,10 @@ const buffers = new Map()
 const manifiestos = new Map()
 const ultima = new Map()
 const sonado = new Map()
+const esperando = new Set()
 
-// La respuesta a «¿Aceptas?» de la carga, mientras dure la sesión.
+// Si se apagó el sonido ('no') o se volvió a encender ('si'), mientras dure la
+// sesión.
 export const preferencia = () => {
   try {
     return sessionStorage.getItem(PREFERENCIA)
@@ -61,20 +74,41 @@ export function despertar({ juego = false } = {}) {
     limite.release.value = 0.25
     salida = ctx.createGain()
     salida.gain.value = preferencia() === 'no' ? 0 : 1
-    salida.connect(limite).connect(ctx.destination)
+    distancia = Object.assign(ctx.createBiquadFilter(), { type: 'lowpass' })
+    distancia.frequency.value = filtroDe(0)
+    cercania = ctx.createGain()
+    salida.connect(distancia).connect(cercania).connect(limite).connect(ctx.destination)
     for (const nombre of BUSES) (buses[nombre] = ctx.createGain()).connect(salida)
     eco = ctx.createConvolver()
     eco.buffer = sala()
     eco.connect(salida)
+    ctx.addEventListener('statechange', empezarLoQueEspera)
     document.addEventListener('visibilitychange', reanudar)
   }
   if (juego && navigator.audioSession) navigator.audioSession.type = 'playback'
   reanudar()
+  empezarLoQueEspera()
   return true
 }
 
-// Sin pestaña a la vista, o en pausa, el sonido se detiene donde va.
-const reanudar = () => (document.hidden || pausado ? ctx.suspend() : ctx.resume()).catch(() => {})
+// Si ya suena: el contexto corre o, en un gesto, va a correr.
+const suena = () => Boolean(ctx) && (ctx.state === 'running' || Boolean(navigator.userActivation?.isActive))
+
+// `accion`, ahora si ya suena, o cuando empiece a sonar.
+export const cuandoSuene = (accion) => (suena() ? accion() : esperando.add(accion))
+
+// Lo que espera, al empezar a sonar o al saberse qué suena (un manifiesto).
+function empezarLoQueEspera() {
+  if (ctx.state !== 'running') return
+  const acciones = [...esperando]
+  esperando.clear()
+  acciones.forEach((accion) => accion())
+}
+
+// En pausa, el sonido se detiene donde va. Si no, sigue aunque la pestaña no
+// se vea (otra ventana, otra pestaña), y al volver a ella vuelve si el sistema
+// lo cortó (iOS, al irse a otra app).
+const reanudar = () => (pausado ? ctx.suspend() : ctx.resume()).catch(() => {})
 
 // En pausa, tras lo que tarda en sonar el aviso de la pausa.
 export function pausar(si) {
@@ -120,6 +154,7 @@ export function leerManifiesto(url) {
           Object.assign(SONIDOS, manifiesto.sonidos)
           Object.assign(NOMBRES, manifiesto.nombres)
           Object.assign(VOCES, manifiesto.voces)
+          if (ctx) empezarLoQueEspera()
           return manifiesto
         }),
     )
@@ -152,11 +187,20 @@ export function soltar(claves) {
 const filtroDe = (lejos) => 400 + 17600 * (1 - lejos) ** 2
 const volumenDe = (lejos) => 1 - 0.8 * lejos
 
+// Todo lo que suena, a `lejos` (de 0 a 1), como una voz en `sonar`: más
+// bajo y más opaco, pero sin dejar de oírse.
+export function alejar(lejos) {
+  if (!ctx) return
+  distancia.frequency.setTargetAtTime(filtroDe(lejos), ctx.currentTime, 0.05)
+  cercania.gain.setTargetAtTime(volumenDe(lejos), ctx.currentTime, 0.05)
+}
+
 /**
  * Suena `clave` y devuelve su voz (o nada, si no se puede). Con `en`, dentro
  * de tantos segundos; con `pico`, de modo que lo más fuerte del sonido (su
  * `p` en el manifiesto: una pasada, cuando el caza pasa más cerca) caiga
- * dentro de tantos segundos, empezando antes o más adentro del archivo. Con
+ * dentro de tantos segundos, empezando antes o más adentro del archivo, y
+ * que suba y baje despacio (`SUBIDA`, `BAJADA`, `SALTO`). Con
  * `minimo`, no si sonó hace menos que eso (una ráfaga que dispara diez balas
  * suena una vez). Con `bucle` se repite (su `tramo`, si lo tiene) y, con
  * `desde: 'azar'`, empieza en cualquier punto. `entra` es lo que tarda en
@@ -164,7 +208,7 @@ const volumenDe = (lejos) => 1 - 0.8 * lejos
  */
 export function sonar(clave, { bus = 'efectos', en = 0, pico, minimo, bucle, desde, entra = 0.01, ganancia = 1, lejos = 0, tono = 1, pan = 0, adentro } = {}) {
   const sonido = SONIDOS[clave]
-  if (!ctx || !sonido) return null
+  if (!suena() || !sonido) return null
   const ahora = ctx.currentTime
   if (minimo && ahora - (sonado.get(clave) ?? -Infinity) < minimo) return null
   sonado.set(clave, ahora)
@@ -184,15 +228,21 @@ export function sonar(clave, { bus = 'efectos', en = 0, pico, minimo, bucle, des
   paneo.pan.value = pan
   envio.gain.value = adentro ? 0.35 : 0
   const adelanto = pico === undefined ? 0 : (sonido.p?.[i] ?? 0) - pico
+  const salto = Math.min(SALTO, Math.max(0, adelanto))
   const inicio = ahora + en + Math.max(0, -adelanto)
+  const sube = pico === undefined ? entra : Math.max(salto, Math.min(SUBIDA, 0.7 * ((sonido.p?.[i] ?? 0) - salto)))
   volumen.gain.setValueAtTime(0, inicio)
-  volumen.gain.linearRampToValueAtTime(ganancia * base * volumenDe(lejos), inicio + entra)
+  volumen.gain.linearRampToValueAtTime(ganancia * base * volumenDe(lejos), inicio + sube)
 
   let fuente
   const voz = {
     inicio,
     bucle: Boolean(bucle),
-    parado: false,
+    // Cuándo se calla del todo: nunca, hasta que se lo para.
+    fin: Infinity,
+    get parado() {
+      return voz.fin < Infinity
+    },
     // Todavía no empieza.
     get pendiente() {
       return ctx.currentTime < inicio
@@ -210,25 +260,31 @@ export function sonar(clave, { bus = 'efectos', en = 0, pico, minimo, bucle, des
       if (a !== undefined) hacia(envio.gain, a ? 0.35 : 0)
       if (t !== undefined && fuente) hacia(fuente.playbackRate, t)
     },
-    // Se apaga en `segundos`, desde ahora o desde `en` segundos más.
+    // Se apaga en `segundos`, desde ahora o desde `en` segundos más; si ya
+    // iba a apagarse, solo si así se calla antes.
     parar(segundos = 0.1, en = 0) {
-      if (voz.parado) return
-      voz.parado = true
       const cuando = Math.max(ctx.currentTime + en, inicio)
+      if (cuando + segundos >= voz.fin) return
+      voz.fin = cuando + segundos
       volumen.gain.cancelScheduledValues(cuando)
       volumen.gain.setTargetAtTime(0, cuando, segundos / 3)
-      fuente?.stop(cuando + segundos)
+      fuente?.stop(voz.fin)
     },
   }
+  // Una voz que se paró antes de cargar suena igual si su final está por
+  // venir: la que se programa para callarse en unos segundos, al nacer.
   cargar(sonido.r[i]).then((buffer) => {
-    if (!buffer || voz.parado) return
+    if (!buffer || ctx.currentTime >= voz.fin) return
     fuente = Object.assign(ctx.createBufferSource(), { buffer, loop: Boolean(bucle) })
     fuente.playbackRate.value = tono
     const [desdeTramo, hastaTramo] = sonido.t ?? []
     if (sonido.t) Object.assign(fuente, { loopStart: desdeTramo, loopEnd: hastaTramo })
-    const punto = desde === 'azar' ? (desdeTramo ?? 0) + Math.random() * ((hastaTramo ?? buffer.duration) - (desdeTramo ?? 0)) : (desdeTramo ?? 0) + (sonido.o?.[i] ?? 0) + Math.max(0, adelanto)
+    const punto = desde === 'azar' ? (desdeTramo ?? 0) + Math.random() * ((hastaTramo ?? buffer.duration) - (desdeTramo ?? 0)) : (desdeTramo ?? 0) + (sonido.o?.[i] ?? 0) + salto
     fuente.connect(filtro)
-    fuente.start(Math.max(inicio, ctx.currentTime), punto)
+    const comienzo = Math.max(inicio, ctx.currentTime)
+    fuente.start(comienzo, punto)
+    if (pico !== undefined) volumen.gain.setTargetAtTime(0, comienzo + buffer.duration - punto - BAJADA, BAJADA / 3)
+    if (voz.parado) fuente.stop(voz.fin)
     fuente.onended = () => filtro.disconnect()
     voz.duracion = buffer.duration
   })
@@ -246,6 +302,7 @@ let musica = null
 /**
  * La música: `clave` (o un nombre) en su bus, que se funde con la que sonaba;
  * sin clave, se apaga. Se repite fundiéndose consigo misma antes de acabar.
+ * Si todavía no suena, o no se sabe cuál es, empieza cuando suene y se sepa.
  */
 export function tocarMusica(clave) {
   clave = NOMBRES[clave]?.s ?? clave
@@ -253,10 +310,11 @@ export function tocarMusica(clave) {
   musica?.voz?.parar(CRUCE_DE_MUSICA)
   clearTimeout(musica?.otra)
   musica = clave ? { clave } : null
-  if (!clave || !ctx) return
+  if (!clave) return
   const actual = musica
   const otraVez = () => {
     if (musica !== actual) return
+    if (!suena() || !SONIDOS[clave]) return esperando.add(otraVez)
     const antes = actual.voz
     actual.voz = sonar(clave, { bus: 'musica', entra: antes ? CRUCE_DE_MUSICA : 1.5 })
     antes?.parar(CRUCE_DE_MUSICA)

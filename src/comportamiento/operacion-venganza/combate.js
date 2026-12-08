@@ -13,10 +13,11 @@
  * mar con sus olas y las nubes, y la cámara vuela hacia +x a `V` m/s. Los cazas
  * son los de las escenas, desde sus hojas (lib/operacion-venganza/cazas.js): se
  * elige el cuadro según desde dónde se lo ve y se gira según hacia dónde se
- * ladea. Las balas y quien juega viven en el plano de la pantalla, como en un
- * combate por turnos: cada vista del guion mueve la cámara y cambia los
- * patrones, y entre una y otra se habla. El texto avanza solo, al ritmo de lo
- * que tarda leerlo.
+ * ladea. Lejos, en el mar, navega una flota de portaaviones (`barcos`), de
+ * la misma forma. Las balas y quien juega viven en el plano de la pantalla,
+ * como en un combate por turnos: cada vista del guion mueve la cámara y
+ * cambia los patrones, y entre una y otra se habla. El texto avanza solo, al
+ * ritmo de lo que tarda leerlo.
  *
  * Quien juega va justo donde está el ratón, o se arrastra 1:1 con el dedo
  * desde cualquier parte, o con las flechas; solo las ráfagas lo corren. Los
@@ -38,18 +39,19 @@
  */
 
 import { NIVELES } from '../../lib/operacion-venganza/juego.js'
-import { ALTURAS, GIROS, LADO, LLENADO, RADIO, RETRATOS, rutaDeCaza } from '../../lib/operacion-venganza/cazas.js'
+import { ALTURAS, GIROS, LADO, LLENADO, PORTAAVIONES, RADIO, RETRATOS, rutaDeCaza } from '../../lib/operacion-venganza/cazas.js'
 import { quieto } from '../../lib/movimiento.js'
 import { hablar, panDe, pausar as pausarSonido, precargar, tocar, tocarMusica } from '../../lib/audio.js'
 import { BORDE, FLECHA, HUELLA, escalaDe } from '../../lib/operacion-venganza/flecha.js'
 import { BANDA, BENGALA, BOMBA, ESQUIRLA, HUMO, LLAMA, MISIL, RAILGUN, TRAZADORA, TRAZADORA_DE_DUKY } from '../../lib/operacion-venganza/armas.js'
+import { formarNube, pintarBocanada } from './nubes.js'
 
 const V = 150 // m/s, la velocidad de la cámara, si la vista no dice otra (`velocidad`)
 const ALT = 300 // m sobre el mar, como duky en la escena 8: la de las nubes y la de la cámara si la vista no dice otra (`altura`)
 const TAN = 0.62 // medio campo de visión, en el lado corto de la pantalla
 const PIXELES_POR_METRO = (LADO * LLENADO) / (2 * RADIO) // en la hoja del caza
 const PV_MAX = 100
-const DANO = 5 // lo que quita cada golpe, si el guion no dice otro (`DANO`)
+const DANO = 6 // lo que quita cada golpe, si el guion no dice otro (`DANO`)
 const RAD = Math.PI / 180
 // El diálogo se escribe rápido y cada línea queda lo justo para terminar de leerla.
 const LETRAS_POR_SEGUNDO = 75
@@ -275,16 +277,18 @@ function pintarCielo() {
 }
 
 // ── Las nubes ─────────────────────────────────────────────────────────────
-// Óvalos en el mundo, alrededor de la cámara; las que quedan atrás vuelven a
-// salir adelante. Ninguna en el camino de la cámara.
+// Nubes de verdad, cada una distinta (./nubes.js), alrededor de la cámara;
+// las que quedan atrás nacen de nuevo adelante. Ninguna en el camino de la
+// cámara, contando lo que mide.
 const nubes = []
+const SOL_DIR = uni([Math.cos(SOL_AZ), SOL_EL, Math.sin(SOL_AZ)])
 function nuevaNube(cualquiera) {
-  const ancho = 60 + Math.random() * 130
+  const nube = formarNube(SOL_DIR)
   const z = (Math.random() * 2 - 1) * 1700
   let y = ALT - 150 + Math.random() * 440
-  if (Math.abs(z) < 200 && Math.abs(y - ALT) < 80) y += 160
+  if (Math.abs(z) < 150 + nube.radio && Math.abs(y - ALT) < 60 + nube.radio) y = ALT + 60 + nube.radio + Math.random() * 150
   const x = camara.x + (cualquiera ? (Math.random() * 2 - 1) * 1700 : 1700 + Math.random() * 300)
-  return { p: [x, y, z], ancho, v: [2 + Math.random() * 5, 0, -3 + Math.random() * 6] }
+  return { ...nube, p: [x, y, z], v: [2 + Math.random() * 5, 0, -3 + Math.random() * 6] }
 }
 
 // Cada una deriva a lo suyo (`v`, en m/s), y el viento las corre de lado en
@@ -303,39 +307,35 @@ function moverNubes(dt) {
   })
 }
 
-// Una elipse girada, fila por fila, sin bordes suaves.
-function elipse(cx, cy, rx, ry, ang, color) {
-  if (rx < 0.6 || ry < 0.4) return
-  const c = Math.cos(ang), s = Math.sin(ang)
-  const A = (c * c) / (rx * rx) + (s * s) / (ry * ry)
-  const B = 2 * s * c * (1 / (rx * rx) - 1 / (ry * ry))
-  const C = (s * s) / (rx * rx) + (c * c) / (ry * ry)
-  const ey = Math.sqrt(rx * rx * s * s + ry * ry * c * c)
-  ctx.fillStyle = color
-  for (let y = Math.max(0, Math.floor(cy - ey)); y <= Math.min(h - 1, Math.ceil(cy + ey)); y++) {
-    const yy = y + 0.5 - cy
-    const b = B * yy, d = b * b - 4 * A * (C * yy * yy - 1)
-    if (d < 0) continue
-    const r = Math.sqrt(d)
-    const x0 = Math.max(0, Math.round((-b - r) / (2 * A) + cx))
-    const x1 = Math.min(w, Math.round((-b + r) / (2 * A) + cx))
-    if (x1 > x0) ctx.fillRect(x0, y, x1 - x0, 1)
-  }
-}
-
-// Blanca con el borde de abajo lila; vista desde abajo, más redonda.
+// Sus bocanadas de atrás hacia adelante, suavizadas para que al derivar no
+// tiemblen pixel a pixel, cada una con su luz. De cara al sol, la nube se ve
+// a contraluz: se oscurece, menos el borde del lado del sol, que brilla. A lo
+// lejos se funde con el cielo (también la que nace adelante, que así no
+// aparece de golpe), y la que pasa muy cerca se esfuma.
 function pintarNube(n, [x, y, a]) {
-  const rx = (n.ancho / 2 / a) * k
-  if (x + rx < -4 || x - rx > w + 4) return
-  const desdeAbajo = Math.abs(n.p[1] - camara.alt) / largo(res(n.p, ojo()))
-  const ry = Math.min(rx * 0.9, rx * 0.3 * (1 + desdeAbajo * 2))
-  // Las nubes van planas en el mundo: en la pantalla se inclinan con la cámara.
-  const llano = uni([vista.R[0], 0, vista.R[2]])
-  const ang = Math.atan2(-pto(llano, vista.U), pto(llano, vista.R))
-  const s = Math.sin(ang), c = Math.cos(ang)
-  if (rx > 5) elipse(x, y, rx + 0.8, ry + 0.8, ang, '#9aa7dc')
-  elipse(x, y, rx, ry, ang, '#c3cbf2')
-  elipse(x + s * ry * 0.22, y - c * ry * 0.22, rx * 0.92, ry * 0.78, ang, '#f5f7ff')
+  const alcance = (n.radio / a) * k
+  if (x + alcance < 0 || x - alcance > w || y + alcance < 0 || y - alcance > h) return
+  const aire = 1 - limitar((a - 900) / 1100, 0, 1)
+  if (!aire) return
+  const mirada = uni(res(n.p, ojo()))
+  const haciaElSol = pto(mirada, SOL_DIR)
+  const contraluz = Math.max(0, haciaElSol) ** 3
+  // El lado de la nube que da al sol, visto desde aquí, por su radio.
+  const ladoDelSol = esc(uni(res(SOL_DIR, esc(mirada, haciaElSol))), 1 / n.radio)
+  const vistas = []
+  for (const b of n.bocanadas) {
+    const sp = proyectar(sum(n.p, b.p))
+    if (sp && sp[2] > 20 && (b.r / sp[2]) * k > 0.7) vistas.push([sp, (b.r / sp[2]) * k, b])
+  }
+  vistas.sort((p, q) => q[0][2] - p[0][2])
+  ctx.imageSmoothingEnabled = true
+  for (const [[bx, by, ba], r, b] of vistas) {
+    const luz = b.luz + contraluz * (1.4 * Math.max(0, pto(b.p, ladoDelSol)) - 0.3)
+    ctx.globalAlpha = b.opacidad * aire * limitar((ba - 20) / 60, 0, 1)
+    pintarBocanada(ctx, luz, b.variante, bx, by, r)
+  }
+  ctx.globalAlpha = 1
+  ctx.imageSmoothingEnabled = false
 }
 
 // ── Los cazas ─────────────────────────────────────────────────────────────
@@ -349,7 +349,7 @@ function pintarNube(n, [x, y, a]) {
 // tanto, da un tirón de mandos y vuelve a su sitio corrigiendo.
 const cazas = {}
 
-function nuevoCaza({ hoja, destellos = false, torpeza = 0, canon = 0.52 }) {
+function nuevoCaza({ hoja, destellos = false, torpeza = 0 }) {
   const c = {
     nombre: hoja,
     hoja: Object.assign(new Image(), { src: rutaDeCaza(hoja) }),
@@ -359,7 +359,6 @@ function nuevoCaza({ hoja, destellos = false, torpeza = 0, canon = 0.52 }) {
     cede: 0,
     oido: 0,
     d: null,
-    canon,
     rumbo: 0,
     encara: 0,
     boca: [0, 0],
@@ -370,7 +369,7 @@ function nuevoCaza({ hoja, destellos = false, torpeza = 0, canon = 0.52 }) {
     torpeza,
     tiron: 1,
     titubeo: 0,
-    tonel: null,
+    tonelActual: null,
     x: { x: -w, v: 0 },
     y: { x: -h, v: 0 },
     a: { x: 600, v: 0 },
@@ -390,8 +389,8 @@ function nuevoCaza({ hoja, destellos = false, torpeza = 0, canon = 0.52 }) {
     soplo: 0,
     visible: false,
     presente: false,
-    pendiente: null,
-    busca: 0,
+    pendientes: [],
+    alSoltar: 0,
     vuelo: null,
     ecos: [],
   }
@@ -399,8 +398,11 @@ function nuevoCaza({ hoja, destellos = false, torpeza = 0, canon = 0.52 }) {
   return c
 }
 
-function ir(c, x, y, a, firmeza = c.firmeza) {
-  c.meta = [x, y, a]
+// Hacia (x, y) en la pantalla, a `a` metros, corrido `desvio` metros a la
+// derecha y hacia arriba: así dos que vuelan juntos se mantienen a la misma
+// distancia mientras se acercan.
+function ir(c, x, y, a, firmeza = c.firmeza, [dx, dy] = [0, 0]) {
+  c.meta = [x + (dx * k) / a, y - (dy * k) / a, a]
   c.firmeza = firmeza
 }
 
@@ -459,10 +461,11 @@ function pasada(c, t, periodo, desde, y, a) {
   return n
 }
 
-// Un tonel: una vuelta entera sobre su eje en `dur` s, hacia `lado`.
-function tonel(c, lado = 1, dur = 0.9) {
-  if (!c.tonel) tocar('tonel', { pan: panDe(c.sx, w) })
-  c.tonel ??= { t: 0, dur, lado }
+// Un tonel: `vueltas` vueltas enteras sobre su eje en `dur` s, hacia `lado`.
+// El que está dando va en `tonelActual`: `tonel` es el método del guion.
+function tonel(c, lado = 1, dur = 0.9, vueltas = 1) {
+  if (!c.tonelActual) tocar('tonel', { pan: panDe(c.sx, w) })
+  c.tonelActual ??= { t: 0, dur, lado, vueltas }
 }
 
 const enPantalla = (c, m = 0) => c.presente && c.visible && c.sx > m && c.sx < w - m && c.sy > m && c.sy < h - m
@@ -494,7 +497,7 @@ function moverCaza(c, dt) {
   c.encara = -pto(c.Fw, vista.F)
   alApuntar(c)
   c.fogonazo = Math.max(0, c.fogonazo - dt)
-  if (c.tonel && (c.tonel.t += dt) >= c.tonel.dur) c.tonel = null
+  if (c.tonelActual && (c.tonelActual.t += dt) >= c.tonelActual.dur) c.tonelActual = null
   if (c.torpeza) torpe(c, dt)
   // Los brillos alrededor, mientras se lo ve.
   if (!c.visible || !c.destellos || (c.soplo -= dt) > 0) return
@@ -561,37 +564,135 @@ function torpe(c, dt) {
 // barrena (`barrena`, en rad/s, la vuelta sin fin de Duky).
 function alabeo(c) {
   const propio = c.titubeo + c.barrena * reloj
-  if (!c.tonel) return propio
-  const { t, dur, lado } = c.tonel
-  return propio + lado * 2 * Math.PI * suave(Math.min(1, t / dur))
+  if (!c.tonelActual) return propio
+  const { t, dur, lado, vueltas } = c.tonelActual
+  return propio + lado * 2 * Math.PI * vueltas * suave(Math.min(1, t / dur))
 }
 
-// El cuadro de la hoja según desde dónde se lo ve, girado según su ladeo.
-function pintarCaza(c, [sx, sy, a]) {
-  if (!c.hoja.complete || !c.hoja.naturalWidth) return
-  const v = uni(res(ojo(), c.P))
-  const giroPropio = alabeo(c)
-  const Uw = giroPropio ? sum(esc(c.Uw, Math.cos(giroPropio)), esc(cruz(c.Fw, c.Uw), Math.sin(giroPropio))) : c.Uw
-  const Rw = cruz(c.Fw, Uw)
-  const giro = Math.atan2(pto(v, Rw), pto(v, c.Fw)) / RAD
+// El cuadro de una `hoja` (sus `GIROS` por sus `alturas`, de `lado` px, a
+// `porMetro` px por metro) según desde dónde se ve lo que está en `P`, con
+// el frente hacia `Fw` y el techo hacia `Uw`, girado según su ladeo.
+function pintarDesdeHoja({ imagen, lado, alturas, porMetro }, P, Fw, Uw, [sx, sy, a]) {
+  if (!imagen.complete || !imagen.naturalWidth) return
+  const v = uni(res(ojo(), P))
+  const Rw = cruz(Fw, Uw)
+  const giro = Math.atan2(pto(v, Rw), pto(v, Fw)) / RAD
   const altura = Math.asin(limitar(pto(v, Uw), -1, 1)) / RAD
   const paso = 360 / GIROS
   const col = ((Math.round(giro / paso) % GIROS) + GIROS) % GIROS
-  const fila = limitar(Math.round((altura - ALTURAS[0]) / (ALTURAS[1] - ALTURAS[0])), 0, ALTURAS.length - 1)
+  const fila = limitar(Math.round((altura - alturas[0]) / (alturas[1] - alturas[0])), 0, alturas.length - 1)
   let derecha = cruz(esc(v, -1), Uw)
   if (largo(derecha) < 0.05) derecha = Rw
   const rho = Math.atan2(-pto(derecha, vista.U), pto(derecha, vista.R))
-  const s = k / a / PIXELES_POR_METRO
-  const x = Math.round(sx), y = Math.round(sy)
-  ctx.setTransform(Math.cos(rho) * s, Math.sin(rho) * s, -Math.sin(rho) * s, Math.cos(rho) * s, x, y)
-  ctx.drawImage(c.hoja, col * LADO, fila * LADO, LADO, LADO, -LADO / 2, -LADO / 2, LADO, LADO)
+  const s = k / a / porMetro
+  ctx.setTransform(Math.cos(rho) * s, Math.sin(rho) * s, -Math.sin(rho) * s, Math.cos(rho) * s, Math.round(sx), Math.round(sy))
+  ctx.drawImage(imagen, col * lado, fila * lado, lado, lado, -lado / 2, -lado / 2, lado, lado)
   ctx.setTransform(1, 0, 0, 1, 0, 0)
+}
+
+function pintarCaza(c, [sx, sy, a]) {
+  const giroPropio = alabeo(c)
+  const Uw = giroPropio ? sum(esc(c.Uw, Math.cos(giroPropio)), esc(cruz(c.Fw, c.Uw), Math.sin(giroPropio))) : c.Uw
+  pintarDesdeHoja({ imagen: c.hoja, lado: LADO, alturas: ALTURAS, porMetro: PIXELES_POR_METRO }, c.P, c.Fw, Uw, [sx, sy, a])
   if (c.fogonazo <= 0) return
+  const x = Math.round(sx), y = Math.round(sy)
   ctx.fillStyle = '#fff1a8'
   ctx.fillRect(x - 1, y - 1, 3, 3)
   ctx.fillStyle = '#ffb347'
   ctx.fillRect(x - 2, y, 5, 1)
   ctx.fillRect(x, y - 2, 1, 5)
+}
+
+// ── Los portaaviones ──────────────────────────────────────────────────────
+// Llegan muchos: una flota de `FLOTA`, que navega junta (`NUDOS`), cada uno
+// con un rumbo cerca del de la flota y a `ENTRE_BARCOS` m de los demás, lejos
+// y a los lados del camino de la cámara, nunca debajo, y casi siempre del
+// lado del sol, adonde miran casi todas las vistas. Nacen entre la bruma,
+// adelante, uno tras otro; la cámara los alcanza y los deja atrás, y el que
+// ya no se ve (y no se verá: la cámara no mira hacia atrás) se va y le deja
+// su lugar a otro. Con la distancia se esfuman,
+// como las nubes (`BRUMA`), y detrás dejan su estela.
+const HOJA_DEL_BARCO = {
+  imagen: Object.assign(new Image(), { src: PORTAAVIONES.ruta }),
+  lado: PORTAAVIONES.lado,
+  alturas: PORTAAVIONES.alturas,
+  porMetro: (PORTAAVIONES.lado * LLENADO) / (2 * PORTAAVIONES.radio),
+}
+const FLOTA = 7
+const ENTRE_BARCOS = 500 // m
+const NUDOS = 15 // m/s
+const BRUMA = [2400, 3600] // m: desde ahí se esfuman; ahí ya no se ven
+const ARRIBA = [0, 1, 0]
+const barcos = []
+let rumboDeLaFlota = 0
+let pausaDeLaFlota = 0
+
+// Uno nuevo, donde no choque con otro: adelante, aún en la bruma o, al
+// empezar el nivel, en cualquier parte. Si no cabe, ninguno.
+function nuevoBarco(alEmpezar) {
+  for (let intento = 0; intento < 8; intento++) {
+    const z = (Math.random() < 0.8 ? -1 : 1) * (600 + Math.random() * 2200)
+    const x = camara.x + (alEmpezar ? -1000 + Math.random() * 4500 : Math.sqrt(BRUMA[1] ** 2 - z * z) + Math.random() * 600)
+    if (barcos.some(({ O }) => Math.hypot(O[0] - x, O[2] - z) < ENTRE_BARCOS)) continue
+    const rumbo = rumboDeLaFlota + (Math.random() - 0.5) * 0.3
+    return { O: [x, 0, z], Fw: [Math.cos(rumbo), 0, Math.sin(rumbo)] }
+  }
+  return null
+}
+
+function zarparLaFlota() {
+  rumboDeLaFlota = Math.random() * 2 * Math.PI
+  for (let i = 0; i < FLOTA; i++) {
+    const barco = nuevoBarco(true)
+    if (barco) barcos.push(barco)
+  }
+}
+
+const centroDelBarco = ({ O, Fw }) => sum(O, sum(esc(Fw, PORTAAVIONES.centro[0]), esc(ARRIBA, PORTAAVIONES.centro[1])))
+const distanciaAlBarco = ({ O }) => Math.hypot(O[0] - camara.x, O[2])
+
+// Si su proyección `sp` cae en la pantalla: a un costado de la cámara, casi
+// a su altura, se proyecta lejos y enorme.
+function barcoEnPantalla(sp) {
+  if (!sp) return false
+  const alcance = (PORTAAVIONES.radio * k) / sp[2]
+  return sp[0] + alcance > 0 && sp[0] - alcance < w && sp[1] + alcance > 0 && sp[1] - alcance < h
+}
+
+const seFue = (barco) =>
+  distanciaAlBarco(barco) > BRUMA[1] + 600 || (barco.O[0] < camara.x - 1200 && vista.F[0] > 0 && !barcoEnPantalla(proyectar(centroDelBarco(barco))))
+
+function moverBarcos(dt) {
+  for (const barco of barcos) barco.O = sum(barco.O, esc(barco.Fw, NUDOS * dt))
+  barcos.splice(0, barcos.length, ...barcos.filter((barco) => !seFue(barco)))
+  pausaDeLaFlota -= dt
+  if (barcos.length >= FLOTA || pausaDeLaFlota > 0) return
+  const barco = nuevoBarco(false)
+  if (barco) barcos.push(barco)
+  pausaDeLaFlota = 1 + Math.random() * 3
+}
+
+// La estela, detrás de la popa: espuma en V que se abre y se apaga.
+function pintarEstela({ O, Fw }, aire) {
+  const lado = cruz(Fw, ARRIBA)
+  ctx.fillStyle = '#e6e0f6'
+  for (let i = 1; i <= 12; i++)
+    for (const brazo of [-1, 0, 1]) {
+      const sp = proyectar(sum(O, sum(esc(Fw, -150 - i * 28), esc(lado, brazo * i * 10))))
+      if (!sp) continue
+      ctx.globalAlpha = aire * (1 - i / 13) * (brazo ? 0.6 : 0.9)
+      ctx.fillRect(Math.round(sp[0]), Math.round(sp[1]), Math.max(1, Math.round((18 * k) / sp[2])), 1)
+    }
+}
+
+function pintarBarco(barco, sp) {
+  if (!barcoEnPantalla(sp)) return
+  const aire = 1 - limitar((distanciaAlBarco(barco) - BRUMA[0]) / (BRUMA[1] - BRUMA[0]), 0, 1)
+  if (!aire) return
+  pintarEstela(barco, aire)
+  ctx.globalAlpha = aire
+  pintarDesdeHoja(HOJA_DEL_BARCO, centroDelBarco(barco), barco.Fw, ARRIBA, sp)
+  ctx.globalAlpha = 1
 }
 
 // ── Humo y brillos ────────────────────────────────────────────────────────
@@ -613,6 +714,26 @@ function moverHumo(dt) {
   }
   if (humos.length > 220) humos.splice(0, humos.length - 220)
   for (let i = brillos.length - 1; i >= 0; i--) if ((brillos[i].t -= dt) <= 0) brillos.splice(i, 1)
+}
+
+// Una elipse girada, fila por fila, sin bordes suaves.
+function elipse(cx, cy, rx, ry, ang, color) {
+  if (rx < 0.6 || ry < 0.4) return
+  const c = Math.cos(ang), s = Math.sin(ang)
+  const A = (c * c) / (rx * rx) + (s * s) / (ry * ry)
+  const B = 2 * s * c * (1 / (rx * rx) - 1 / (ry * ry))
+  const C = (s * s) / (rx * rx) + (c * c) / (ry * ry)
+  const ey = Math.sqrt(rx * rx * s * s + ry * ry * c * c)
+  ctx.fillStyle = color
+  for (let y = Math.max(0, Math.floor(cy - ey)); y <= Math.min(h - 1, Math.ceil(cy + ey)); y++) {
+    const yy = y + 0.5 - cy
+    const b = B * yy, d = b * b - 4 * A * (C * yy * yy - 1)
+    if (d < 0) continue
+    const r = Math.sqrt(d)
+    const x0 = Math.max(0, Math.round((-b - r) / (2 * A) + cx))
+    const x1 = Math.min(w, Math.round((-b + r) / (2 * A) + cx))
+    if (x1 > x0) ctx.fillRect(x0, y, x1 - x0, 1)
+  }
 }
 
 function pintarHumo() {
@@ -837,11 +958,11 @@ function disparo(x, y, vx, vy, extra = {}) {
   balas.push({ tipo: 'plana', forma: 'punta', x, y, vx: vx * k, vy: vy * k, ay: 0, curva: 0, ...extra })
 }
 
-// Lo que se abre el fuego alrededor del morro, en radianes. De costado, lo
-// que dice su `canon` (30° a cada lado; el A-10, que apunta con el avión
-// entero, 10°); de frente, todo, porque viene hacia quien juega; de
-// espaldas, solo derecho hacia el fondo.
-const apertura = (c) => (c.encara < -0.5 ? 0.05 : lerp(c.canon, Math.PI, limitar((c.encara - 0.2) / 0.5, 0, 1)))
+// Lo que se abre el fuego alrededor del morro, en radianes: de costado, 30°
+// a cada lado; de frente, todo, porque viene hacia quien juega; de espaldas,
+// solo derecho hacia el fondo.
+const DE_COSTADO = 0.52
+const apertura = (c) => (c.encara < -0.5 ? 0.05 : lerp(DE_COSTADO, Math.PI, limitar((c.encara - 0.2) / 0.5, 0, 1)))
 const desvio = (c, ang) => Math.atan2(Math.sin(ang - c.rumbo), Math.cos(ang - c.rumbo))
 // El ángulo más cercano a `ang` hacia el que puede disparar `c`.
 function alFrente(c, ang) {
@@ -857,27 +978,28 @@ const loVe = (c) => c.visible && Math.abs(desvio(c, haciaQuienJuega(c))) <= aper
 
 // Lo que sale del morro solo se dispara si quien juega le queda delante
 // (`loVe`): nunca se gasta hacia afuera. Si no, el caza no lo persigue: sigue
-// su maniobra, guarda el tiro y lo suelta en cuanto su propio vuelo lo deja
-// apuntándole (`alApuntar`), si es antes de `BUSCA` s; si no, no dispara.
-// Devuelve si espera.
+// su maniobra y guarda el tiro, hasta `GUARDA` a la vez, cada uno `BUSCA` s.
+// En cuanto su propio vuelo lo deja apuntándole (`alApuntar`), los suelta uno
+// tras otro cada `ENTRE` s, como quien descarga al tener el blanco en la mira;
+// los que esperaron de más ya no salen. Devuelve si espera.
 const BUSCA = 1.2
+const GUARDA = 4
+const ENTRE = 0.08
 function esperar(c, tiro) {
   if (loVe(c)) return false
-  c.busca = reloj + BUSCA
-  c.pendiente = tiro
+  c.pendientes.push({ tiro, hasta: reloj + BUSCA })
+  if (c.pendientes.length > GUARDA) c.pendientes.shift()
   return true
 }
 
-// El tiro que esperaba sale en cuanto le apunta; si no llega a tiempo, o se
-// acabó el ataque, ya no.
+// Los tiros que esperaban salen en cuanto le apunta, de a uno; si se acabó el
+// ataque, ya no.
 function alApuntar(c) {
-  if (!c.pendiente) return
-  if (reloj > c.busca || estado !== 'ataque' || tAtaque >= VISTAS[vistaActual].dur) c.pendiente = null
-  else if (loVe(c)) {
-    const tiro = c.pendiente
-    c.pendiente = null
-    tiro()
-  }
+  const sigue = estado === 'ataque' && tAtaque < VISTAS[vistaActual].dur
+  c.pendientes = sigue ? c.pendientes.filter((p) => p.hasta >= reloj) : []
+  if (!c.pendientes.length || reloj < c.alSoltar || !loVe(c)) return
+  c.alSoltar = reloj + ENTRE
+  c.pendientes.shift().tiro()
 }
 
 // `n` balas desde el morro, abiertas `abre` radianes alrededor de `centro`
@@ -1274,9 +1396,9 @@ const desdeElCaza = (c) => {
 
 // La pasada de `c` junto a la cámara, a `cerca` metros: suena una versión de
 // su pasada con lo más fuerte dentro de `en` s, cuando pasa más cerca, y
-// mientras tanto su motor le cede el lugar.
+// mientras tanto su motor le cede el lugar. La anterior, si todavía suena, se
+// va apagando sola, como el caza que se aleja.
 function pasar(c, en, cerca = CERCA) {
-  c.rugido?.parar(0.3)
   c.rugido = tocar(`pasada-${c.nombre}`, { pico: en, pan: panDe(c.sx, w), ganancia: Math.min(1, CERCA / cerca) })
   c.cede = reloj + en + 1.2
 }
@@ -1409,12 +1531,15 @@ const prestar = {
 // Antes de jugar, la cámara queda quieta en el aire y los cazas del nivel
 // vuelan alrededor, como en una exhibición, con la física de un avión de
 // verdad (`volar`) y sin saltos, en vueltas de tres tramos (`trazar`): se
-// acercan en diagonal y pasan junto a la cámara; viran hacia afuera a sus
-// espaldas y vuelven a pasar junto a ella, alejándose, por el mismo lado; y
-// viran a lo lejos para acercarse otra vez. Cada viraje lejano es a una de
-// las LEJANIAS, nunca la misma dos veces seguidas, así que entre una pasada y
-// otra nunca se espera lo mismo. Cada pasada suena con otra versión de su
-// sonido, y todo se oye como de verdad (`oirDeVerdad`).
+// acercan y pasan junto a la cámara en uno de sus `VIAJES`; viran hacia
+// afuera a sus espaldas y vuelven a pasar junto a ella, alejándose, por el
+// mismo lado; y viran a lo lejos para acercarse otra vez. Los viajes son
+// siempre los mismos y salen de un mazo: ninguno se repite hasta que pasaron
+// todos. Si vuelan dos, una de las cartas es la formación: llegan juntos y se
+// separan antes de la cámara (`romper`), y así empieza la portada. Cada
+// viraje lejano es a una de las LEJANIAS, nunca la misma dos veces seguidas.
+// Cada pasada suena con otra versión de su sonido, y todo se oye como de
+// verdad (`oirDeVerdad`).
 
 // Lo que vuela cada uno, como el de verdad en una exhibición: su velocidad de
 // maniobra (m/s), las g que tira y lo rápido que alabea (rad/s). En los
@@ -1437,14 +1562,26 @@ const delante = ([f, r, u]) => sum(ojo(), sum(esc(estable.F, f), sum(esc(estable
 // El punto del mundo a `f` m de la cámara que se ve en (x, y), en partes del
 // ancho y del alto de la pantalla.
 const enLaPantalla = (x, y, f) => delante([f, ((x - 0.5) * w * f) / k, ((0.5 - y) * h * f) / k])
-// Por dónde pasa al acercarse, del lado `lado` (1, a la derecha), en metros
-// respecto de la cámara ([adelante, a la derecha, arriba]): de costado, por
-// encima o por debajo.
-const CERCANAS = [
-  (lado) => [10 + Math.random() * 30, lado * (40 + Math.random() * 70), -10 + Math.random() * 40],
-  (lado) => [Math.random() * 20, lado * 15, 45 + Math.random() * 25],
-  (lado) => [20 + Math.random() * 20, lado * 30, -55],
+// Por dónde pasa en cada viaje al acercarse (`pasa`: [adelante, al lado,
+// arriba], en metros respecto de la cámara, del lado que le toque) y, si
+// cambia, cómo vuela desde el viraje lejano: lo rápido que va (`rapidez`, por
+// su crucero), lo más que pica o trepa (`trepa`, en radianes), desde qué
+// altura de la pantalla viene (`alto`, en partes de ella) y cuántos toneles
+// da justo antes de pasar.
+const VIAJES = [
+  { pasa: [25, 70, 10] }, // de costado
+  { pasa: [10, 15, 60] }, // por encima
+  { pasa: [30, 30, -55] }, // por debajo
+  { pasa: [20, 45, 5], toneles: 1 },
+  { pasa: [20, 35, 0], rapidez: 1.4 }, // a toda velocidad
+  { pasa: [30, 60, 20], rapidez: 0.7 }, // despacio
+  { pasa: [30, 40, -30], alto: 0.1, trepa: 0.8, rapidez: 1.15 }, // en picada
+  { pasa: [15, 50, 25], toneles: 2 }, // la de la victoria
 ]
+// La carta de la formación, que está en el mazo si vuelan dos.
+const FORMACION = {}
+let mazo = []
+let ultimoViaje = null
 // Por dónde vuelve a pasar, alejándose en diagonal, del lado `lado`.
 const DE_VUELTA = (lado) => [150 + Math.random() * 150, lado * (30 + Math.random() * 60), -10 + Math.random() * 50]
 // A cuántos metros de la cámara vira a lo lejos.
@@ -1460,68 +1597,184 @@ const TREPA = 0.45
 // Lo más cerca que pasa de la cámara, en metros.
 const ROZA = 25
 
-// Al empezar, cada caza `i` viene de lejos hacia su primera pasada, uno de
-// cada lado y cada uno más lejos que el anterior, para que se turnen.
-function despegar(c, i) {
-  c.P = delante([900 + 1600 * i, (i % 2 ? 1 : -1) * 400, 100])
-  c.vuelo = { tramo: 'lejos' }
-  c.vel = [0, 0, 0]
-  trazar(c)
-  c.vel = esc(uni(res(c.vuelo.blanco, c.P)), AVIONES[c.nombre].crucero)
-  c.Fw = uni(c.vel)
-  c.Uw = uni(res([0, 1, 0], esc(c.Fw, c.Fw[1])))
+// La formación de la portada, si vuelan dos (los niveles traen uno o dos): el
+// primero adelante (`lider`) y el otro a su `ala`, a `ABRE` m de su `lado`
+// (1, a su derecha) y `ATRAS` m más atrás. Mientras se pide (`pide`, desde
+// cuándo), el ala deja de pasar y toma su puesto, y el líder espera lejos
+// hasta que llegue, a lo más `ESPERA` s. Vienen juntos hacia `RUPTURA` y, a
+// `ROMPE` m de la cámara, se separan como dice `SEPARADOS`, una forma cada
+// vez (`rupturas`, cuántas van).
+let formacion = null
+const ABRE = 30
+const ATRAS = 12
+const ESPERA = 25
+const RUPTURA = [100, 0, 20]
+const ROMPE = 420
+// Por dónde pasa cada uno al separarse, [el líder, el ala], cada uno de su
+// lado: de costado, o uno por abajo y el otro por arriba.
+const SEPARADOS = [
+  [[25, 60, 10], [25, 60, 15]],
+  [[30, 25, -55], [10, 20, 60]],
+]
+
+// El viaje que sigue: una carta del mazo al azar. Cuando se acaba, se arma
+// de nuevo, y nunca sale dos veces seguidas la misma.
+function sacarViaje() {
+  if (!mazo.length) mazo = formacion ? [...VIAJES, FORMACION] : [...VIAJES]
+  ultimoViaje = otroQue(mazo, ultimoViaje)
+  mazo.splice(mazo.indexOf(ultimoViaje), 1)
+  return ultimoViaje
+}
+
+// Donde va el ala: al costado del líder y un poco atrás.
+function puesto({ lider, lado }) {
+  const costado = uni(cruz(lider.Fw, [0, 1, 0]))
+  return sum(lider.P, sum(esc(costado, lado * ABRE), esc(lider.Fw, -ATRAS)))
+}
+const enSuPuesto = (f) => f.ala.vuelo.tramo === 'forma' && f.ala.vuelo.enPuesto
+
+// Al empezar vienen de lejos hacia su primera pasada; si son dos, juntos: la
+// primera es la de la formación.
+function despegar() {
+  const [lider, ala] = Object.values(cazas)
+  mazo = []
+  formacion = ala ? { lider, ala, lado: Math.random() < 0.5 ? -1 : 1, pide: null, rupturas: 0 } : null
+  ultimoViaje = formacion && FORMACION
+  lider.P = delante(ala ? [1500, -formacion.lado * 200, 140] : [900, -400, 100])
+  lider.vel = [0, 0, 0]
+  lider.vuelo = { tramo: 'lejos', viaje: ala ? FORMACION : sacarViaje() }
+  trazar(lider, ala ? 'junta' : 'ida')
+  lider.vel = esc(uni(res(lider.vuelo.blanco, lider.P)), AVIONES[lider.nombre].crucero)
+  lider.Fw = uni(lider.vel)
+  lider.Uw = uni(res([0, 1, 0], esc(lider.Fw, lider.Fw[1])))
+  if (ala) Object.assign(ala, { P: puesto(formacion), vel: lider.vel, Fw: lider.Fw, Uw: lider.Uw })
 }
 
 // Hacia dónde gira `c` (1 o −1) para virar hacia el lado `lado` de la
 // pantalla.
 const sentidoHacia = (c, lado) => (pto(cruz([0, 1, 0], uni([c.vel[0], 0, c.vel[2]])), estable.R) * lado < 0 ? -1 : 1)
 
-// El siguiente tramo de `c`, según el lado de la pantalla donde se lo vio
-// por última vez: por donde terminó su movimiento. Tras el lejano, la pasada de ida: vira hacia el centro de la
-// pantalla (`sentido`), para que se lo vea acercarse, y pasa casi siempre
-// cruzando al otro lado, nunca igual que la anterior y a veces con un tonel.
-// Tras ella, la de vuelta: vira hacia afuera, para volver por donde salió, y
-// pasa en diagonal alejándose. Tras ella, el lejano, derecho hacia donde ya
-// va, pero dentro de la pantalla y en su parte alta, lejos del texto.
-function trazar(c) {
+// El tramo que sigue al que termina: el de siempre (`TRAMOS`), salvo
+// mientras se pide la formación. Entonces el ala ya no pasa: espera lejos
+// hasta que el líder esté en su tramo lejano y toma su puesto (`forma`); y el
+// líder, al terminar el suyo, viene con ella (`junta`) o, si todavía no
+// llega, da otra vuelta lejos.
+function siguienteTramo(c) {
+  const f = formacion?.pide == null ? null : formacion
+  if (f && c === f.ala) return f.lider.vuelo.tramo === 'lejos' ? 'forma' : 'lejos'
+  if (f && c.vuelo.tramo === 'lejos') return enSuPuesto(f) || reloj - f.pide > ESPERA ? 'junta' : 'lejos'
+  return TRAMOS[c.vuelo.tramo]
+}
+
+// Arma el tramo que sigue de `c`, según el lado de la pantalla donde se lo
+// vio por última vez: por donde terminó su movimiento. En la pasada de ida
+// vira hacia el centro de la pantalla (`sentido`), para que se lo vea
+// acercarse, y pasa por donde diga su viaje, casi siempre cruzando al otro
+// lado; con la formación, el líder viene hacia `RUPTURA` con el ala, que no
+// arma tramos: sigue al líder (`seguirAlLider`) hasta que se separan. En la
+// de vuelta vira hacia afuera, para volver por donde salió, y pasa en
+// diagonal alejándose. En el lejano saca el viaje que sigue y va derecho
+// hacia donde ya iba, pero dentro de la pantalla y en su parte alta, lejos
+// del texto (o más arriba, si el viaje viene desde lo alto); mientras se pide
+// la formación, en cambio, espera lejos, cruzando la pantalla.
+function trazar(c, tramo = siguienteTramo(c)) {
   const v = c.vuelo
   const lado = c.sx < w / 2 ? -1 : 1
-  Object.assign(v, { tramo: TRAMOS[v.tramo], rumbo: false, sono: false, tonel: 0, sentido: 0 })
-  if (v.tramo === 'ida') {
-    v.forma = otroQue(CERCANAS, v.forma)
-    v.blanco = delante(v.forma(Math.random() < 0.75 ? -lado : lado))
-    if (Math.random() < 0.3) v.tonel = -lado
-    v.sentido = sentidoHacia(c, -lado)
-  } else if (v.tramo === 'vuelta') {
+  const { crucero } = AVIONES[c.nombre]
+  Object.assign(v, { tramo: tramo === 'junta' ? 'ida' : tramo, rumbo: false, sono: false, tonel: 0, sentido: 0, crucero: undefined, trepa: undefined, rompe: false })
+  if (tramo === 'junta') {
+    v.blanco = delante(RUPTURA)
+    v.rompe = true
+    formacion.pide = null
+    if (formacion.ala.vuelo?.tramo !== 'forma') formacion.ala.vuelo = { tramo: 'forma' }
+  } else if (tramo === 'ida') {
+    const { pasa, rapidez = 1, trepa, toneles } = v.viaje
+    const hacia = Math.random() < 0.75 ? -lado : lado
+    v.blanco = delante([pasa[0], hacia * pasa[1], pasa[2]])
+    Object.assign(v, { crucero: crucero * rapidez, trepa, tonel: toneles ? -lado : 0, sentido: sentidoHacia(c, -lado) })
+  } else if (tramo === 'vuelta') {
     v.blanco = delante(DE_VUELTA(lado))
     v.sentido = sentidoHacia(c, lado)
-  } else {
-    v.lejos = otroQue(LEJANIAS, v.lejos)
-    const hacia = res(sum(c.P, esc(uni([c.vel[0], 0, c.vel[2]]), v.lejos)), ojo())
-    const f = Math.max(v.lejos * 0.6, pto(hacia, estable.F))
-    v.blanco = enLaPantalla(limitar(0.5 + (pto(hacia, estable.R) * k) / (f * w), 0.25, 0.75), 0.28 + Math.random() * 0.14, f)
+  } else if (tramo === 'lejos') {
+    if (formacion?.pide == null) {
+      v.viaje = sacarViaje()
+      if (v.viaje === FORMACION) formacion.pide = reloj
+    }
+    if (formacion?.pide != null) v.blanco = enLaPantalla(lado < 0 ? 0.72 : 0.28, 0.3, 1050)
+    else {
+      v.lejos = otroQue(LEJANIAS, v.lejos)
+      const hacia = res(sum(c.P, esc(uni([c.vel[0], 0, c.vel[2]]), v.lejos)), ojo())
+      const f = Math.max(v.lejos * 0.6, pto(hacia, estable.F))
+      v.blanco = enLaPantalla(limitar(0.5 + (pto(hacia, estable.R) * k) / (f * w), 0.25, 0.75), v.viaje.alto ?? 0.28 + Math.random() * 0.14, f)
+      Object.assign(v, { crucero: crucero * (v.viaje.rapidez ?? 1), trepa: v.viaje.trepa })
+    }
   }
   v.blanco[1] = Math.max(PISO, v.blanco[1])
 }
 
+// En formación, el ala apunta adonde va a estar su puesto en 2,5 s: así vuela
+// a la par del líder y corrige de a poco. Va tan rápido como el líder, más o
+// menos lo que le falte para llegar. Cuando llega (cerca y a su paso), queda
+// en su puesto (`escoltar`).
+function seguirAlLider(c) {
+  const { lider } = formacion
+  const lugar = puesto(formacion)
+  c.vuelo.blanco = sum(lugar, esc(lider.vel, 2.5))
+  c.vuelo.crucero = largo(lider.vel) + limitar(pto(res(lugar, c.P), lider.Fw) * 0.6, -30, 60)
+  c.vuelo.enPuesto = largo(res(lugar, c.P)) < 60 && largo(res(c.vel, lider.vel)) < 25
+}
+
+// En su puesto, el ala vuela pegada al líder, como en una exhibición de
+// verdad, y vira con él: lo que le faltaba para llegar, y para mirar hacia
+// donde él mira, se le va en menos de un segundo.
+function escoltar(c, dt) {
+  const { lider } = formacion
+  const lugar = puesto(formacion)
+  const q = 1 - Math.exp(-dt / 0.3)
+  c.vuelo.desvio = esc(c.vuelo.desvio ?? res(c.P, lugar), 1 - q)
+  const P = sum(lugar, c.vuelo.desvio)
+  if (dt > 0) c.vel = esc(res(P, c.P), 1 / dt)
+  c.P = P
+  c.Fw = uni(sum(c.Fw, esc(res(lider.Fw, c.Fw), q)))
+  c.Uw = uni(sum(c.Uw, esc(res(lider.Uw, c.Uw), q)))
+  c.Uw = uni(res(c.Uw, esc(c.Fw, pto(c.Uw, c.Fw))))
+}
+
+// La formación se abre: por el lado de la pantalla en que va el ala pasa
+// ella, y el líder por el otro (o uno por abajo y el otro por arriba). El
+// ala rompe con un tonel.
+function romper() {
+  const { lider, ala } = formacion
+  const lado = pto(res(ala.P, lider.P), estable.R) < 0 ? -1 : 1
+  const [delLider, delAla] = SEPARADOS[formacion.rupturas++ % SEPARADOS.length]
+  lider.vuelo.rompe = false
+  lider.vuelo.blanco = delante([delLider[0], -lado * delLider[1], delLider[2]])
+  ala.vuelo = { tramo: 'ida', blanco: delante([delAla[0], lado * delAla[1], delAla[2]]) }
+  tonel(ala, lado)
+}
+
 // Vuela hacia su `blanco` como un avión con su piloto. Vira en horizontal y
-// sube o baja aparte, sin picar ni trepar más de `TREPA`; si en 3 s va a
-// estar cerca del mar, antes que nada, sube. Pide más g cuanto más desviado
-// va, hasta las que aguanta: primero lo que lo sostiene, después lo que lo
-// hace subir o bajar y, con lo que queda (en un viraje a n g, √(n² − 1)),
-// vira. Alabea hacia allá a su ritmo y solo tira hacia donde apuntan sus
-// alas, así que primero alabea y después tira. Tiende a su velocidad, la
-// pierde al subir, la gana al bajar y frena al virar fuerte. En la recta
-// final de una pasada va derecho, y al dar la vuelta vira hacia donde le toca.
-// Cambia de tramo cuando ya iba hacia el blanco y lo deja atrás, o cuando
-// llega al lejano.
+// sube o baja aparte, sin picar ni trepar más de `TREPA` (o de lo que diga su
+// viaje); si en 3 s va a estar cerca del mar, antes que nada, sube. Pide más
+// g cuanto más desviado va, hasta las que aguanta: primero lo que lo sostiene,
+// después lo que lo hace subir o bajar y, con lo que queda (en un viraje a
+// n g, √(n² − 1)), vira. Alabea hacia allá a su ritmo y solo tira hacia donde
+// apuntan sus alas, así que primero alabea y después tira. Tiende a su
+// velocidad (la de su crucero, o la que diga su viaje), la pierde al subir, la
+// gana al bajar y frena al virar fuerte. En la recta final de una pasada va
+// derecho, y al dar la vuelta vira hacia donde le toca. Cambia de tramo
+// cuando ya iba hacia el blanco y lo deja atrás, o cuando llega al lejano; en
+// formación, en cambio, sigue al líder hasta romper.
 function volar(c, dt) {
   const v = c.vuelo
+  if (v.tramo === 'forma' && v.enPuesto) return escoltar(c, dt)
+  if (v.tramo === 'forma') seguirAlLider(c)
   const falta = res(v.blanco, c.P)
   const d = largo(falta)
   if (pto(falta, c.Fw) > 0.8 * d) v.rumbo = true
-  if (v.rumbo && (pto(falta, c.Fw) < 0 || (v.tramo === 'lejos' && d < 150))) trazar(c)
-  const cerca = v.tramo !== 'lejos'
+  if (v.tramo !== 'forma' && v.rumbo && (pto(falta, c.Fw) < 0 || (v.tramo === 'lejos' && d < 150))) trazar(c)
+  if (v.rompe && largo(res(c.P, ojo())) < ROMPE) romper()
+  const cerca = v.tramo === 'ida' || v.tramo === 'vuelta'
   // Lo más cerca que va a pasar de la cámara, en línea recta (`roce`), dentro
   // de `t` s.
   const r = res(c.P, ojo())
@@ -1529,14 +1782,16 @@ function volar(c, dt) {
   const roce = sum(r, esc(c.vel, t))
   if (cerca) avisar(c, t, largo(roce))
   if (dt <= 0) return
-  const { crucero, g, alabeo } = AVIONES[c.nombre]
+  const { g, alabeo } = AVIONES[c.nombre]
+  const crucero = v.crucero ?? AVIONES[c.nombre].crucero
+  const trepa = v.trepa ?? TREPA
   const rapidez = largo(c.vel)
   const F = esc(c.vel, 1 / rapidez)
   let ideal = cerca && v.rumbo && d < rapidez * 1.5 ? F : uni(res(v.blanco, c.P))
   // Nunca atraviesa la cámara: si va a pasarle a menos de `ROZA` m, se aparta.
   if (t < 3 && largo(roce) < ROZA) ideal = uni(sum(ideal, esc(largo(roce) > 1 ? uni(roce) : [0, 1, 0], 2)))
   const bajo = Math.max(0, ALERTA - c.P[1] - Math.min(0, c.vel[1]) * 3)
-  const subida = Math.min(1.2, limitar(Math.asin(limitar(ideal[1], -1, 1)), -TREPA, TREPA) + bajo / 300)
+  const subida = Math.min(1.2, limitar(Math.asin(limitar(ideal[1], -1, 1)), -trepa, trepa) + bajo / 300)
   const tope = Math.sqrt(g * g - 1) * G
   const sube = limitar((subida - Math.asin(limitar(F[1], -1, 1))) * rapidez * 0.8, -tope, tope)
   const plano = uni([F[0], 0, F[2]])
@@ -1545,10 +1800,11 @@ function volar(c, dt) {
   const lado = v.sentido && pto(destino, plano) < 0 ? esc(cruz([0, 1, 0], plano), v.sentido) : res(destino, esc(plano, pto(destino, plano)))
   const costado = largo(lado) > 0.01 ? uni(lado) : [-plano[2], 0, plano[0]]
   // Si el blanco le queda dentro del círculo de su viraje, no lo alcanzaría
-  // nunca: sigue derecho hasta que pueda.
+  // nunca: sigue derecho hasta que pueda. En formación no: su blanco se mueve
+  // con el líder, y alejarse sería perder su puesto.
   const radio = (rapidez * rapidez) / tope
   const centro = sum(c.P, esc(costado, radio))
-  const alcanza = Math.hypot(v.blanco[0] - centro[0], v.blanco[2] - centro[2]) > radio
+  const alcanza = v.tramo === 'forma' || Math.hypot(v.blanco[0] - centro[0], v.blanco[2] - centro[2]) > radio
   const vira = alcanza ? Math.min(Math.acos(limitar(pto(destino, plano), -1, 1)) * rapidez * 0.8, Math.sqrt(tope * tope - sube * sube)) : 0
   const giro = sum(esc(costado, vira), esc(uni(res([0, 1, 0], esc(F, F[1]))), sube))
   const pide = sum(giro, [0, G, 0])
@@ -1559,7 +1815,9 @@ function volar(c, dt) {
     c.Uw = sum(esc(c.Uw, Math.cos(paso)), esc(cruz(F, c.Uw), Math.sin(paso)))
   }
   const n = limitar(pto(sostiene, c.Uw), 0, g * G)
-  const empuje = 0.35 * (crucero - rapidez) - FRENA * Math.max(0, n / G - 1)
+  // En formación apura o frena enseguida, como un ala de verdad, para no
+  // pasarse de su puesto.
+  const empuje = (v.tramo === 'forma' ? 1.2 : 0.35) * (crucero - rapidez) - FRENA * Math.max(0, n / G - 1)
   c.acel = sum(sum(esc(c.Uw, n), [0, -G, 0]), esc(F, empuje))
   c.vel = sum(c.vel, esc(c.acel, dt))
   c.P = sum(c.P, esc(c.vel, dt))
@@ -1569,8 +1827,8 @@ function volar(c, dt) {
 
 // En una pasada que lo lleva a `cerca` m de la cámara dentro de `t` s: cuando
 // lo más fuerte que se va a oír (eso, más lo que tarda el sonido en llegar)
-// está a menos de 1,6 s, suena su pasada; y si le toca, da un tonel antes de
-// pasar.
+// está a menos de 1,6 s, suena su pasada; y si su viaje los trae, da sus
+// toneles, que terminan justo antes de pasar.
 function avisar(c, t, cerca) {
   const v = c.vuelo
   const en = t + cerca / SONIDO
@@ -1578,8 +1836,9 @@ function avisar(c, t, cerca) {
     v.sono = true
     pasar(c, en, cerca)
   }
-  if (v.tonel && t > 0.8 && t < 1.8) {
-    tonel(c, v.tonel)
+  const vueltas = v.tonel ? v.viaje.toneles : 0
+  if (vueltas && t > 0.8 && t < 0.9 * (vueltas + 1)) {
+    tonel(c, v.tonel, 0.9 * vueltas, vueltas)
     v.tonel = 0
   }
 }
@@ -1702,7 +1961,7 @@ function empezarVista(i, conDialogo = true) {
   tVista = 0
   memoria = {}
   balas = []
-  for (const c of Object.values(cazas)) Object.assign(c, { cruce: null, barrena: 0, pendiente: null, busca: 0 })
+  for (const c of Object.values(cazas)) Object.assign(c, { cruce: null, barrena: 0, pendientes: [], alSoltar: 0 })
   camara.vaiven.x = Math.atan2(Math.sin(camara.vaiven.x), Math.cos(camara.vaiven.x))
   camaraHacia(VISTAS[i])
   presentar(VISTAS[i])
@@ -1718,7 +1977,7 @@ function empezarVista(i, conDialogo = true) {
 function jugar(desde = 0, conDialogo = true) {
   if (estado === 'portada') Object.values(cazas).forEach(relevar)
   tocarMusica(`combate-${raiz.dataset.nivel}`)
-  for (const c of Object.values(cazas)) c.rugido?.parar(0.4)
+  for (const c of Object.values(cazas)) c.rugido?.parar(1.2)
   panel('portada').hidden = true
   panel('derrota').hidden = true
   jugador.pv = PV_MAX
@@ -1815,6 +2074,7 @@ function actualizar(dt) {
   sonarCazas(dt)
   moverHumo(dt)
   moverNubes(dt)
+  moverBarcos(dt)
   if (estado !== 'portada') moverJugador(dt)
   moverBalas(dt)
   if (!caja.hidden) {
@@ -1849,6 +2109,10 @@ function dibujar() {
   for (const c of Object.values(cazas)) {
     const sp = c.P && proyectar(c.P)
     if (sp) cosas.push([sp[2], () => pintarCaza(c, sp)])
+  }
+  for (const barco of barcos) {
+    const sp = proyectar(centroDelBarco(barco))
+    if (sp) cosas.push([sp[2], () => pintarBarco(barco, sp)])
   }
   cosas.sort((a, b) => b[0] - a[0]).forEach(([, pintar]) => pintar())
   pintarBrillos()
@@ -1952,7 +2216,7 @@ function reiniciar() {
   callar()
   w = h = 0
   for (const nombre of Object.keys(cazas)) delete cazas[nombre]
-  for (const lista of [nubes, humos, brillos, rafagas, estelas, chispas]) lista.length = 0
+  for (const lista of [nubes, barcos, humos, brillos, rafagas, estelas, chispas]) lista.length = 0
   balas = []
   teclas.clear()
   Object.assign(camara, { t: 1, dur: 1, x: 0, alt: ALT, v: V, sacudida: 0, vaiven: { x: 0, v: 0 }, viento: { x: 0, v: 0 } })
@@ -2011,16 +2275,17 @@ export default function iniciar(elemento, despues) {
   camara.desde = camara.hacia = { ...poseDe(VISTAS[0]), v: 0 }
   moverCamara(0)
   for (let i = 0; i < 34; i++) nubes.push(nuevaNube(true))
+  zarparLaFlota()
   // En la portada vuelan los del nivel (`despegar`); al jugar, el guion los
   // toma donde van (`relevar`).
   for (const [nombre, datos] of Object.entries(guion.CAZAS)) cazas[nombre] = nuevoCaza(datos)
-  Object.values(cazas).forEach(despegar)
+  despegar()
   escuchar()
   aire = tocar('aire')
   // Las pasadas y los motores bajan de antemano: cada pasada tiene que sonar
   // justo cuando el caza pasa.
   precargar(Object.values(cazas).flatMap((c) => [`pasada-${c.nombre}`, `motor-${c.nombre}`]))
-  // Antes de jugar, las reglas, si el nivel las trae, y quién es cada piloto.
+  // Antes de jugar, las reglas, si el nivel las trae, y de qué se trata.
   const reglas = panel('reglas')
   if (reglas) reglas.hidden = false
   panel('portada').hidden = Boolean(reglas)

@@ -26,12 +26,11 @@ export const FICHAS = [
     personalidad: 'Un pato de hule gigante, con la cara de siempre. No habla: cuando le toca, aparecen tres puntos y nada más.',
   },
 ]
-export const LEMA = '«El fantasma amarillo».'
-export const INTRO = 'Duky no habla. Dispara adonde vas a estar, y su rayo quita 15 PV de un golpe.'
+export const INTRO = 'Cientos de victorias confirmadas, pronto verás por qué.'
 export const TRIUNFO = 'Silencio.'
 
-// Cada golpe quita 7 PV, y el rayo, 15.
-export const DANO = 7
+// Cada golpe quita 8 PV, y el rayo, 15.
+export const DANO = 8
 
 // El rayo de Duky hacia [x, y]: grueso, destructivo, y avisa antes de quemar.
 const rayo = (c, [x, y], extra) => c.rayo(x, y, { carga: 0.85, dura: 0.3, ancho: 5, dano: 15, ...extra })
@@ -67,9 +66,9 @@ export const VISTAS = [
     disparar(t, s, j) {
       const c = j.cazas.duky
       if (!c.enPantalla(j.w * 0.05)) return
-      if (j.cada(s, 'tiro', 0.38, t)) c.abanico(4, 0.22, 78, adelante(c, j, 0.45), { forma: 'violeta' })
-      if (j.cada(s, 'abanico', 1.3, t, 1)) c.abanico(7, 1.2, 46, adelante(c, j, 0.8), { forma: 'violeta' })
-      if (j.cada(s, 'rayo', 2.2, t, 2)) rayo(c, [j.jugador.x, j.jugador.y], { carga: 1 })
+      if (j.cada(s, 'tiro', 0.3, t)) c.abanico(4, 0.22, 78, adelante(c, j, 0.45), { forma: 'violeta' })
+      if (j.cada(s, 'abanico', 0.8, t, 1)) c.abanico(7, 1.2, 46, adelante(c, j, 0.8), { forma: 'violeta' })
+      if (j.cada(s, 'rayo', 1.8, t, 2)) rayo(c, [j.jugador.x, j.jugador.y], { carga: 1 })
     },
   },
   {
@@ -95,8 +94,8 @@ export const VISTAS = [
     disparar(t, s, j) {
       const c = j.cazas.duky
       if (s.u < 0.15 || s.u > 0.7 || !c.enPantalla()) return
-      if (j.cada(s, 'rayo', 3.4, t)) rayo(c, j.futuro(0.6))
-      if (j.cada(s, 'tiro', 2.6, t, 0.3)) c.abanico(2, 0.14, 70, adelante(c, j, 0.45), { forma: 'violeta' })
+      if (j.cada(s, 'rayo', 4.4, t)) rayo(c, j.futuro(0.6))
+      if (j.cada(s, 'tiro', 3.2, t, 0.3)) c.abanico(2, 0.14, 70, adelante(c, j, 0.45), { forma: 'violeta' })
     },
   },
   {
@@ -125,7 +124,7 @@ export const VISTAS = [
         c.misil({ rapidez: 70, giro: 2.1 })
       }
       if (j.cada(s, 'tiro', 0.6, t)) c.abanico(2, 0.12, 88, adelante(c, j, 0.5), { forma: 'violeta' })
-      if (j.cada(s, 'anillo', 1.8, t, 1.5)) anillo(c, j, 12, 40)
+      if (j.cada(s, 'anillo', 1.5, t, 1.5)) anillo(c, j, 12, 40)
     },
   },
   {
@@ -166,12 +165,12 @@ export const VISTAS = [
     disparar(t, s, j) {
       const c = j.cazas.duky
       if (s.u < 0.15 || s.u > 0.7 || !c.enPantalla()) return
-      if (j.cada(s, 'rayo', 1.6, t)) {
+      if (j.cada(s, 'rayo', 1.9, t)) {
         rayo(c, [j.jugador.x, j.jugador.y])
         rayo(c, j.futuro(0.7))
       }
       if (j.cada(s, 'misil', 2.4, t, 0.8)) c.misil({ rapidez: 70, giro: 2 })
-      if (j.cada(s, 'tiro', 0.7, t, 0.25)) c.abanico(1, 0, 100, adelante(c, j, 0.5), { forma: 'violeta' })
+      if (j.cada(s, 'tiro', 0.85, t, 0.25)) c.abanico(1, 0, 100, adelante(c, j, 0.5), { forma: 'violeta' })
     },
   },
   {

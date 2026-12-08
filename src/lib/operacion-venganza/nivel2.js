@@ -2,19 +2,18 @@
  * Operación Venganza, nivel 2: «La rabia y la belleza», después de la escena 5.
  * Moby-Duck sale solo, furioso, y tras tres vistas llega Duke SkyDucker. Tiene
  * la forma de lib/operacion-venganza/nivel1.js. Moby grita en mayúsculas y
- * dispara como un A-10 de verdad: apunta con el avión entero (`canon`, 20° a
- * cada lado del morro), el cañón de siete tubos como una manguera, a veces
- * sin soltar el gatillo, cohetes sin guía, que salen derechos, y bombas de
- * racimo. Duke posa y suelta bengalas, que no hacen nada. Como hablan los
- * dos, cada uno lo hace desde su esquina (`LADOS`).
+ * dispara como un A-10 de verdad: el cañón de siete tubos como una manguera,
+ * a veces sin soltar el gatillo, cohetes sin guía, que salen derechos, y
+ * bombas de racimo. Duke posa y suelta bengalas, que no hacen nada. Como
+ * hablan los dos, cada uno lo hace desde su esquina (`LADOS`).
  */
 
-import { ametralla, embestida, enCirculo } from './maniobras.js'
+import { SE_SEPARAN, ametralla, embestida, enCirculo, enFormacion, juntos } from './maniobras.js'
 
 const MOBY = 'Moby-Duck'
 const DUKE = 'Duke SkyDucker'
 
-export const CAZAS = { moby: { hoja: 'moby', canon: 0.35 }, duke: { hoja: 'duke', destellos: true } }
+export const CAZAS = { moby: { hoja: 'moby' }, duke: { hoja: 'duke', destellos: true } }
 export const LADOS = { [MOBY]: 'izquierda', [DUKE]: 'derecha' }
 
 export const FICHAS = [
@@ -31,12 +30,12 @@ export const FICHAS = [
     personalidad: 'Copete rubio y uniforme blanco de gala. Se peina entre destellos: vuela para la foto.',
   },
 ]
-export const LEMA = '«La rabia y la belleza».'
-export const INTRO = 'Moby sale primero, solo, con su cañón y sus cohetes. Duke llega cuando hay buena luz.'
+export const INTRO = 'Moby deja que su agresividad le gane, no acertando todas las veces. Duke está de apoyo moral.'
 export const TRIUNFO = '¡JAJAJAJAJA! ¡ESO ES UN VERDADERO MONSTRUO!'
 
 // El cañón de Moby: ráfagas de `dura` s cada `ciclo` s, un chorro de balas
-// gruesas que gira hacia quien juega a lo más `sigue` rad/s. Hay que
+// gruesas, en dos líneas apenas abiertas, que gira hacia quien juega a lo más
+// `sigue` rad/s. Hay que
 // adelantarse al chorro, o pasarle por detrás entre ráfaga y ráfaga.
 function chorro(c, t, s, j, { ciclo = 2.2, dura = 1.2, cadencia = 0.09, sigue = 1.1, rapidez = 85 } = {}) {
   const dt = t - (s.chorro ?? t)
@@ -45,7 +44,7 @@ function chorro(c, t, s, j, { ciclo = 2.2, dura = 1.2, cadencia = 0.09, sigue = 
   s.mira ??= hacia
   const d = Math.atan2(Math.sin(hacia - s.mira), Math.cos(hacia - s.mira))
   s.mira += Math.max(-sigue * dt, Math.min(sigue * dt, d))
-  if (t % ciclo < dura && j.cada(s, 'bala', cadencia, t)) c.abanico(1, 0, rapidez, s.mira, { forma: 'gruesa' })
+  if (t % ciclo < dura && j.cada(s, 'bala', cadencia, t)) c.abanico(2, 0.12, rapidez, s.mira, { forma: 'gruesa' })
 }
 
 // Un cohete sin guía: sale hacia donde está quien juega, apenas abierto, y no dobla.
@@ -65,7 +64,7 @@ function caminata(c, j) {
 }
 
 // Una bomba de racimo de Moby, que revienta en un anillo de balas gruesas.
-const racimo = (c, n = 10) => c.racimo({ n, esquirlas: 30, forma: 'gruesa' })
+const racimo = (c, n = 14) => c.racimo({ n, esquirlas: 30, forma: 'gruesa' })
 
 export const VISTAS = [
   {
@@ -78,8 +77,9 @@ export const VISTAS = [
       { quien: MOBY, texto: '¡TU MAMÁ NO TE VA A RECONOCER! ¡VOY A REDUCIR TU PANTALLA A CENIZAS! ¡VOY A…!' },
     ],
     presenta: (j) => j.cazas.moby.ir(j.w * 0.5, j.h * 0.36, 260, 2),
+    // Cada embestida sale de otra forma: por encima o rompiendo a un lado.
     mover(t, s, j) {
-      s.u = embestida(j.cazas.moby, t, s, j)
+      s.u = embestida(j.cazas.moby, t, s, j, { variada: true })
     },
     disparar(t, s, j) {
       const c = j.cazas.moby
@@ -109,7 +109,7 @@ export const VISTAS = [
     disparar(t, s, j) {
       const c = j.cazas.moby
       if (!c.enPantalla(j.w * 0.05)) return
-      if (s.n % 2 === 0) chorro(c, t, s, j, { cadencia: 0.055 })
+      if (s.n % 2 === 0) chorro(c, t, s, j, { cadencia: 0.04, dura: 1.6, rapidez: 95 })
       else if (t % 1.5 < 0.6 && j.cada(s, 'cohete', 0.12, t)) cohete(c)
     },
   },
@@ -136,7 +136,7 @@ export const VISTAS = [
       const c = j.cazas.moby
       const fase = (t + 1) % 5.5
       if (fase < 4) {
-        chorro(c, t, s, j, { ciclo: 5.5, dura: 5.5, cadencia: 0.03, sigue: 0.8, rapidez: 125 })
+        chorro(c, t, s, j, { ciclo: 5.5, dura: 5.5, cadencia: 0.03, sigue: 1.2, rapidez: 125 })
         j.sacudir(0.25)
       } else {
         if (j.cada(s, 'racimo', 5.5, t, 4)) racimo(c, 18)
@@ -155,26 +155,33 @@ export const VISTAS = [
       { quien: DUKE, texto: 'Observa, Moby. Precisión, control y elegancia.' },
       { quien: MOBY, texto: '¡YA CÁLLATE!' },
     ],
+    // Mientras hablan, Duke toma su puesto al ala de Moby, en el horizonte.
     presenta(j) {
-      j.cazas.moby.ir(j.w * 0.25, j.h * 0.3, 120, 2)
-      j.cazas.duke.ir(j.w * 0.75, j.h * 0.2, 140, 2)
+      juntos([j.cazas.moby, j.cazas.duke], j.w / 2, j.h * 0.42, 1000, 2)
     },
-    // Moby ametralla de lado a lado; Duke se pasea arriba, sin apuro.
+    // Cargan juntos hacia quien juega y se separan antes de llegar, cada vez
+    // de otra forma (`enFormacion`).
     mover(t, s, j) {
-      ametralla(j.cazas.moby, t, s, j, { periodo: 4, desde: 0.2, arriba: j.h * 0.3, cuanto: [0.7, 1], a: 110 })
-      j.cazas.duke.ir(j.w * (0.5 + 0.3 * Math.sin(0.4 * t)), j.h * (0.18 + 0.04 * Math.sin(1.3 * t)), 150, 2)
+      s.u = enFormacion([j.cazas.moby, j.cazas.duke], t, s, j)
     },
-    // Duke posa y suelta bengalas; el que pega es Moby, con el cañón y bombas.
+    // Mientras vienen juntos, Moby pega con el cañón y bombas de racimo; al
+    // separarse suelta una más, y Duke posa con sus bengalas, que no hacen
+    // nada.
     disparar(t, s, j) {
       const { moby, duke } = j.cazas
       if (j.cada(s, 'soplo', 5, t, 3)) {
         s.soplos = (s.soplos ?? 0) + 1
         j.soplar(s.soplos % 2 ? 1 : -1, 0.8, 2.4)
       }
-      if (j.cada(s, 'bengalas', 2.2, t)) duke.bengalas(6)
-      if (!moby.enPantalla(j.w * 0.05)) return
-      chorro(moby, t, s, j, { cadencia: 0.055, ciclo: 2.4, dura: 1.9 })
-      if (j.cada(s, 'racimo', 1.4, t, 1)) racimo(moby, 12)
+      const separados = s.u >= SE_SEPARAN
+      if (separados && !s.separados) {
+        duke.bengalas(6)
+        racimo(moby, 18)
+      }
+      s.separados = separados
+      if (separados || !moby.enPantalla(j.w * 0.05)) return
+      chorro(moby, t, s, j, { cadencia: 0.045, ciclo: 2.4, dura: 1.9 })
+      if (j.cada(s, 'racimo', 1.1, t, 1)) racimo(moby, 16)
     },
   },
   {
@@ -205,7 +212,7 @@ export const VISTAS = [
     disparar(t, s, j) {
       const { moby, duke } = j.cazas
       if (j.cada(s, 'bengalas', 0.9, t)) duke.bengalas(3)
-      if (j.cada(s, 'racimo', 1.3, t, 1)) racimo(moby, 11)
+      if (j.cada(s, 'racimo', 1.3, t, 1)) racimo(moby, 16)
       chorro(moby, t, s, j, { ciclo: 3, dura: 1, cadencia: 0.1 })
     },
   },

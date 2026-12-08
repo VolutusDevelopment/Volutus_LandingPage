@@ -74,16 +74,8 @@
   animation: carga-pasos var(--paso, 0.8s) steps(8) infinite;
 }
 
-/* De frente, hablándole a quien juega mientras le pregunta: su tira `mira`,
-   de ocho cuadros, también la de Duky. */
-.carga-pato.carga-mira {
-  background-image: var(--mira);
-  background-size: calc(var(--lado) * 8) var(--lado);
-  animation: carga-pasos 1.6s steps(8) infinite;
-}
-
-/* Al responder la pregunta lo celebra una vez, de frente, y queda en su último
-   cuadro, en reposo, hasta que camina. */
+/* Cada tanto hace lo suyo una vez, de tres cuartos como camina, y queda en
+   su último cuadro, en reposo, hasta que sigue caminando. */
 .carga-pato.carga-celebra {
   background-image: var(--celebra);
   background-size: calc(var(--lado) * 16) var(--lado);
@@ -191,54 +183,12 @@
   }
 }
 
-/* La pregunta, en una ventana del juego pegada bajo quien la hace (a la
-   altura de su sombra), con su cola de pixeles hacia él. Mientras pregunta,
-   no dice «Cargando»: así cabe en las pantallas bajas. Al responder se va. */
-.carga-pregunta {
-  position: relative;
-  z-index: 1;
-  max-width: min(100%, 30em);
-  margin-top: calc(-1 * var(--e-8));
-  padding: var(--letra-juego) calc(1.5 * var(--letra-juego)) calc(var(--letra-juego) / 2);
-}
-
-.carga-pregunta::before {
-  content: '';
-  position: absolute;
-  bottom: 100%;
-  left: 50%;
-  width: 21px;
-  height: 12px;
-  margin: 0 0 3px -10px;
-  background: #ffffff;
-  clip-path: polygon(0 12px, 0 9px, 3px 9px, 3px 6px, 6px 6px, 6px 3px, 9px 3px, 9px 0, 12px 0, 12px 3px, 15px 3px, 15px 6px, 18px 6px, 18px 9px, 21px 9px, 21px 12px);
-}
-
-.carga-pregunta[hidden] {
-  display: none;
-}
-
-.carga-pregunta:not([hidden]) ~ .carga-texto {
-  display: none;
-}
-
-.carga-pregunta p {
-  margin: 0;
-}
-
-.carga-pregunta .juego-menu {
-  grid-auto-flow: column;
-  justify-content: start;
-  gap: calc(3 * var(--letra-juego));
-}
-
 .carga-barra {
   box-sizing: content-box;
   width: calc(var(--bloques) * 20px);
   height: 16px;
   padding: 4px 0 4px 4px;
   border: 4px solid currentColor;
-  margin-top: var(--e-8);
 }
 
 .carga-llena {
@@ -283,12 +233,11 @@
     display: grid;
     grid-template-areas:
       'pato .'
-      'pato pregunta'
       'pato barra'
       'pato texto'
       'pato salir'
       'pato .';
-    grid-template-rows: 1fr auto auto auto auto 1fr;
+    grid-template-rows: 1fr auto auto auto 1fr;
     place-items: center;
     gap: 0;
   }
@@ -299,26 +248,8 @@
     margin-right: var(--e-8);
   }
 
-  .carga-pregunta {
-    grid-area: pregunta;
-    margin: 0 0 var(--e-4);
-  }
-
-  /* Al lado, la cola apunta a quien pregunta. */
-  .carga-pregunta::before {
-    top: 50%;
-    right: 100%;
-    bottom: auto;
-    left: auto;
-    width: 12px;
-    height: 21px;
-    margin: -10px 3px 0 0;
-    clip-path: polygon(12px 0, 9px 0, 9px 3px, 6px 3px, 6px 6px, 3px 6px, 3px 9px, 0 9px, 0 12px, 3px 12px, 3px 15px, 6px 15px, 6px 18px, 9px 18px, 9px 21px, 12px 21px);
-  }
-
   .carga-barra {
     grid-area: barra;
-    margin-top: 0;
   }
 
   .carga > .carga-texto {
@@ -627,9 +558,9 @@
   border-color: currentColor;
 }
 
-/* El altavoz: con ondas, suena; tachado, no. En las escenas va bajo
-   «Siguiente» y, donde cabe, arriba al medio, entre él y «Saltar escena»; en
-   los niveles, junto a la pausa. */
+/* El altavoz: con ondas, suena; tachado, no. En la carga va arriba a la
+   derecha; en las escenas, bajo «Siguiente» y, donde cabe, arriba al medio,
+   entre él y «Saltar escena»; en los niveles, junto a la pausa. */
 .venganza-sonido {
   display: inline-grid;
   place-items: center;
@@ -654,6 +585,13 @@
 .venganza-sonido[aria-pressed='true'] .venganza-sonido-tachado,
 .venganza-sonido[aria-pressed='false'] .venganza-sonido-ondas {
   display: none;
+}
+
+.carga .venganza-sonido {
+  position: absolute;
+  top: max(var(--e-4), env(safe-area-inset-top));
+  right: max(var(--e-4), env(safe-area-inset-right));
+  z-index: 1;
 }
 
 .escena .venganza-sonido {
@@ -1265,7 +1203,7 @@
   }
 }
 
-/* Antes de jugar, las reglas y quién es cada piloto van sin ventana, sobre
+/* Antes de jugar, las reglas y de qué se trata el nivel van sin ventana, sobre
    el cielo, para no tapar a los cazas que pasan: abajo a la izquierda, sobre
    el mar, con un halo oscuro que deja leerlas también sobre el sol. Su
    menú también va sin fondo. */
@@ -1288,46 +1226,8 @@
   background: none;
 }
 
-.nivel-antetitulo,
-.nivel-lema {
+.nivel-antetitulo {
   color: #9fc0ff;
-}
-
-/* Quién es cada piloto: su retrato, que habla solo, su nombre, su papel y
-   su caza, y debajo cómo es. */
-.nivel-ficha {
-  display: grid;
-  grid-template-columns: var(--retrato) minmax(0, 1fr);
-  align-items: center;
-  gap: var(--letra-juego) calc(1.25 * var(--letra-juego));
-}
-
-.nivel-ficha .nivel-retrato {
-  margin: 3px;
-}
-
-.nivel-ficha-quien {
-  display: grid;
-  gap: var(--e-1);
-  color: #f2c440;
-}
-
-.nivel-ficha-quien span {
-  color: #9fc0ff;
-}
-
-.nivel-ficha-quien span + span {
-  color: #c8d6ea;
-}
-
-.nivel-ficha-personalidad {
-  grid-column: 1 / -1;
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  .nivel-ficha .nivel-retrato {
-    animation: hablar 1.8s steps(var(--cuadros), jump-none) infinite;
-  }
 }
 
 /* Lo que más se confundía: aquí no se ataca, se esquiva. */
@@ -1375,7 +1275,6 @@
 
 @media (prefers-reduced-motion: reduce) {
   .carga-pato,
-  .carga-pato.carga-mira,
   .carga-pato.carga-celebra {
     animation: none;
   }

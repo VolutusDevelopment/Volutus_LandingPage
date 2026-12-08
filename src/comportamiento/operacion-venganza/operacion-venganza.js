@@ -9,14 +9,13 @@
  * niveles (src/comportamiento/operacion-venganza/combate.js).
  *
  * Hay una sola pantalla de carga, al principio: uno de los personajes, al
- * azar (lo anima el CSS), mira a quien juega y le pregunta si quiere sonido
- * (`preguntar`): el navegador solo deja sonar lo que se pide con un clic.
+ * azar (lo anima el CSS), camina y, cada tanto, hace lo suyo (`alternar`).
  * Mientras, bajan las tiras de todas las escenas, las hojas de los cazas y el
- * código del combate. Respondido, el personaje camina, y con sonido se oyen
- * sus pasos, la música de la carga y cada bloque de la barra. La barra
+ * código del combate, en silencio: el sonido empieza con el juego. La barra
  * muestra cuánto ya está, pero no se llena antes de `MINIMO`: con todo en
- * caché la carga se alcanza a ver igual. Llena y respondida la pregunta, tras
- * `PASO` empieza el juego y ya no se detiene: de una escena a un nivel, y de
+ * caché la carga se alcanza a ver igual.
+ * Llena, y terminado lo que el personaje estaba haciendo, tras `PASO`
+ * empieza el juego y ya no se detiene: de una escena a un nivel, y de
  * vuelta, las bandas negras pasan de una sección a la otra sin cortes. Cada
  * página que empieza queda en la barra de direcciones, y al recargar el juego
  * sigue desde ella.
@@ -38,8 +37,10 @@
  * `data-carga`) no hay juego: la barra se llena con las tiras de sus escenas y
  * queda llena hasta que se pide el índice, y «Ver otra vez» vuelve a la carga.
  *
- * Lo que suena en las escenas lo lleva su banda sonora (sonido.js), y el
- * altavoz de las escenas y de los niveles pone y quita el sonido.
+ * El sonido viene encendido y suena en cuanto el navegador lo deja
+ * (`despertarCuandoSePueda`). Lo que suena en las escenas lo lleva su banda
+ * sonora (sonido.js), y el altavoz de la carga, de las escenas y de los
+ * niveles lo apaga y lo enciende.
  *
  * Al acabar la 12 (o al saltarla), quien juega elige uno de sus `FINALES` en el
  * menú que aparece sobre el cuadro (con el ratón, el dedo o las flechas), y
@@ -62,9 +63,9 @@ import * as escena11 from '../../lib/operacion-venganza/escena11.js'
 import * as escena12 from '../../lib/operacion-venganza/escena12.js'
 import { quieto } from '../../lib/movimiento.js'
 import { CARGAS, rutaDe } from '../../lib/operacion-venganza/cargas.js'
-import { despertar, despierto, leerManifiesto, panDe, preferencia, retraso, silenciar, tocar, tocarMusica } from '../../lib/audio.js'
+import { despertar, leerManifiesto, preferencia, retraso, silenciar } from '../../lib/audio.js'
 import { MANIFIESTO, bandaSonora } from './sonido.js'
-import { rutaDeCaza, rutaDeRetratos } from '../../lib/operacion-venganza/cazas.js'
+import { PORTAAVIONES, rutaDeCaza, rutaDeRetratos } from '../../lib/operacion-venganza/cazas.js'
 import { BORDE, FLECHA, escalaDe } from '../../lib/operacion-venganza/flecha.js'
 import { NIVELES, PAGINAS, tramosDesde } from '../../lib/operacion-venganza/juego.js'
 
@@ -96,95 +97,76 @@ function duracionesDe(toma, modo) {
 export default function iniciar(raiz) {
   flecha(raiz)
   altavoces(raiz)
+  despertarCuandoSePueda()
   if ('carga' in raiz.dataset) return pantallaDeCarga(raiz)
   juego(raiz)
 }
 
-// Con sonido: el clic que lo pide lo despierta, y se baja el manifiesto.
+// El sonido viene encendido: solo se apaga con el altavoz, y la sesión lo
+// recuerda. Encenderlo lo despierta (en el clic del altavoz) y baja el
+// manifiesto.
+const encendido = () => preferencia() !== 'no'
 const conSonido = () => {
-  silenciar(false)
   despertar({ juego: true })
   return leerManifiesto(MANIFIESTO)
 }
-const suena = () => despierto() && preferencia() !== 'no'
 
-// Los altavoces del juego, todos a la vez: dicen si suena, y lo cambian.
+// El navegador deja sonar el juego tras un gesto en la página o, si se llegó
+// con un clic desde otra del sitio (el barco de /nosotros), desde que abre.
+// Encendido, suena en cuanto se puede: al empezar o con un clic o una tecla.
+function despertarCuandoSePueda() {
+  const siEncendido = () => encendido() && conSonido()
+  if (navigator.userActivation?.hasBeenActive) siEncendido()
+  for (const tipo of ['click', 'keydown']) document.addEventListener(tipo, siEncendido, true)
+}
+
+// Los altavoces del juego, todos a la vez: dicen si el sonido está encendido,
+// y lo cambian.
 function altavoces(raiz) {
   const botones = raiz.querySelectorAll('.venganza-sonido')
-  const mostrar = () => botones.forEach((boton) => boton.setAttribute('aria-pressed', String(suena())))
+  const mostrar = () => botones.forEach((boton) => boton.setAttribute('aria-pressed', String(encendido())))
   for (const boton of botones)
     boton.addEventListener('click', () => {
-      if (suena()) silenciar(true)
-      else conSonido()
+      silenciar(encendido())
+      if (encendido()) conSonido()
       mostrar()
     })
-  raiz.addEventListener('sonido', mostrar)
+  mostrar()
 }
 
-// Lo que suena en la carga `carga`, con sonido: quien la hace se voltea y
-// camina (dos pasos por ciclo de su tira, si se mueve), con su adorno, y
-// los marineros corren, cada uno por donde va cruzando; y la música. Devuelve
-// con qué callarla.
-function sonarLaCarga(raiz, { pasos, adorno = [], gira = 'ropa', paso = 0.8, corredores = [] }) {
-  const relojes = []
-  const cada = (segundos, accion) => relojes.push(setInterval(accion, segundos * 1000))
-  const [nombre, periodo] = adorno
-  tocar(gira)
-  tocarMusica('carga')
-  if (periodo) cada(periodo, () => tocar(nombre))
-  const bucle = nombre && !periodo ? tocar(nombre, { entra: 0.3 }) : null
-  if (!quieto()) {
-    if (pasos) cada(paso / 2, () => tocar(pasos))
-    raiz.querySelectorAll('.carga-cruza').forEach((marinero, k) =>
-      cada(0.4, () => {
-        const cruce = marinero.getAnimations().find((animacion) => animacion.animationName !== 'carga-pasos')
-        const avance = cruce?.effect.getComputedTiming().progress ?? 0.5
-        tocar(corredores[k].pasos, { ganancia: 0.6, pan: panDe(marinero.classList.contains('carga-izquierda') ? 1 - avance : avance, 1) })
-      }),
-    )
-  }
-  return () => {
-    relojes.forEach(clearInterval)
-    bucle?.parar(0.3)
-  }
-}
-
-// Quien camina (`pato`, si hay uno) mira a quien juega y le pregunta si
-// quiere sonido (su `tira`, para bajar antes la del festejo). Al responder
-// lo celebra y, tras un `RESPIRO`, se voltea y camina; si `seQueda()`, queda
-// en el último cuadro del festejo, en reposo. Devuelve una promesa con la
-// respuesta, que espera el festejo, para que la escena no lo corte. La
-// opción con el foco es la que se eligió antes en la sesión.
+// Quien camina (`pato`, con su `tira`), cada `CAMINATA` ms se detiene y hace
+// lo suyo (`carga-celebra`), y tras un `RESPIRO` en su último cuadro sigue;
+// sin movimiento, solo camina. La tira de lo suyo baja de antemano. Devuelve
+// con qué pararlo: una promesa que espera que termine lo que esté haciendo,
+// para que la escena no lo corte, y lo deja en reposo.
+const CAMINATA = 2000
 const RESPIRO = 500
-function preguntar(raiz, pato, { tira, seQueda = () => false } = {}) {
-  if (tira) imagenDe(rutaDe(tira, 'celebra'))
-  const pregunta = raiz.querySelector('.carga-pregunta')
-  const [si, no] = pregunta.querySelectorAll('button')
-  ;(preferencia() === 'no' ? no : si).focus({ preventScroll: true })
-  return new Promise((responder) =>
-    pregunta.addEventListener('click', ({ target }) => {
-      const boton = target.closest('button')
-      if (!boton) return
-      const acepta = boton === si
-      if (acepta) conSonido()
-      else silenciar(true)
-      raiz.dispatchEvent(new Event('sonido'))
-      pregunta.hidden = true
-      const caminar = () => {
-        if (!seQueda()) pato?.classList.remove('carga-mira', 'carga-celebra')
-        responder(acepta)
-      }
-      if (!pato) return caminar()
-      pato.classList.replace('carga-mira', 'carga-celebra')
-      const [festejo] = pato.getAnimations()
-      if (!festejo) return caminar()
-      festejo.finished.then(() => setTimeout(caminar, RESPIRO), caminar)
-    }),
-  )
+function alternar(pato, tira) {
+  let reloj
+  let festejo = Promise.resolve()
+  let parado = false
+  const caminar = () => {
+    if (parado) return
+    pato.classList.remove('carga-celebra')
+    reloj = setTimeout(festejar, CAMINATA)
+  }
+  const festejar = () => {
+    pato.classList.add('carga-celebra')
+    const [animacion] = pato.getAnimations()
+    festejo = (animacion?.finished ?? Promise.resolve()).then(() => new Promise((listo) => setTimeout(listo, RESPIRO)), () => {}).then(caminar)
+  }
+  imagenDe(rutaDe(tira, 'celebra'))
+  if (!quieto()) caminar()
+  return () => {
+    parado = true
+    clearTimeout(reloj)
+    return festejo
+  }
 }
 
-// Las hojas de los cazas de los niveles y la de los retratos de quien habla.
-const HOJAS = [...new Set(Object.values(NIVELES).flatMap(({ CAZAS }) => Object.values(CAZAS).map(({ hoja }) => rutaDeCaza(hoja)))), rutaDeRetratos]
+// Las hojas de los cazas de los niveles, la del portaaviones y la de los
+// retratos de quien habla.
+const HOJAS = [...new Set(Object.values(NIVELES).flatMap(({ CAZAS }) => Object.values(CAZAS).map(({ hoja }) => rutaDeCaza(hoja)))), PORTAAVIONES.ruta, rutaDeRetratos]
 
 // Los que pueden caminar en la carga, en el orden del HTML
 // (OperacionVenganza.jsx).
@@ -209,16 +191,14 @@ function juego(raiz) {
   const combate = import('./combate.js')
   const caminantes = raiz.querySelectorAll('.carga-pato')
   const k = Math.floor(Math.random() * caminantes.length)
-  caminantes[k].hidden = false
-  const barra = raiz.querySelector('.carga-barra')
-  const respuesta = preguntar(raiz, caminantes[k], { tira: CAMINANTES[k].tira, seQueda: () => barra.getAttribute('aria-valuenow') === '100' })
-  let callar
-  respuesta.then((acepta) => acepta && leerManifiesto(MANIFIESTO).then(() => (callar = sonarLaCarga(raiz, CAMINANTES[k]))))
+  const pato = caminantes[k]
+  pato.hidden = false
+  const parar = alternar(pato, CAMINANTES[k].tira)
   // La letra de las ventanas del juego también, para que no cambie al verse.
   const letra = document.fonts.load("16px 'Press Start 2P'")
   const cargas = [...[...tiras.values(), ...HOJAS.map(imagenDe)].map(bajada), combate, letra]
-  cargar(raiz, cargas, respuesta, () => {
-    callar?.()
+  cargar(raiz, cargas, async () => {
+    await parar()
     raiz.querySelector('.carga').hidden = true
     raiz.classList.add('en-escena')
     document.querySelector('meta[name="theme-color"]')?.setAttribute('content', getComputedStyle(raiz).backgroundColor)
@@ -308,19 +288,18 @@ function pantallaDeCarga(raiz) {
   ]
   const seccion = raiz.querySelector('.carga')
   const fin = raiz.querySelector('.fin')
-  const respuesta = preguntar(raiz, seccion.querySelector('.carga-pato:not(.carga-cruza)'), { tira })
-  let parar, callar
-  const sonarla = () => suena() && leerManifiesto(MANIFIESTO).then(() => (callar = sonarLaCarga(raiz, carga)))
+  const pato = seccion.querySelector('.carga-pato:not(.carga-cruza)')
+  let pararBarra, pararPato
   const mostrar = (verla) => {
-    parar?.()
-    callar?.()
-    tocarMusica(null)
+    pararBarra?.()
+    pararPato?.()
+    pato?.classList.remove('carga-celebra')
     seccion.hidden = !verla
     fin.hidden = verla
     raiz.classList.toggle('en-escena', !verla)
     if (verla) {
-      parar = cargar(raiz, tiras.map((imagen) => imagen.decode()), respuesta)
-      respuesta.then(() => !seccion.hidden && sonarla())
+      pararBarra = cargar(raiz, tiras.map((imagen) => imagen.decode()))
+      pararPato = pato && alternar(pato, tira)
     } else fin.querySelector('.boton-primario').focus()
   }
   raiz.querySelector('.carga-salir').addEventListener('click', () => mostrar(false))
@@ -329,28 +308,22 @@ function pantallaDeCarga(raiz) {
 }
 
 // Cada tira lista (cada promesa de `cargas` cumplida) llena su parte de la
-// barra, sin adelantarse a lo que va de `MINIMO`, y cada bloque que se llena
-// suena; llena, y con la `respuesta` a la pregunta del sonido, `listo`. Una
-// que falla cuenta igual: la toma queda en blanco, pero la escena sigue.
-// Devuelve con qué pararla.
-function cargar(raiz, cargas, respuesta, listo) {
+// barra, sin adelantarse a lo que va de `MINIMO`; llena, tras `PASO`,
+// `listo`. Una que falla cuenta igual: la toma
+// queda en blanco, pero la escena sigue. Devuelve con qué pararla.
+function cargar(raiz, cargas, listo) {
   const barra = raiz.querySelector('.carga-barra')
   const desde = performance.now()
   let listas = 0
-  let llenos = 0
   for (const carga of cargas) carga.catch(() => {}).finally(() => listas++)
 
   const reloj = setInterval(() => {
     const parte = Math.min(listas / cargas.length, (performance.now() - desde) / MINIMO)
-    const bloques = Number(getComputedStyle(barra).getPropertyValue('--bloques'))
-    const ahora = Math.floor(parte * bloques)
-    if (ahora > llenos) tocar('bloque')
-    llenos = ahora
     barra.style.setProperty('--parte', parte)
     barra.setAttribute('aria-valuenow', Math.round(parte * 100))
     if (parte < 1) return
     clearInterval(reloj)
-    if (listo) respuesta.then(() => setTimeout(listo, PASO))
+    if (listo) setTimeout(listo, PASO)
   }, PASO)
   return () => clearInterval(reloj)
 }

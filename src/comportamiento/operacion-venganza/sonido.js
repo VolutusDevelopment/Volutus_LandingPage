@@ -18,10 +18,11 @@
  *
  * `lejos` y `tono` pueden ser una curva, [[cuadro, valor], …].
  *
- * Sin sonido (no se aceptó en la carga), no se baja ni el manifiesto.
+ * Sin sonido todavía (el navegador lo deja tras un gesto), no se baja ni el
+ * manifiesto, y la toma que corre suena desde que suene, si sigue.
  */
 
-import { despierto, hablar, leerManifiesto, precargar, soltar, sonar, tocarMusica } from '../../lib/audio.js'
+import { cuandoSuene, despierto, hablar, leerManifiesto, precargar, soltar, sonar, tocarMusica } from '../../lib/audio.js'
 
 export const MANIFIESTO = '/operacion-venganza/sonidos.json'
 const FUNDIDO = 0.6
@@ -38,6 +39,7 @@ export function bandaSonora() {
   let efectos = []
   let relojes = []
   let escena
+  let actual
 
   const clavesDe = (numero) => Object.values(escenas[numero] ?? {}).flatMap(({ s = [], m }) => [...s.map((x) => x.s), ...(m ? [m] : [])])
 
@@ -70,11 +72,12 @@ export function bandaSonora() {
     // Empieza la toma `toma` de la escena `numero`.
     toma(numero, toma) {
       cortar()
-      if (!despierto()) return
+      actual = toma
+      if (!despierto()) return cuandoSuene(() => actual === toma && this.toma(numero, toma))
       if (!escenas)
         return leerManifiesto(MANIFIESTO).then((manifiesto) => {
           escenas = manifiesto.escenas
-          this.toma(numero, toma)
+          if (actual === toma) this.toma(numero, toma)
         })
       const segundo = toma.ms / 1000
       const { s: senales = [], m } = escenas[numero]?.[toma.id] ?? {}
@@ -115,7 +118,10 @@ export function bandaSonora() {
       for (const [clave, voz] of fondos) if (!nuevos.has(clave)) voz?.parar(FUNDIDO)
       fondos = nuevos
 
-      // Los detalles que siguen en esta toma no vuelven a empezar.
+      // Los detalles que siguen en esta toma no vuelven a empezar. Cada vez que
+      // uno suena, su próximo reloj va a `detalles`, el de la toma que corre:
+      // en el de la toma en que empezó nadie podría pararlo, y sonaría toda la
+      // partida, también en los niveles.
       for (const [clave, reloj] of detalles) if (!azar.has(clave)) clearTimeout(reloj)
       const quedan = new Map()
       for (const [clave, x] of azar) {
@@ -126,7 +132,7 @@ export function bandaSonora() {
         const [menos, mas] = x.a
         const otro = () => {
           sonar(clave, opcionesDe(x))
-          quedan.set(clave, setTimeout(otro, (menos + Math.random() * (mas - menos)) * 1000))
+          detalles.set(clave, setTimeout(otro, (menos + Math.random() * (mas - menos)) * 1000))
         }
         quedan.set(clave, setTimeout(otro, (menos + Math.random() * (mas - menos)) * 1000))
       }
@@ -137,9 +143,11 @@ export function bandaSonora() {
       const clave = `escena${numero}/${toma.id}-${i + 1}`
       hablar(typeof toma.lineas[i]?.texto === 'string' ? clave : `${clave}-${modo}`)
     },
-    // Al terminar las escenas, todo se funde.
+    // Al terminar las escenas, todo se funde, y lo que esperaba a que hubiera
+    // sonido o manifiesto ya no empieza.
     parar() {
       cortar()
+      actual = undefined
       for (const voz of fondos.values()) voz?.parar(FUNDIDO)
       fondos = new Map()
       for (const reloj of detalles.values()) clearTimeout(reloj)
