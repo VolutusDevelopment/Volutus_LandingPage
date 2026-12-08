@@ -4,8 +4,8 @@
  * lib/operacion-venganza/nivel1.js. Es el nivel difícil: seis vistas, cada una
  * desde una cámara que no sale en los otros niveles y más dura que la anterior.
  * Duky dispara adonde va a estar quien juega (`j.futuro`), como dicen en la
- * escena 9, con armas prototipo que brillan violeta, como su estela: un
- * railgun que se carga antes de disparar y quita 15 PV, bombas que revientan
+ * escena 9, con armas prototipo: un railgun violeta, como su estela, que se
+ * carga antes de disparar y quita 15 PV, bombas que revientan
  * en anillos y espirales, y misiles guiados. Todo sale del morro del caza,
  * hacia adelante (combate.js, `alFrente`): nada cae desde fuera en un punto
  * marcado. Es el más rápido: llega y pasa antes que nadie. Duky no habla: la
@@ -43,11 +43,11 @@ const adelante = (c, j, s) => {
 
 // Una bomba que sale hacia donde va a estar quien juega y revienta en un
 // anillo de `n` balas.
-const anillo = (c, j, n, rapidez) => c.racimo({ ang: adelante(c, j, 0.6), n, esquirlas: rapidez, forma: 'violeta' })
+const anillo = (c, j, n, rapidez) => c.racimo({ ang: adelante(c, j, 0.6), n, esquirlas: rapidez })
 
 // Una bomba que se detiene delante del caza y suelta una espiral de `brazos`
 // brazos que gira, una bala por brazo cada 0,16 s, durante `dura` s.
-const espiral = (c, brazos, rapidez, dura) => c.racimo({ rapidez: 50, revienta: 0.35, n: brazos, veces: Math.round(dura / 0.16), cada: 0.16, giro: 0.27, esquirlas: rapidez, forma: 'violeta' })
+const espiral = (c, brazos, rapidez, dura) => c.racimo({ rapidez: 50, revienta: 0.35, n: brazos, veces: Math.round(dura / 0.16), cada: 0.16, giro: 0.27, esquirlas: rapidez })
 
 export const VISTAS = [
   {
@@ -65,8 +65,8 @@ export const VISTAS = [
     disparar(t, s, j) {
       const c = j.cazas.duky
       if (!c.enPantalla(j.w * 0.05)) return
-      if (j.cada(s, 'tiro', 0.3, t)) c.abanico(4, 0.22, 78, adelante(c, j, 0.45), { forma: 'violeta' })
-      if (j.cada(s, 'abanico', 0.8, t, 1)) c.abanico(7, 1.2, 46, adelante(c, j, 0.8), { forma: 'violeta' })
+      if (j.cada(s, 'tiro', 0.3, t)) c.abanico(4, 0.22, 78, adelante(c, j, 0.45))
+      if (j.cada(s, 'abanico', 0.8, t, 1)) c.abanico(7, 1.2, 46, adelante(c, j, 0.8))
       if (j.cada(s, 'rayo', 1.8, t, 2)) rayo(c, [j.jugador.x, j.jugador.y], { carga: 1 })
     },
   },
@@ -93,7 +93,7 @@ export const VISTAS = [
       const c = j.cazas.duky
       if (s.u < 0.15 || s.u > 0.7 || !c.enPantalla()) return
       if (j.cada(s, 'rayo', 4.4, t)) rayo(c, j.futuro(0.6))
-      if (j.cada(s, 'tiro', 3.2, t, 0.3)) c.abanico(2, 0.14, 70, adelante(c, j, 0.45), { forma: 'violeta' })
+      if (j.cada(s, 'tiro', 3.2, t, 0.3)) c.abanico(2, 0.14, 70, adelante(c, j, 0.45))
     },
   },
   {
@@ -120,7 +120,7 @@ export const VISTAS = [
         c.misil({ rapidez: 70, giro: 2.1 })
         c.misil({ rapidez: 70, giro: 2.1 })
       }
-      if (j.cada(s, 'tiro', 0.6, t)) c.abanico(2, 0.12, 88, adelante(c, j, 0.5), { forma: 'violeta' })
+      if (j.cada(s, 'tiro', 0.6, t)) c.abanico(2, 0.12, 88, adelante(c, j, 0.5))
       if (j.cada(s, 'anillo', 1.5, t, 1.5)) anillo(c, j, 12, 40)
     },
   },
@@ -140,7 +140,7 @@ export const VISTAS = [
       const c = j.cazas.duky
       if (!c.enPantalla(j.w * 0.05)) return
       if (j.cada(s, 'espiral', 4.5, t)) espiral(c, 3, 40, 2.5)
-      if (j.cada(s, 'tiro', 0.7, t, 0.4)) c.abanico(2, 0.12, 90, adelante(c, j, 0.5), { forma: 'violeta' })
+      if (j.cada(s, 'tiro', 0.7, t, 0.4)) c.abanico(2, 0.12, 90, adelante(c, j, 0.5))
       if (j.cada(s, 'rayo', 2.4, t, 1)) {
         s.rayos = (s.rayos ?? 0) + 1
         rayo(c, [j.jugador.x, j.jugador.y], { carga: 0.9, dura: 0.7, barre: s.rayos % 2 ? 0.9 : -0.9 })
@@ -165,7 +165,7 @@ export const VISTAS = [
         rayo(c, j.futuro(0.7))
       }
       if (j.cada(s, 'misil', 2.4, t, 0.8)) c.misil({ rapidez: 70, giro: 2 })
-      if (j.cada(s, 'tiro', 0.85, t, 0.25)) c.abanico(1, 0, 100, adelante(c, j, 0.5), { forma: 'violeta' })
+      if (j.cada(s, 'tiro', 0.85, t, 0.25)) c.abanico(1, 0, 100, adelante(c, j, 0.5))
     },
   },
   {
@@ -199,7 +199,7 @@ export const VISTAS = [
         }
       } else {
         if (j.cada(s, 'anillo', 1.2, t)) anillo(c, j, 12, 40)
-        if (j.cada(s, 'tiro', 0.6, t, 0.3)) c.abanico(3, 0.24, 78, adelante(c, j, 0.45), { forma: 'violeta' })
+        if (j.cada(s, 'tiro', 0.6, t, 0.3)) c.abanico(3, 0.24, 78, adelante(c, j, 0.45))
       }
     },
   },

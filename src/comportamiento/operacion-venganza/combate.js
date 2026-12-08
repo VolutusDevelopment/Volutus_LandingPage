@@ -45,7 +45,7 @@ import { ALTURAS, GIROS, LADO, LLENADO, PORTAAVIONES, RADIO, RETRATOS, rutaDeCaz
 import { quieto } from '../../lib/movimiento.js'
 import { hablar, panDe, pausar as pausarSonido, precargar, tocar, tocarMusica } from '../../lib/audio.js'
 import { BORDE, FLECHA, HUELLA, escalaDe, unidadDe } from '../../lib/operacion-venganza/flecha.js'
-import { BANDA, BENGALA, BOMBA, ESQUIRLA, HUMO, LLAMA, MISIL, RAILGUN, TRAZADORA, TRAZADORA_DE_DUKY } from '../../lib/operacion-venganza/armas.js'
+import { BANDA, BENGALA, BOMBA, ESQUIRLA, HUMO, LLAMA, MISIL, RAILGUN, TRAZADORA } from '../../lib/operacion-venganza/armas.js'
 import { formarNube, pintarBocanada } from './nubes.js'
 
 const V = 150 // m/s, la velocidad de la cámara, si la vista no dice otra (`velocidad`)
@@ -639,14 +639,13 @@ function pintarCaza(c, [sx, sy, a]) {
 }
 
 // ── Los portaaviones ──────────────────────────────────────────────────────
-// Llegan muchos: una flota de `FLOTA`, que navega junta (`NUDOS`), cada uno
-// con un rumbo cerca del de la flota y a `ENTRE_BARCOS` m de los demás, lejos
-// y a los lados del camino de la cámara, nunca debajo, y casi siempre del
-// lado del sol, adonde miran casi todas las vistas. Nacen entre la bruma,
-// adelante, uno tras otro; la cámara los alcanza y los deja atrás, y el que
-// ya no se ve (y no se verá: la cámara no mira hacia atrás) se va y le deja
-// su lugar a otro. Con la distancia se esfuman,
-// como las nubes (`BRUMA`), y detrás dejan su estela.
+// Una flota de `FLOTA`, que zarpa al empezar el nivel y navega junta
+// (`NUDOS`), cada uno con su rumbo fijo, cerca del de la flota, y a
+// `ENTRE_BARCOS` m de los demás, lejos y a los lados del camino de la cámara,
+// nunca debajo, y casi siempre del lado del sol, adonde miran casi todas las
+// vistas. Siguen su rumbo sin importar la cámara: ella los alcanza y los deja
+// atrás. Con la distancia se esfuman, como las nubes (`BRUMA`), y detrás
+// dejan su estela.
 const HOJA_DEL_BARCO = {
   imagen: Object.assign(new Image(), { src: PORTAAVIONES.ruta }),
   lado: PORTAAVIONES.lado,
@@ -659,27 +658,17 @@ const NUDOS = 15 // m/s
 const BRUMA = [2400, 3600] // m: desde ahí se esfuman; ahí ya no se ven
 const ARRIBA = [0, 1, 0]
 const barcos = []
-let rumboDeLaFlota = 0
-let pausaDeLaFlota = 0
 
-// Uno nuevo, donde no choque con otro: adelante, aún en la bruma o, al
-// empezar el nivel, en cualquier parte. Si no cabe, ninguno.
-function nuevoBarco(alEmpezar) {
-  for (let intento = 0; intento < 8; intento++) {
+// Cada uno donde no choque con otro, cerca de donde parte la cámara. Si
+// alguno no cabe, la flota zarpa con menos.
+function zarparLaFlota() {
+  const rumboDeLaFlota = Math.random() * 2 * Math.PI
+  for (let intento = 0; intento < FLOTA * 8 && barcos.length < FLOTA; intento++) {
     const z = (Math.random() < 0.8 ? -1 : 1) * (600 + Math.random() * 2200)
-    const x = camara.x + (alEmpezar ? -1000 + Math.random() * 4500 : Math.sqrt(BRUMA[1] ** 2 - z * z) + Math.random() * 600)
+    const x = -1000 + Math.random() * 4500
     if (barcos.some(({ O }) => Math.hypot(O[0] - x, O[2] - z) < ENTRE_BARCOS)) continue
     const rumbo = rumboDeLaFlota + (Math.random() - 0.5) * 0.3
-    return { O: [x, 0, z], Fw: [Math.cos(rumbo), 0, Math.sin(rumbo)] }
-  }
-  return null
-}
-
-function zarparLaFlota() {
-  rumboDeLaFlota = Math.random() * 2 * Math.PI
-  for (let i = 0; i < FLOTA; i++) {
-    const barco = nuevoBarco(true)
-    if (barco) barcos.push(barco)
+    barcos.push({ O: [x, 0, z], Fw: [Math.cos(rumbo), 0, Math.sin(rumbo)] })
   }
 }
 
@@ -694,17 +683,8 @@ function barcoEnPantalla(sp) {
   return sp[0] + alcance > 0 && sp[0] - alcance < w && sp[1] + alcance > 0 && sp[1] - alcance < h
 }
 
-const seFue = (barco) =>
-  distanciaAlBarco(barco) > BRUMA[1] + 600 || (barco.O[0] < camara.x - 1200 && vista.F[0] > 0 && !barcoEnPantalla(proyectar(centroDelBarco(barco))))
-
 function moverBarcos(dt) {
   for (const barco of barcos) barco.O = sum(barco.O, esc(barco.Fw, NUDOS * dt))
-  barcos.splice(0, barcos.length, ...barcos.filter((barco) => !seFue(barco)))
-  pausaDeLaFlota -= dt
-  if (barcos.length >= FLOTA || pausaDeLaFlota > 0) return
-  const barco = nuevoBarco(false)
-  if (barco) barcos.push(barco)
-  pausaDeLaFlota = 1 + Math.random() * 3
 }
 
 // La estela, detrás de la popa: espuma en V que se abre y se apaga.
@@ -963,8 +943,8 @@ function corchetes(cx, cy, rx, color, ry = rx) {
 // de verdad (lib/operacion-venganza/armas.js):
 //   plana    cruza la pantalla; el viento la curva, y `curva` (rad/s) también.
 //            Su `forma`: punta (una trazadora), gruesa (las de 30 mm de Moby),
-//            violeta (las de Duky), esquirla (lo que suelta un racimo) o bomba
-//            (verde, con forma de misil, que cae con `ay`).
+//            esquirla (lo que suelta un racimo) o bomba (verde, con forma de
+//            misil, que cae con `ay`).
 //   honda    viene desde el fondo a un punto marcado y solo pega al llegar; si
 //            no pega, pasa zumbando.
 //   misil    persigue a quien juega `guia` s, girando hasta `giro` rad/s; sin
@@ -981,8 +961,8 @@ function corchetes(cx, cy, rx, color, ry = rx) {
 // una quita lo que diga su `dano` o, si no, lo del guion.
 let balas = []
 const chispas = []
-const RADIOS = { punta: 1, gruesa: 2, violeta: 1, esquirla: 1.2, bomba: 1.5 }
-const TRAZOS = { punta: TRAZADORA, gruesa: TRAZADORA, violeta: TRAZADORA_DE_DUKY, esquirla: ESQUIRLA }
+const RADIOS = { punta: 1, gruesa: 2, esquirla: 1.2, bomba: 1.5 }
+const TRAZOS = { punta: TRAZADORA, gruesa: TRAZADORA, esquirla: ESQUIRLA }
 // Las balas van más rápido que lo que dice el guion; las bombas caen a lo suyo.
 // Lo que dice el guion va en sus pixeles (`unidad`), como todo lo que se mueve.
 const RAPIDEZ = 1.6

@@ -89,7 +89,7 @@ export const SONIDOS = [
     toma: 'retirada',
     nivel: 'fuerte',
     ...DUKY,
-    texto: 'An F-22 Raptor banks hard and accelerates away from the camera in full afterburner: a deep, tearing, crackling roar ripping the air, falling in pitch as it goes and rolling away into the distance like thunder, real recording',
+    texto: 'An F-22 Raptor banks hard and accelerates away from the camera in full afterburner: a deep, tearing roar ripping the air, falling in pitch as it goes and rolling away into the distance like thunder, real recording',
   },
   {
     toma: 'respira',

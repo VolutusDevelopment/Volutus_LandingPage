@@ -10,7 +10,7 @@
 import { el, transformar } from './tres.mjs'
 import * as M from './modelos.mjs'
 import { RAMPAS as C } from './modelos.mjs'
-import { BANDA, BOMBA, ESQUIRLA, LLAMA, RAILGUN, TRAZADORA, TRAZADORA_DE_DUKY } from '../../../src/lib/operacion-venganza/armas.js'
+import { BANDA, BOMBA, ESQUIRLA, LLAMA, RAILGUN, TRAZADORA } from '../../../src/lib/operacion-venganza/armas.js'
 
 const sum = (a, b) => a.map((v, i) => v + b[i])
 const res = (a, b) => a.map((v, i) => v - b[i])
@@ -30,15 +30,14 @@ const brilla = (color) => ({ flat: color, brilla: true })
 export const grueso = (p, ojo, campo) => (0.02 + 0.02 * Math.hypot(...res(p, ojo))) * (Math.tan((campo * Math.PI) / 360) / Math.tan(Math.PI / 4.5))
 
 // Una trazadora de `punta` a `cola`: la punta al blanco vivo, el cuerpo y la
-// cola, que se afina. Las de duky, lila y violeta.
-export const trazadora = (punta, cola, g, { deDuky = false } = {}) => {
-  const colores = deDuky ? TRAZADORA_DE_DUKY : TRAZADORA
+// cola, que se afina.
+export const trazadora = (punta, cola, g) => {
   const [a, b] = [lerp(punta, cola, 0.2), lerp(punta, cola, 0.55)]
-  return [M.hueso(punta, a, g * 1.1, C.blanco, brilla(colores.punta)), M.hueso(a, b, g, C.boca, brilla(colores.cuerpo)), M.hueso(b, cola, g * 0.7, C.boca, brilla(colores.cola))]
+  return [M.hueso(punta, a, g * 1.1, C.blanco, brilla(TRAZADORA.punta)), M.hueso(a, b, g, C.boca, brilla(TRAZADORA.cuerpo)), M.hueso(b, cola, g * 0.7, C.boca, brilla(TRAZADORA.cola))]
 }
 
 // El fogonazo en la boca de un cañón.
-export const fogonazo = (boca, deDuky = false) => el(boca, [0.5, 0.35, 0.35], C.blanco, brilla(deDuky ? TRAZADORA_DE_DUKY.punta : TRAZADORA.punta))
+export const fogonazo = (boca) => el(boca, [0.5, 0.35, 0.35], C.blanco, brilla(TRAZADORA.punta))
 
 // Un cuerpo con forma de misil de `largo` m a cada lado de su centro, de
 // `radio` m, en su rampa, con la ojiva, cuatro aletas y, si las lleva, `bandas`
@@ -68,8 +67,8 @@ export const misilEnVuelo = (desde, destino, t, aire, { guiado = true } = {}) =>
 
 // Una bomba verde que sale de `desde` hacia `destino`, frena y a los
 // `revienta` s revienta en `n` esquirlas al rojo, con un destello y humo
-// oscuro. Con `deDuky`, las esquirlas son sus trazadoras violeta.
-export const bombaQueRevienta = (desde, destino, t, [ojo, , campo], { revienta = 0.45, n = 12, deDuky = false } = {}) => {
+// oscuro.
+export const bombaQueRevienta = (desde, destino, t, [ojo, , campo], { revienta = 0.45, n = 12 } = {}) => {
   const dir = uni(res(destino, desde))
   const centro = sum(desde, esc(dir, 90 * (1 - (1 - Math.min(1, t / revienta)) ** 2)))
   if (t < revienta) return orientado(cuerpo(0.9, 0.16, VERDE), centro, dir)
@@ -81,7 +80,7 @@ export const bombaQueRevienta = (desde, destino, t, [ojo, , campo], { revienta =
     const sale = sum(esc(lado, Math.cos(ang)), esc(alto, Math.sin(ang)))
     const p = sum(centro, sum(esc(sale, 4 + 45 * a), esc(dir, 15 * a)))
     const g = grueso(p, ojo, campo)
-    return deDuky ? trazadora(p, sum(p, esc(sale, -3)), g, { deDuky }) : [M.hueso(p, sum(p, esc(sale, -2)), g, C.boca, brilla(ESQUIRLA.cuerpo))]
+    return [M.hueso(p, sum(p, esc(sale, -2)), g, C.boca, brilla(ESQUIRLA.cuerpo))]
   }).flat()
   const g = grueso(centro, ojo, campo)
   const destello = a < 0.12 ? [el(centro, esc([1, 1, 1], 6 * g), C.blanco, brilla(ESQUIRLA.punta))] : []

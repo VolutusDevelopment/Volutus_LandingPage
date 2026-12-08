@@ -111,12 +111,12 @@ const SIN_DESCANSO = blanco(4)
 // Cada tiro sale de un cañón (los de la escena 9) hacia `destino`, el lugar
 // al que apuntó, y sigue de largo: quien juega ya se movió. Tarda `VIAJE` en
 // llegar. Cerca avanza más rápido y tiene un par de pixeles de grueso con
-// cualquier `campo`: una trazadora violeta, la munición de duky. Al salir, un
+// cualquier `campo`: una trazadora, la munición de duky. Al salir, un
 // fogonazo en la boca del cañón.
 const VIAJE = 0.25
 const tiro = (canon, destino, s, [ojo, , campo]) => {
   const [cola, punta] = [lerp(canon, destino, s ** 2), lerp(canon, destino, (s + 0.18) ** 2)]
-  return trazadora(punta, cola, grueso(punta, ojo, campo), { deDuky: true })
+  return trazadora(punta, cola, grueso(punta, ojo, campo))
 }
 
 // Una ráfaga: `tiros` por vuelta, que se turnan los `canones`, y `desvio(k,
@@ -132,7 +132,7 @@ const rafaga = ({ tiros, objetivo, desvio, hasta = 1, desde = -Infinity, canones
     if (s > 1.6 || u - vuela < desde) return []
     const canon = T.punto(canones[k % canones.length])
     const destino = sum(objetivo(sale), [0, ...desvio(k, u - vuela)])
-    return [...tiro(canon, destino, s, camara), ...(s < 0.15 ? [fogonazo(canon, true)] : [])]
+    return [...tiro(canon, destino, s, camara), ...(s < 0.15 ? [fogonazo(canon)] : [])]
   }).flat()
 
 // Abanicos que giran: cada tiro, en un rayo de una estrella de `puntas`.
@@ -171,13 +171,13 @@ const misiles = ({ maniobra, objetivo, segundos, salvas, antes }) => (u) =>
 
 // El arma prototipo: una bomba verde que sale del morro hacia donde estaba
 // quien juega, frena y a los `REVIENTA` s revienta en un anillo de `PUNTAS`
-// tiros violeta, como en el juego (combate.js).
+// esquirlas al rojo, como en el juego (combate.js).
 const REVIENTA = 0.45
 const PUNTAS = 12
 const racimos = ({ maniobra, objetivo, segundos, racimos: cuando }) => (u, T, camara) =>
   cuando.flatMap((sale) => {
     const t = u * segundos - sale
-    return t < 0 || t > REVIENTA + 0.6 ? [] : bombaQueRevienta(enManiobra(maniobra(sale / segundos)).punto(MORRO), objetivo(sale / segundos), t, camara, { revienta: REVIENTA, n: PUNTAS, deDuky: true })
+    return t < 0 || t > REVIENTA + 0.6 ? [] : bombaQueRevienta(enManiobra(maniobra(sale / segundos)).punto(MORRO), objetivo(sale / segundos), t, camara, { revienta: REVIENTA, n: PUNTAS })
   })
 const derrocha = (derroche, balas) => (u, T, camara) => [...balas(u, T, camara), ...misiles(derroche)(u), ...racimos(derroche)(u, T, camara)]
 

@@ -149,12 +149,12 @@ const ARMAS = {
       if (s < 0 || s > 1.2) return []
       const boca = T.punto(CANONES[k % 2])
       const [cola, punta] = [lerp(boca, blanco, s ** 2), lerp(boca, blanco, Math.min(1.2, s + 0.2) ** 2)]
-      return [...trazadora(punta, cola, grueso(punta, camara[0], camara[2]), { deDuky: true }), ...(s < 0.15 ? [fogonazo(boca, true)] : [])]
+      return [...trazadora(punta, cola, grueso(punta, camara[0], camara[2])), ...(s < 0.15 ? [fogonazo(boca)] : [])]
     }).flat(),
   // Dos misiles guiados que dejan sus rieles bajo las alas.
   misiles: (t, T, blanco) => [1, -1].flatMap((lado) => misilEnVuelo(T.punto([2, -0.6, 3 * lado]), blanco, Math.max(0, t - 0.1), 400)),
   // Una bomba verde que sale del morro y revienta delante.
-  bomba: (t, T, blanco, camara) => bombaQueRevienta(T.punto(MORRO), blanco, t, camara, { deDuky: true }),
+  bomba: (t, T, blanco, camara) => bombaQueRevienta(T.punto(MORRO), blanco, t, camara),
   // El railgun: se carga 0,4 s y dispara.
   railgun: (t, T, blanco, camara) => railgun(T.punto(MORRO), blanco, t - 0.4, camara),
 }

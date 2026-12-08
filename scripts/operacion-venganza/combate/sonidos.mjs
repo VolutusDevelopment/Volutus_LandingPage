@@ -145,7 +145,7 @@ export const SONIDOS = {
 
   'motor-duky': enLaPelea('Duky', COMUNES['motor-duky']),
   'pasada-duky': pasada('Duky', COMUNES['pasada-duky']),
-  'canon-f22': { grupo: 'Duky', cuando: 'Mientras disparan sus dos M61A2 de 20 mm (uno por ala) sus balas violeta.', ...COMUNES['canon-f22'] },
+  'canon-f22': { grupo: 'Duky', cuando: 'Mientras disparan sus dos M61A2 de 20 mm (uno por ala).', ...COMUNES['canon-f22'] },
   misil: { grupo: 'Duky', cuando: 'Cada misil guiado que lanza.', ...COMUNES.misil },
   fijado: {
     grupo: 'Duky',

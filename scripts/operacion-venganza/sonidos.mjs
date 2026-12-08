@@ -55,7 +55,6 @@ import { dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { ElevenLabsClient } from '@elevenlabs/elevenlabs-js'
 import { cuadrosDe } from '../../src/lib/operacion-venganza/escena1.js'
-import { agregarCrackle } from './crackle.mjs'
 
 const PUBLICO = fileURLToPath(new URL('../../public', import.meta.url))
 
@@ -97,11 +96,10 @@ const EN_CUBIERTA = ['gaviota-1', 'gaviota-2', 'gaviota-3', 'rafaga-en-cubierta'
 // Cada caza suena como el de verdad, en todo lo que se oye de él (en el
 // Vault, «Sonido de los cazas»): el A-10 de moby silba (su fan) más de lo que
 // ruge, y es el más suave; el F/A-18C de duke ruge fuerte, áspero y agudo; el
-// F-22 de duky es el más fuerte, un trueno grave con crackle (DUKY: los dB
-// que le saca al Hornet a 300 m, y el crackle de crackle.mjs, que ElevenLabs
-// no hace); el F-14 de duck-one, grave y gutural.
+// F-22 de duky es el más fuerte, un trueno grave y nítido (DUKY: los dB que
+// le saca al Hornet a 300 m); el F-14 de duck-one, grave y gutural.
 export const TOMCAT = "an F-14 Tomcat's two TF30 turbofans: a deep, throaty roar with a rising metallic howl"
-export const DUKY = { dB: 4, crackle: 0.35 }
+export const DUKY = { dB: 4 }
 
 // Su motor: parejo de principio a fin, como desde otro caza que vuela a su
 // lado (lo que sube y baja lo pone el juego), y su capa `lejano`, a un
@@ -232,7 +230,7 @@ export const COMUNES = {
   // las balas que pasan cerca.
   'pasada-duky': {
     ...pasadaDe(
-      'A real recording of an F-22 Raptor doing a transonic high-speed pass right past the camera: almost silent until the last instant, then the jet and its sound arrive at once in a violent tearing blast of air, deep crackling thunder ripping the sky with a huge doppler drop, rolling away behind it. Jet engines only, no explosion',
+      'A real recording of an F-22 Raptor doing a transonic high-speed pass right past the camera: almost silent until the last instant, then the jet and its sound arrive at once in a violent tearing blast of air, deep thunder ripping the sky with a huge doppler drop, rolling away behind it. Jet engines only, no explosion',
       6,
     ),
     ...DUKY,
@@ -281,8 +279,8 @@ export const COMUNES = {
     aUnKilometro('an F/A-18 Hornet', 'a faint, constant, slightly harsh jet drone'),
   ),
   'motor-duky': motor(
-    aSuLado('an F-22 Raptor', 'the deep, thunderous roar of its two F119 engines full of sharp crackles and pops like ripping canvas'),
-    aUnKilometro('an F-22 Raptor', 'a deep, heavy, constant jet drone with a faint crackling texture'),
+    aSuLado('an F-22 Raptor', 'the deep, thunderous roar of its two F119 engines'),
+    aUnKilometro('an F-22 Raptor', 'a deep, heavy, constant jet drone'),
     DUKY,
   ),
 
@@ -412,7 +410,6 @@ export const sonidosDe = (TOMAS, conMusica) => {
         golpe: pedido.golpe,
         lejano: pedido.lejano,
         dB: pedido.dB,
-        crackle: pedido.crackle,
         influencia: pedido.influencia,
         textoSolo: pedido.textoSolo,
         azar: pedido.azar,
@@ -444,8 +441,7 @@ const pedir = (cliente, { texto, segundos, bucle, tramo, textoSolo, influencia =
 
 // Pide cada sonido de la lista (con su `ruta` en `base`, public si no lo
 // dice) una vez, con sus versiones y su capa lejana si tiene texto: sin
-// nombres en la línea de comandos, los que faltan; con nombres, esos. Al que
-// lleva `crackle` se le pone el suyo (crackle.mjs).
+// nombres en la línea de comandos, los que faltan; con nombres, esos.
 // Las rutas de las versiones de un sonido: la primera es la suya.
 export const variantesDe = (ruta, variantes = 1) => Array.from({ length: variantes }, (_, i) => (i ? ruta.replace(/\.mp3$/, `-${i + 1}.mp3`) : ruta))
 
@@ -466,7 +462,6 @@ export async function escribir(sonidos, base = PUBLICO) {
       if (nombres.length ? !nombres.includes(nombre) : existsSync(archivo)) continue
       await mkdir(dirname(archivo), { recursive: true })
       await writeFile(archivo, await pedir(cliente, pedido))
-      if (pedido.crackle) agregarCrackle(archivo, pedido.crackle, { pasada: pedido.pico })
       console.log(nombre)
     }
   }
