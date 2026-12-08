@@ -18,7 +18,7 @@ const paso = pasosDe(10)
 const caminata = caminataDe(10)
 
 // Más cuadros de tomas.mjs: los misiles salen de a pares en el 6, 11, 16 y 21
-// de `lluvia` y en el 1,1 y 4,4 de `costado` (DERROCHE), y los racimos en el
+// de `lluvia` y en el 1,1 y 4,4 de `costado` (DERROCHE), y las bombas en el
 // 13 y 25, que revientan 0,45 s después. Duky se aprieta cada 3 cuadros en
 // `chillido`, hasta que grita en su segunda línea (4,36 s); exhala desde el 3
 // e inhala desde el 24 (respira), a duck-one se le cae el gorro en el 12 y
@@ -54,31 +54,15 @@ export const SONIDOS = [
     texto: "Outside, next to a fighter jet in flight firing its rotary cannon: a constant, loud, raw tearing roar of gunfire in the open air over the jet engines, from the very first instant to the very last, no silence, no pauses, no build-up, realistic",
   },
   { toma: 'cola', nombre: 'disparos-afuera', lejos: 0.4 },
-  {
-    toma: 'lluvia',
-    nombre: 'misil',
-    nivel: 'fuerte',
-    cuadros: [6, 11, 16, 21],
-    segundos: 2,
-    texto: 'Starting right away: a pair of missiles launching off the rails of a fighter jet, a sharp ignition crack and a fierce rocket roar whooshing away fast into the distance',
-  },
+  { toma: 'lluvia', nombre: 'misil', cuadros: [6, 11, 16, 21] },
   { toma: 'costado', nombre: 'misil', cuadros: [1.1, 4.4] },
-  {
-    toma: 'lluvia',
-    nombre: 'racimo',
-    nivel: 'alto',
-    cuadros: [13, 25],
-    segundos: 1,
-    texto: 'Starting right away: a prototype energy weapon fires a glowing plasma ball from the nose of a fighter jet, a deep electric thump and a crackling whoosh flying away',
-  },
-  {
-    toma: 'lluvia',
-    nombre: 'revienta',
-    nivel: 'medio',
-    cuadros: [17.5, 29.5],
-    segundos: 1.2,
-    texto: 'Starting right away: a plasma ball bursts in the distance into a ring of energy bolts, a sharp electric crackle and a quick spreading zap',
-  },
+  // Las bombas que revientan, 0,45 s después de salir en el 13 y el 25.
+  { toma: 'lluvia', nombre: 'estalla', cuadros: [17.5, 29.5] },
+  // Al cortar a las tomas de afuera (tomas.mjs), el caza pasa rugiendo: a
+  // ras del mar en `lluvia`, contra el sol en `secuencia`, de canto en `cola`.
+  { toma: 'lluvia', nombre: 'pasada-duky', cuadros: [20] },
+  { toma: 'secuencia', nombre: 'pasada-duky', cuadros: [13.5] },
+  { toma: 'cola', nombre: 'pasada-duky', cuadros: [15] },
   // Sin munición, el cañón sigue girando en vacío desde el último tiro: gira,
   // traquetea y se detiene despacio, hasta el silencio.
   {

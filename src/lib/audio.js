@@ -6,8 +6,9 @@
  *
  * Lo que suena lo dice un manifiesto (scripts/operacion-venganza/mezcla.mjs,
  * `leerManifiesto`): cada sonido por la ruta de su primera versión, con sus
- * versiones y la ganancia de cada una, que lo deja en su nivel. Cada vez que suena elige
- * una versión al azar, nunca la de la vez anterior.
+ * versiones y la ganancia de cada una, que lo deja en su nivel, y en los
+ * cortos, dónde golpean: empiezan ahí. Cada vez que suena elige una versión
+ * al azar, nunca la de la vez anterior.
  *
  * Una voz es un sonido sonando: pasa por su filtro (`lejos`: más bajo y más
  * opaco), su ganancia y su paneo (`pan`, de -1 a 1), con su velocidad
@@ -83,6 +84,10 @@ export function pausar(si) {
 
 export const despierto = () => Boolean(ctx)
 
+// Lo que tarda en oírse lo que suena, en segundos: la imagen lo espera para
+// que un paso caiga en su cuadro. Safari no dice `outputLatency`.
+export const retraso = () => (ctx ? (ctx.outputLatency || ctx.baseLatency || 0) : 0)
+
 // Con o sin sonido: lo recuerda la sesión.
 export function silenciar(si) {
   try {
@@ -149,12 +154,15 @@ const volumenDe = (lejos) => 1 - 0.8 * lejos
 
 /**
  * Suena `clave` y devuelve su voz (o nada, si no se puede). Con `en`, dentro
- * de tantos segundos; con `minimo`, no si sonó hace menos que eso (una ráfaga
- * que dispara diez balas suena una vez). Con `bucle` se repite (su `tramo`,
- * si lo tiene) y, con `desde: 'azar'`, empieza en cualquier punto. `entra` es
- * lo que tarda en subir.
+ * de tantos segundos; con `pico`, de modo que lo más fuerte del sonido (su
+ * `p` en el manifiesto: una pasada, cuando el caza pasa más cerca) caiga
+ * dentro de tantos segundos, empezando antes o más adentro del archivo. Con
+ * `minimo`, no si sonó hace menos que eso (una ráfaga que dispara diez balas
+ * suena una vez). Con `bucle` se repite (su `tramo`, si lo tiene) y, con
+ * `desde: 'azar'`, empieza en cualquier punto. `entra` es lo que tarda en
+ * subir.
  */
-export function sonar(clave, { bus = 'efectos', en = 0, minimo, bucle, desde, entra = 0.01, ganancia = 1, lejos = 0, tono = 1, pan = 0, adentro } = {}) {
+export function sonar(clave, { bus = 'efectos', en = 0, pico, minimo, bucle, desde, entra = 0.01, ganancia = 1, lejos = 0, tono = 1, pan = 0, adentro } = {}) {
   const sonido = SONIDOS[clave]
   if (!ctx || !sonido) return null
   const ahora = ctx.currentTime
@@ -171,13 +179,14 @@ export function sonar(clave, { bus = 'efectos', en = 0, minimo, bucle, desde, en
   const envio = ctx.createGain()
   filtro.connect(volumen).connect(paneo).connect(buses[bus])
   paneo.connect(envio).connect(eco)
-  const base = sonido.g[i] * ganancia
+  const base = sonido.g[i]
   filtro.frequency.value = filtroDe(lejos)
   paneo.pan.value = pan
   envio.gain.value = adentro ? 0.35 : 0
-  const inicio = ahora + en
+  const adelanto = pico === undefined ? 0 : (sonido.p?.[i] ?? 0) - pico
+  const inicio = ahora + en + Math.max(0, -adelanto)
   volumen.gain.setValueAtTime(0, inicio)
-  volumen.gain.linearRampToValueAtTime(base * volumenDe(lejos), inicio + entra)
+  volumen.gain.linearRampToValueAtTime(ganancia * base * volumenDe(lejos), inicio + entra)
 
   let fuente
   const voz = {
@@ -217,7 +226,7 @@ export function sonar(clave, { bus = 'efectos', en = 0, minimo, bucle, desde, en
     fuente.playbackRate.value = tono
     const [desdeTramo, hastaTramo] = sonido.t ?? []
     if (sonido.t) Object.assign(fuente, { loopStart: desdeTramo, loopEnd: hastaTramo })
-    const punto = desde === 'azar' ? (desdeTramo ?? 0) + Math.random() * ((hastaTramo ?? buffer.duration) - (desdeTramo ?? 0)) : (desdeTramo ?? 0)
+    const punto = desde === 'azar' ? (desdeTramo ?? 0) + Math.random() * ((hastaTramo ?? buffer.duration) - (desdeTramo ?? 0)) : (desdeTramo ?? 0) + (sonido.o?.[i] ?? 0) + Math.max(0, adelanto)
     fuente.connect(filtro)
     fuente.start(Math.max(inicio, ctx.currentTime), punto)
     fuente.onended = () => filtro.disconnect()

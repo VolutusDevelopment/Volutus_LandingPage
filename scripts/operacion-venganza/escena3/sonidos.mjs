@@ -3,7 +3,7 @@
 //
 //   node --env-file=.env.local scripts/operacion-venganza/escena3/sonidos.mjs [nombre…]
 
-import { caminataDe, pasosDe, escribirSonidos } from '../sonidos.mjs'
+import { CAZAS, caminataDe, pasosDe, escribirSonidos } from '../sonidos.mjs'
 import { TOMAS } from '../../../src/lib/operacion-venganza/escena3.js'
 
 const paso = pasosDe(3)
@@ -46,13 +46,15 @@ export const SONIDOS = [
     entra: 0.3,
     texto: 'Jet engine spool up to full power, heard from the cockpit of an F-14 Tomcat on a carrier catapult: from idle, the turbofans wind up, rising whine and swelling roar, crescendo to a thundering full power',
   },
-  // Dura más que la toma: el caza se pierde a lo lejos después del corte.
+  // Dura el triple que la toma: un caza en postcombustión se oye mucho rato
+  // después de irse, y su rugido sigue apagándose ya en la escena 4. Lo
+  // fuerte va al comienzo: la catapulta lo lanza a los 0,9 s.
   {
     toma: 'despegue',
     nombre: 'despegue-duck-one',
     nivel: 'fuerte',
-    segundos: 7.5,
-    texto: 'A fighter jet launches off an aircraft carrier, seen from behind: engines at full power, the steam catapult slams, a huge afterburner roar as the jet speeds off the bow and climbs away, the roar slowly fading into the far distance',
+    segundos: 18,
+    texto: `Starting right away: ${CAZAS.tomcat}, launching off a carrier, heard from the deck behind: at once full afterburner and the catapult slams, the loudest roar in the first two seconds as it thunders off the bow. Then a long, real recession: the roar rumbles over the sea, losing its highs, fading very slowly for fifteen seconds`,
   },
 ]
 

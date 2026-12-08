@@ -18,15 +18,29 @@ export const SONIDOS = [
     nivel: 'suave',
     bucle: true,
     fondo: true,
-    texto: 'A distant aerial dogfight heard through a small monitor speaker: muffled jet roar and laser zaps',
+    texto: 'A real aerial dogfight heard through a small monitor speaker across a room: muffled jet engine roars, short cannon bursts, a missile launch whoosh and distant explosions, tinny and far, no music',
   },
-  { tomas: ['vuela', 'ataca', 'esquiva'], nombre: 'cabina-duky' },
-  { toma: 'ataca', nombre: 'disparos' },
+  // La pelea en la pantalla corta entre cámaras (CABINAS en tomas.mjs): de
+  // fondo, el motor del F-22, y en cada corte lo que se ve, con las armas de
+  // verdad. En `ataca`, cada toma dura 6 cuadros: la cabina disparando, desde
+  // quien juega (las balas le pasan cerca), los misiles, la bomba que revienta
+  // a los 0,45 s, el railgun, que dispara a los 0,4 s, y a ras del mar.
+  { tomas: ['vuela', 'ataca', 'esquiva'], nombre: 'motor-f22' },
+  { toma: 'ataca', nombre: 'canon-f22', cuadros: [0, 1.5, 3, 4.5, 31, 33, 35] },
+  { toma: 'ataca', nombre: 'canon-f22', cuadros: [6, 8, 10], lejos: 0.4 },
+  { toma: 'ataca', nombre: 'roce', cuadros: [7.5, 9.5, 11] },
+  { toma: 'ataca', nombre: 'misil', cuadros: [12.7] },
+  { toma: 'ataca', nombre: 'estalla', cuadros: [21] },
+  { toma: 'ataca', nombre: 'rayo-carga', cuadros: [24] },
+  { toma: 'ataca', nombre: 'rayo', cuadros: [26.7] },
+  { toma: 'ataca', nombre: 'pasada-duky', cuadros: [30] },
+  // En `vuela`, las tomas de afuera (desde el 6 y el 18) pasan rugiendo.
+  { toma: 'vuela', nombre: 'pasada-duky', cuadros: [6, 18] },
   // Feliz, duky rebota en el asiento y se mece de lado a lado: cuatro veces
   // por tira (dukyFeliz en tomas.mjs), y chilla un poco en cada una.
   ...[
-    ['vuela', [0, 3, 6, 9]],
-    ['ataca', [0, 3, 6, 9]],
+    ['vuela', [0, 6, 12, 18]],
+    ['ataca', [0, 9, 18, 27]],
     ['esquiva', [0, 6, 12, 18]],
   ].map(([toma, cuadros]) => ({
     toma,

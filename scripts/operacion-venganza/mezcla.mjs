@@ -50,13 +50,53 @@ const gananciaDe = (ruta, nivel) => {
   return Math.round(Math.min(8, 10 ** ((NIVELES[nivel] - medido.get(ruta)) / 20)) * 1000) / 1000
 }
 
+// El sonido de un archivo, en valores absolutos, a MUESTRAS por segundo.
+const MUESTRAS = 44100
+const muestras = (ruta) => {
+  const { stdout } = spawnSync('ffmpeg', ['-v', 'quiet', '-i', PUBLICO + ruta, '-ac', '1', '-ar', String(MUESTRAS), '-f', 'f32le', '-'], { maxBuffer: 1e8 })
+  return new Float32Array(stdout.buffer, stdout.byteOffset, stdout.length / 4).map(Math.abs)
+}
+const enSegundos = (i) => Math.max(0, Math.round((i / MUESTRAS) * 1000) / 1000)
+// Dónde golpea un efecto corto (un paso, un roce), en segundos: ElevenLabs
+// los entrega con un poco de silencio antes, y el golpe tiene que caer en su
+// cuadro. Es lo primero que llega a un tercio del pico, menos 10 ms para no
+// comerse el ataque.
+const ataqueDe = (ruta) => {
+  if (!existsSync(PUBLICO + ruta)) return 0
+  const x = muestras(ruta)
+  const pico = x.reduce((a, b) => Math.max(a, b), 0)
+  return enSegundos(x.findIndex((v) => v > pico / 3) - 0.01 * MUESTRAS)
+}
+const CORTO = 1
+// Dónde suena más fuerte, en segundos: el centro de la décima de segundo más
+// fuerte. En una pasada, cuando el caza pasa junto a la cámara.
+const VENTANA = MUESTRAS / 10
+const picoDe = (ruta) => {
+  if (!existsSync(PUBLICO + ruta)) return 0
+  const x = muestras(ruta)
+  let suma = 0, mejor = 0, donde = 0
+  for (let i = 0; i < x.length; i++) {
+    suma += x[i] * x[i] - (i >= VENTANA ? x[i - VENTANA] ** 2 : 0)
+    if (suma > mejor) [mejor, donde] = [suma, i - VENTANA / 2]
+  }
+  return enSegundos(donde)
+}
+
 // Cada sonido, por la ruta de su primera versión: sus versiones con su
-// ganancia, y cómo se repite.
+// ganancia, dónde golpean si son cortos, dónde suenan más fuerte si lo pide su
+// `pico`, y cómo se repite.
 const crearSonidos = () => {
   const sonidos = {}
-  const agregar = (ruta, { variantes, nivel = 'medio', tramo }) => {
+  const agregar = (ruta, { variantes, nivel = 'medio', tramo, segundos, bucle, fondo, pico }) => {
     const rutas = variantesDe(ruta, variantes)
-    sonidos[ruta] ??= { r: rutas, g: rutas.map((r) => gananciaDe(r, nivel)), ...(tramo && { t: tramo }) }
+    const golpes = segundos <= CORTO && !bucle && !fondo ? rutas.map(ataqueDe) : []
+    sonidos[ruta] ??= {
+      r: rutas,
+      g: rutas.map((r) => gananciaDe(r, nivel)),
+      ...(golpes.some(Boolean) && { o: golpes }),
+      ...(pico && { p: rutas.map(picoDe) }),
+      ...(tramo && { t: tramo }),
+    }
     return ruta
   }
   return [sonidos, agregar]
@@ -125,9 +165,10 @@ for (const numero of ESCENAS) {
   const guion = await import(`../../src/lib/operacion-venganza/escena${numero}.js`)
   for (const toma of guion.TODAS ?? guion.TOMAS) toma.lineas.forEach((l, i) => l.quien && conVoz(`escena${numero}/${toma.id}-${i + 1}`, l.quien, l.texto))
 }
-for (const [nivel, { VISTAS, FINAL }] of Object.entries(GUIONES_DE_NIVEL)) {
+for (const [nivel, { VISTAS, FINAL, GRITOS = {} }] of Object.entries(GUIONES_DE_NIVEL)) {
   VISTAS.forEach(({ lineas: dichas }, v) => dichas.forEach((l, i) => l.quien && conVoz(`nivel${nivel}/vista${v + 1}-${i + 1}`, l.quien, l.texto)))
   FINAL.forEach((l, i) => l.quien && conVoz(`nivel${nivel}/final-${i + 1}`, l.quien, l.texto))
+  for (const [nombre, l] of Object.entries(GRITOS)) conVoz(`nivel${nivel}/${nombre}-1`, l.quien, l.texto)
 }
 const rutaDeVoz = (clave) => `/operacion-venganza/voces/${clave}.mp3`
 const voces = Object.fromEntries(lineas.filter(({ clave }) => existsSync(PUBLICO + rutaDeVoz(clave))).map(({ clave }) => [clave, agregar(rutaDeVoz(clave), { nivel: 'alto' })]))

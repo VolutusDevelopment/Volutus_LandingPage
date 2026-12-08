@@ -2,10 +2,10 @@
 // suenen justo cuando el pie toca el suelo (escenaN/sonidos.mjs). Recorre las
 // tiras como las dibuja tiras.mjs y lee la `fase` con que camina cada figura
 // (pilotos/cuerpos.mjs): el pie derecho apoya cuando la fase cruza 0, y el
-// izquierdo, 0,5. Cuenta lo que se ve, cuadro a cuadro: el primer cuadro en
-// que un pie que iba en el aire está en el suelo. Las tomas con más de cuatro
-// que caminan son multitudes, y suenan como tales. Con números, rehace solo
-// esas escenas.
+// izquierdo, 0,5. Cuenta lo que se ve, cuadro a cuadro: un pie que iba en el
+// aire y está en el suelo pisó desde el cuadro de antes (`cuandoPisa`). Las
+// tomas con más de cuatro que caminan son multitudes, y suenan como tales.
+// Con números, rehace solo esas escenas.
 //
 //   node scripts/operacion-venganza/pisadas.mjs [escena…]
 
@@ -32,6 +32,16 @@ const { pAlmirante } = await import('./escena1/personajes.mjs')
 const CONOCIDOS = { duckOne: pDuckOne, moby: pMoby, duke: pDuke, almirante: pAlmirante }
 const quienEs = (p) => Object.keys(CONOCIDOS).find((quien) => JSON.stringify(CONOCIDOS[quien].pierna) === JSON.stringify(p.pierna)) ?? 'marinero'
 const enElSuelo = (fase) => (fase === null ? [true, true] : [0, 0.5].map((pie) => Math.sin(2 * Math.PI * (fase + pie)) >= 0))
+// Cuándo pisó, en cuadros: entre el cuadro de antes y `k`, donde la fase del
+// pie cruzó el apoyo, y medio cuadro después. Así los pasos llevan el ritmo
+// parejo de quien camina, sin el cojeo de redondear a cuadros enteros, y
+// ninguno se adelanta ni se atrasa más de medio cuadro a lo que se ve.
+const cuandoPisa = (antes, fase, pie, k) => {
+  if (antes === null || antes === undefined) return k
+  const avance = (((fase - antes) % 1) + 1) % 1
+  const desde = (((fase + pie * 0.5) % 1) + 1) % 1
+  return avance ? Math.round((k - desde / avance + 0.5) * 100) / 100 : k
+}
 const ESCENAS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
 const MULTITUD = 4
 const ARCHIVO = new URL('./pisadas.json', import.meta.url)
@@ -47,6 +57,7 @@ for (const numero of pedidas.length ? pedidas : ESCENAS) {
     if (!escena) continue
     const cuadros = cuadrosDe(toma)
     const antes = new Map()
+    const fases = new Map()
     const deLaToma = {}
     for (let k = 0; k < cuadros; k++) {
       globalThis.figuras = []
@@ -57,8 +68,10 @@ for (const numero of pedidas.length ? pedidas : ESCENAS) {
         const clave = vistos[quien] ? `${quien}${vistos[quien] + 1}` : quien
         vistos[quien] = (vistos[quien] ?? 0) + 1
         const suelo = enElSuelo(fase)
-        if (antes.has(clave) && fase !== null && suelo.some((pie, i) => pie && !antes.get(clave)[i])) (deLaToma[clave] ??= []).push(k)
+        const pisa = suelo.findIndex((pie, i) => pie && antes.get(clave) && !antes.get(clave)[i])
+        if (fase !== null && pisa >= 0) (deLaToma[clave] ??= []).push(cuandoPisa(fases.get(clave), fase, pisa, k))
         antes.set(clave, suelo)
+        fases.set(clave, fase)
       }
     }
     const quienes = Object.keys(deLaToma)

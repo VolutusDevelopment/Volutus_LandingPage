@@ -2,18 +2,19 @@
  * Operación Venganza, nivel 2: «La rabia y la belleza», después de la escena 5.
  * Moby-Duck sale solo, furioso, y tras tres vistas llega Duke SkyDucker. Tiene
  * la forma de lib/operacion-venganza/nivel1.js. Moby grita en mayúsculas y
- * dispara como un A-10 de verdad: el cañón de siete tubos como una manguera, a
- * veces sin soltar el gatillo, y cohetes sin guía, que salen derechos. Duke
- * posa y dispara flores de estrellas que giran. Como hablan los dos, cada uno
- * lo hace desde su esquina (`LADOS`).
+ * dispara como un A-10 de verdad: apunta con el avión entero (`canon`, 20° a
+ * cada lado del morro), el cañón de siete tubos como una manguera, a veces
+ * sin soltar el gatillo, cohetes sin guía, que salen derechos, y bombas de
+ * racimo. Duke posa y suelta bengalas, que no hacen nada. Como hablan los
+ * dos, cada uno lo hace desde su esquina (`LADOS`).
  */
 
-import { embestida, enCirculo } from './maniobras.js'
+import { ametralla, embestida, enCirculo } from './maniobras.js'
 
 const MOBY = 'Moby-Duck'
 const DUKE = 'Duke SkyDucker'
 
-export const CAZAS = { moby: { hoja: 'moby' }, duke: { hoja: 'duke', destellos: true } }
+export const CAZAS = { moby: { hoja: 'moby', canon: 0.35 }, duke: { hoja: 'duke', destellos: true } }
 export const LADOS = { [MOBY]: 'izquierda', [DUKE]: 'derecha' }
 
 export const FICHAS = [
@@ -63,10 +64,8 @@ function caminata(c, j) {
   for (let i = 0; i < 7; i++) c.hondo(ox + (x - ox) * (i / 4), oy + (y - oy) * (i / 4), 1 + i * 0.12)
 }
 
-// Una flor de Duke: `n` estrellas en anillo que se abren girando.
-function flor(c, n, rapidez, curva, giro = 0) {
-  for (let i = 0; i < n; i++) c.abanico(1, 0, rapidez, giro + (i / n) * 2 * Math.PI, { forma: 'estrella', curva })
-}
+// Una bomba de racimo de Moby, que revienta en un anillo de balas gruesas.
+const racimo = (c, n = 10) => c.racimo({ n, esquirlas: 30, forma: 'gruesa' })
 
 export const VISTAS = [
   {
@@ -104,14 +103,14 @@ export const VISTAS = [
     ],
     presenta: (j) => j.cazas.moby.ir(j.w * 0.72, j.h * 0.3, 110, 2.5),
     mover(t, s, j) {
-      s.n = j.cazas.moby.pasada(t, 3.6, 0.68, j.h * (0.22 + 0.05 * Math.sin(1.6 * t)), 100)
+      s.n = ametralla(j.cazas.moby, t, s, j, { periodo: 3.6, desde: 0.68, arriba: j.h * 0.22, cuanto: [0.7, 1], a: 100 })
     },
     // Cerca, ráfagas de cañón; lejos, salvas de cuatro cohetes.
     disparar(t, s, j) {
       const c = j.cazas.moby
       if (!c.enPantalla(j.w * 0.05)) return
-      if (s.n % 2 === 0) chorro(c, t, s, j)
-      else if (t % 1.8 < 0.5 && j.cada(s, 'cohete', 0.13, t)) cohete(c)
+      if (s.n % 2 === 0) chorro(c, t, s, j, { cadencia: 0.055 })
+      else if (t % 1.5 < 0.6 && j.cada(s, 'cohete', 0.12, t)) cohete(c)
     },
   },
   {
@@ -131,14 +130,18 @@ export const VISTAS = [
       j.cazas.moby.enMundo(rueda(0.55 * t), 5)
     },
     // Fuego continuo 4 s, que sigue a quien juega sin alcanzarlo si no se
-    // detiene: hay que darle la vuelta. Mientras el cañón se enfría, tres cohetes.
+    // detiene: hay que darle la vuelta. Mientras el cañón se enfría, una bomba
+    // de racimo y cohetes.
     disparar(t, s, j) {
       const c = j.cazas.moby
       const fase = (t + 1) % 5.5
       if (fase < 4) {
-        chorro(c, t, s, j, { ciclo: 5.5, dura: 5.5, cadencia: 0.035, sigue: 0.8, rapidez: 105 })
+        chorro(c, t, s, j, { ciclo: 5.5, dura: 5.5, cadencia: 0.03, sigue: 0.8, rapidez: 125 })
         j.sacudir(0.25)
-      } else if (fase > 4.4 && j.cada(s, 'cohete', 0.3, t)) cohete(c)
+      } else {
+        if (j.cada(s, 'racimo', 5.5, t, 4)) racimo(c, 18)
+        if (fase > 4.4 && j.cada(s, 'cohete', 0.09, t)) cohete(c)
+      }
     },
   },
   {
@@ -156,22 +159,22 @@ export const VISTAS = [
       j.cazas.moby.ir(j.w * 0.25, j.h * 0.3, 120, 2)
       j.cazas.duke.ir(j.w * 0.75, j.h * 0.2, 140, 2)
     },
-    // Moby pasa de lado a lado; Duke se pasea arriba, sin apuro.
+    // Moby ametralla de lado a lado; Duke se pasea arriba, sin apuro.
     mover(t, s, j) {
-      j.cazas.moby.pasada(t, 4, 0.2, j.h * 0.32, 110)
+      ametralla(j.cazas.moby, t, s, j, { periodo: 4, desde: 0.2, arriba: j.h * 0.3, cuanto: [0.7, 1], a: 110 })
       j.cazas.duke.ir(j.w * (0.5 + 0.3 * Math.sin(0.4 * t)), j.h * (0.18 + 0.04 * Math.sin(1.3 * t)), 150, 2)
     },
+    // Duke posa y suelta bengalas; el que pega es Moby, con el cañón y bombas.
     disparar(t, s, j) {
       const { moby, duke } = j.cazas
       if (j.cada(s, 'soplo', 5, t, 3)) {
         s.soplos = (s.soplos ?? 0) + 1
         j.soplar(s.soplos % 2 ? 1 : -1, 0.8, 2.4)
       }
-      if (j.cada(s, 'flor', 2.2, t)) {
-        s.flores = (s.flores ?? 0) + 1
-        flor(duke, 12, 34, s.flores % 2 ? 0.6 : -0.6, s.flores * 0.3)
-      }
-      if (moby.enPantalla(j.w * 0.05)) chorro(moby, t, s, j, { cadencia: 0.13, ciclo: 2.6 })
+      if (j.cada(s, 'bengalas', 2.2, t)) duke.bengalas(6)
+      if (!moby.enPantalla(j.w * 0.05)) return
+      chorro(moby, t, s, j, { cadencia: 0.055, ciclo: 2.4, dura: 1.9 })
+      if (j.cada(s, 'racimo', 1.4, t, 1)) racimo(moby, 12)
     },
   },
   {
@@ -198,17 +201,12 @@ export const VISTAS = [
       j.cazas.moby.enMundo(enCirculo(0.8 * t, 70, 150), 6)
       j.cazas.duke.enMundo(enCirculo(Math.PI - 0.8 * t, 50, 120), 6)
     },
-    // Duke abre una espiral de estrellas y Moby suelta anillos de balas gruesas.
+    // Duke suelta bengalas mientras gira; Moby, bombas de racimo y ráfagas.
     disparar(t, s, j) {
       const { moby, duke } = j.cazas
-      if (j.cada(s, 'espiral', 0.2, t)) {
-        s.giro = (s.giro ?? 0) + 0.32
-        flor(duke, 2, 34, 0.35, s.giro)
-      }
-      if (j.cada(s, 'anillo', 1.9, t, 1)) {
-        s.anillos = (s.anillos ?? 0) + 1
-        for (let i = 0; i < 9; i++) moby.abanico(1, 0, 30, (i / 9) * 2 * Math.PI + s.anillos * 0.35, { forma: 'gruesa' })
-      }
+      if (j.cada(s, 'bengalas', 0.9, t)) duke.bengalas(3)
+      if (j.cada(s, 'racimo', 1.3, t, 1)) racimo(moby, 11)
+      chorro(moby, t, s, j, { ciclo: 3, dura: 1, cadencia: 0.1 })
     },
   },
 ]

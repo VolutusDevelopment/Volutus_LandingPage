@@ -7,12 +7,35 @@
 //
 //   node --env-file=.env.local scripts/operacion-venganza/combate/sonidos.mjs [nombre…]
 
-import { COMUNES, escribir, rutaDeSonido, rutaDeSonidoDeCombate } from '../sonidos.mjs'
+import { CAZAS, COMUNES, escribir, pasadaDe, rutaDeSonido, rutaDeSonidoDeCombate } from '../sonidos.mjs'
+
+// Cada caza suena como el de verdad: su motor, en tres versiones que se turnan
+// (el juego le cambia el volumen, el filtro y el tono según dónde va), y su
+// pasada junto a la cámara (`pasadaDe`, en ../sonidos.mjs).
+const motor = (grupo, caza) => ({
+  grupo,
+  nivel: 'medio',
+  fondo: true,
+  bucle: true,
+  variantes: 3,
+  cuando: 'Su motor, mientras está en la vista: más fuerte cerca, más agudo al acercarse.',
+  segundos: 8,
+  texto: `${caza}, heard from a camera flying alongside: a steady, constant roar, no fly-by, no doppler, no events`,
+})
+const pasada = (grupo, sonido) => ({ grupo, cuando: 'Cada pasada junto a la cámara, en la portada y en la pelea.', ...sonido })
 
 export const GRUPOS = ['El cielo', 'Todos los cazas', 'Duck-One', 'Moby-Duck', 'Duke SkyDucker', 'Duky', 'Quien juega', 'Las ventanas']
 
 export const SONIDOS = {
-  cielo: { grupo: 'El cielo', cuando: 'De fondo, en los tres niveles.', ...COMUNES.cielo },
+  aire: {
+    grupo: 'El cielo',
+    nivel: 'susurro',
+    fondo: true,
+    bucle: true,
+    cuando: 'De fondo, en los tres niveles: el aire de la altura, sin motores.',
+    segundos: 10,
+    texto: 'Very soft high altitude air: a gentle, even breeze in the open sky, calm and airy, no engines, no aircraft, no gusts, steady and even, with no distinct events',
+  },
   rafaga: {
     grupo: 'El cielo',
     nivel: 'medio',
@@ -21,20 +44,6 @@ export const SONIDOS = {
     texto: 'A strong gust of wind whooshing past and fading away',
   },
 
-  entra: {
-    grupo: 'Todos los cazas',
-    nivel: 'medio',
-    cuando: 'Un caza que llega desde lejos.',
-    segundos: 6.4,
-    texto: 'Two jet fighters approaching from far away, the engine roar slowly rising over a calm sea',
-  },
-  pasada: {
-    grupo: 'Todos los cazas',
-    nivel: 'fuerte',
-    cuando: 'Cada pasada cerca de la cámara.',
-    segundos: 3.6,
-    texto: 'Two jet fighters fly past overhead, engines roaring with a doppler sweep',
-  },
   tonel: {
     grupo: 'Todos los cazas',
     nivel: 'alto',
@@ -42,52 +51,55 @@ export const SONIDOS = {
     segundos: 1.2,
     texto: 'A fighter jet doing a fast barrel roll: a swirling whoosh of air and engine roar panning across',
   },
-  embestida: { grupo: 'Todos los cazas', nivel: 'fuerte', cuando: 'El caza se lanza contra quien juega.', ruta: rutaDeSonido(5, 'acelera') },
   impacto: {
     grupo: 'Todos los cazas',
     nivel: 'alto',
-    cuando: 'Un misil o una bomba que revienta.',
+    cuando: 'Un misil que le pega a quien juega.',
     segundos: 0.8,
     texto: 'A small mid-air explosion pop with a crackle of debris',
   },
   alerta: {
     grupo: 'Todos los cazas',
     nivel: 'medio',
-    cuando: 'El aviso antes de una embestida o de que el rayo queme.',
+    cuando: 'El aviso antes de una embestida o de que el railgun dispare.',
     segundos: 0.8,
+    textoSolo: true,
     texto: 'A fighter jet cockpit collision warning: two fast, urgent, high-pitched electronic beeps',
   },
   'se-va': { grupo: 'Todos los cazas', nivel: 'alto', cuando: 'Al ganar, los cazas se van.', ruta: rutaDeSonido(10, 'retirada') },
-
-  'motor-duck-one': {
-    grupo: 'Duck-One',
-    nivel: 'suave',
-    fondo: true,
-    bucle: true,
-    cuando: 'Su motor, mientras está en pantalla.',
-    segundos: 3,
-    texto: 'A fighter jet engine sputtering and coughing unevenly, a wobbly clumsy flight with a rattling airframe',
+  bengalas: {
+    grupo: 'Todos los cazas',
+    nivel: 'medio',
+    variantes: 3,
+    cuando: 'Las bengalas de Duke, y las de Duck-One cuando evade.',
+    segundos: 1.5,
+    texto: 'Starting right away: a fighter jet ejecting a salvo of decoy flares: a quick series of soft pneumatic thumps from the dispenser, then the bright flares burning with a fizzing hiss as they fall away, no explosion, no gunfire, real recording',
   },
+  estalla: { grupo: 'Todos los cazas', cuando: 'Una bomba de racimo que revienta delante del caza.', ...COMUNES.estalla },
+
+  'motor-duck-one': motor('Duck-One', CAZAS.tomcat),
+  'pasada-duck-one': pasada('Duck-One', pasadaDe('an F-14 Tomcat with its two TF30 turbofans: a deep, throaty roar with a rising metallic howl')),
   ametralladora: {
     grupo: 'Duck-One',
     nivel: 'alto',
-    cuando: 'Sus ráfagas, mal apuntadas.',
-    segundos: 0.8,
-    texto: 'A short burst from a fighter jet machine gun, rapid crisp shots',
+    variantes: 4,
+    cuando: 'Cada ráfaga, mal apuntada.',
+    segundos: 0.6,
+    texto: `Starting right away: one short burst from an F-14 Tomcat's M61 Vulcan 20 mm rotary cannon, heard from outside the jet: a ripping, buzzing roar of about a third of a second, then silence, real field recording, no music, no cartoon, no video game sound`,
   },
   bomba: {
     grupo: 'Duck-One',
-    nivel: 'alto',
-    cuando: 'Las bombas que caen desde la pantalla («Desde abajo»); Moby también las tira.',
-    segundos: 1.4,
-    texto: 'A falling bomb whistle descending, ending in a small muffled explosion',
+    nivel: 'medio',
+    cuando: 'Cada bomba que suelta («Desde abajo»); Moby también las tira. Revienta con `impacto`, al llegar.',
+    segundos: 1,
+    texto: `Starting right away: a bomb released from a fighter jet's pylon: the heavy mechanical clunk of the ejector rack, then the rush of air as it drops away, no whistle, no explosion, real field recording, no music, no cartoon, no video game sound`,
   },
   torpe: {
     grupo: 'Duck-One',
     nivel: 'medio',
     cuando: 'Se le va el ala y da tirones de mandos.',
-    segundos: 1.2,
-    texto: 'A clumsy jet lurching: a control stick jerk, an engine stutter and a wobbling wing creak',
+    segundos: 1.4,
+    texto: 'A clumsy fighter jet wobbling in the air: a long soft groan of the airframe and an uneven surge of the engine rising and falling, smooth, no bangs, no clicks, no gunfire, no stutter',
   },
   rasante: {
     grupo: 'Duck-One',
@@ -98,85 +110,51 @@ export const SONIDOS = {
     texto: 'Sea water spraying and hissing as a jet skims just above the waves, rushing wind',
   },
 
-  'motor-moby': {
-    grupo: 'Moby-Duck',
-    nivel: 'suave',
-    fondo: true,
-    bucle: true,
-    cuando: 'Su A-10, mientras está en pantalla.',
-    segundos: 3,
-    texto: 'The distinctive high-pitched whine of A-10 Warthog turbofan engines flying close, heavy and rumbling',
-  },
+  'motor-moby': motor('Moby-Duck', CAZAS.a10),
+  'pasada-moby': pasada('Moby-Duck', pasadaDe("an A-10 Warthog with its two TF34 turbofans: a heavy roar with the Warthog's famous high-pitched whistle")),
+  // Suena en bucle mientras dispara: su `tramo`, sin la subida del comienzo.
+  // Una ráfaga larga y pareja, que se repite en su `tramo` mientras dispara:
+  // 30 vueltas del traqueteo del BRRRT, para que no se note la unión.
   'canon-gordo': {
     grupo: 'Moby-Duck',
-    nivel: 'fuerte',
-    cuando: 'Cada ráfaga del cañón de siete tubos; en «Cañón», en bucle, sin soltar el gatillo.',
-    segundos: 1.5,
-    texto: 'A heavy rotary cannon firing a long brrrt burst, deep and powerful',
+    nivel: 'estruendo',
+    cuando: 'Mientras dispara el cañón de siete tubos, y nada más.',
+    segundos: 4,
+    influencia: 0.7,
+    tramo: [0.15, 1.73],
+    texto: "An A-10 Warthog's GAU-8 Avenger 30 mm Gatling cannon firing one long, sustained burst, heard from outside nearby: the iconic deep tearing BRRRRRRT buzzsaw roar at full volume from the very first instant to the very last, constant and unbroken for four seconds, no pause, no fade, real field recording",
   },
   'canon-enfria': {
     grupo: 'Moby-Duck',
-    nivel: 'medio',
-    cuando: 'Mientras el cañón se enfría, antes de los cohetes.',
-    segundos: 1.5,
-    texto: 'A rotary cannon spinning down after firing, a whirring wind-down with metallic ticks',
+    nivel: 'alto',
+    cuando: 'Al soltar el gatillo: el cañón deja de girar.',
+    segundos: 1.6,
+    texto: "Starting right away: an A-10 Warthog's GAU-8 cannon right after a burst: its seven barrels keep spinning and wind down with a fading hydraulic whir and a metallic clatter, the echo of the burst rolling away, real recording",
   },
   cohete: {
     grupo: 'Moby-Duck',
     nivel: 'alto',
+    variantes: 3,
     cuando: 'Cada cohete sin guía de sus salvas.',
     segundos: 0.9,
-    texto: 'A single unguided rocket firing from a pod, a sharp fiery whoosh',
+    texto: `Starting right away: a single Hydra 70 unguided rocket fired from an A-10's rocket pod: a sharp ignition crack and a fierce hissing rocket motor roar rushing away, no explosion, real field recording, no music, no cartoon, no video game sound`,
   },
 
-  'motor-duke': {
-    grupo: 'Duke SkyDucker',
-    nivel: 'suave',
-    fondo: true,
-    bucle: true,
-    cuando: 'Su caza, mientras está en pantalla.',
-    segundos: 3,
-    texto: 'A smooth refined fighter jet engine hum, clean and steady',
-  },
-  estrellas: {
-    grupo: 'Duke SkyDucker',
-    nivel: 'medio',
-    cuando: 'Sus flores de estrellas, que giran.',
-    segundos: 0.8,
-    texto: 'A playful sparkly magic shot, a bright twinkling zap',
-  },
+  'motor-duke': motor('Duke SkyDucker', CAZAS.hornet),
+  'pasada-duke': pasada('Duke SkyDucker', pasadaDe('an F/A-18 Hornet with its two F404 turbofans: a sharp, smooth roar with a clean turbine whine')),
   destello: { grupo: 'Duke SkyDucker', cuando: 'Los destellos que lo rodean mientras posa.', ...COMUNES.destello },
 
-  'motor-duky': {
-    grupo: 'Duky',
-    nivel: 'suave',
-    fondo: true,
-    bucle: true,
-    cuando: 'Su F-22 experimental, mientras está en pantalla.',
-    segundos: 3,
-    texto: 'A powerful stealth fighter engine roar with an eerie pulsing energy hum underneath',
-  },
-  laser: {
-    grupo: 'Duky',
-    nivel: 'alto',
-    cuando: 'Sus balas de luz violeta, adonde vas a estar.',
-    segundos: 0.6,
-    texto: 'A quick futuristic violet laser blaster shot, sharp energy zap',
-  },
+  'motor-duky': motor('Duky', CAZAS.f22),
+  'pasada-duky': pasada('Duky', COMUNES['pasada-duky']),
+  'canon-f22': { grupo: 'Duky', cuando: 'Cada ráfaga de sus balas violeta.', ...COMUNES['canon-f22'] },
   anillo: {
-    grupo: 'Duky',
+    grupo: 'Todos los cazas',
     nivel: 'alto',
-    cuando: 'Sus anillos de balas.',
-    segundos: 0.9,
-    texto: 'A burst of many energy shots fired at once in a ring, a radiating sci-fi zap',
+    cuando: 'Los anillos de balas: seis o más a la vez.',
+    segundos: 1,
+    texto: `Starting right away: a one-second burst from a fighter jet's M61A2 Vulcan 20 mm rotary cannon swept across the sky: one continuous ripping roar that stops abruptly, real field recording, no music, no cartoon, no video game sound`,
   },
-  misil: {
-    grupo: 'Duky',
-    nivel: 'alto',
-    cuando: 'Cada misil de seguimiento que lanza.',
-    segundos: 1.2,
-    texto: 'A missile launching with a fiery whoosh and a hissing rocket trail',
-  },
+  misil: { grupo: 'Duky', cuando: 'Cada misil guiado que lanza.', ...COMUNES.misil },
   fijado: {
     grupo: 'Duky',
     nivel: 'medio',
@@ -185,20 +163,8 @@ export const SONIDOS = {
     segundos: 1.2,
     texto: 'A fighter jet missile lock-on warning tone, fast urgent beeping',
   },
-  'rayo-carga': {
-    grupo: 'Duky',
-    nivel: 'alto',
-    cuando: 'El rayo, mientras apunta.',
-    segundos: 0.8,
-    texto: 'An energy weapon charging up, a rising electric whine',
-  },
-  rayo: {
-    grupo: 'Duky',
-    nivel: 'fuerte',
-    cuando: 'El rayo, al quemar: tiembla la pantalla.',
-    segundos: 0.6,
-    texto: 'A powerful energy beam firing, a deep crackling blast',
-  },
+  'rayo-carga': { grupo: 'Duky', cuando: 'El railgun, mientras se carga y apunta.', ...COMUNES['rayo-carga'] },
+  rayo: { grupo: 'Duky', cuando: 'El railgun, al disparar: tiembla la pantalla.', ...COMUNES.rayo },
 
   golpe: {
     grupo: 'Quien juega',
@@ -214,6 +180,7 @@ export const SONIDOS = {
     segundos: 0.8,
     texto: 'A heavy crunchy retro video game damage hit with a low boom',
   },
+  roce: { grupo: 'Quien juega', cuando: 'Un tiro desde el fondo que pasa cerca sin dar.', ...COMUNES.roce },
   zumbido: {
     grupo: 'Quien juega',
     nivel: 'medio',
@@ -289,7 +256,7 @@ export const SONIDOS = {
 }
 
 // Los nuevos van primero los más necesarios, por si se acaban los créditos.
-const ORDEN = ['cohete', 'tonel', 'torpe', 'golpe-fuerte', 'fijado', 'anillo', 'rasante', 'impacto', 'canon-enfria', 'motor-moby', 'motor-duky', 'motor-duck-one', 'motor-duke', 'pausa']
+const ORDEN = ['pasada-duky', 'pasada-moby', 'pasada-duke', 'pasada-duck-one', 'canon-gordo', 'canon-enfria', 'rayo-carga', 'rayo', 'canon-f22', 'aire', 'roce', 'bengalas', 'estalla', 'torpe']
 const posicion = (nombre) => (ORDEN.includes(nombre) ? ORDEN.indexOf(nombre) : -1)
 
 if (import.meta.main)

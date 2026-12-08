@@ -20,7 +20,7 @@ const PUBLICO = fileURLToPath(new URL('../../public', import.meta.url))
 // o pegadas a él, `EN_CABINA`.
 export const ABRE = 1.4
 export const EN_CABINA = 1.8
-const abrir = (campo, abre) => (360 / Math.PI) * Math.atan(abre * Math.tan((campo * Math.PI) / 360))
+export const abrir = (campo, abre) => (360 / Math.PI) * Math.atan(abre * Math.tan((campo * Math.PI) / 360))
 
 // pixel3d entrega un SVG de tramos por color; de vuelta a una rejilla de colores.
 export const rejilla = (svg, ancho, alto = ancho) => {

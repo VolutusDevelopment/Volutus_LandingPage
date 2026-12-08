@@ -3,28 +3,29 @@
 // está en src/lib/operacion-venganza/escena9.js; quien juega, pintado encima de
 // la cabina, en visor.mjs.
 //
-// Duky vuela a 300 m (escena8/tomas.mjs) y lo que graba su cabina se ve en
-// la pantalla de la sala de mando, como en una película de naves: su nuca
-// y, delante, quien juega. Duck-one, moby y duke lo
-// miran de pie frente a la pantalla, que se parte en tres monitores: la
-// cara de duky, la cabina y el radar.
+// Duky vuela a 300 m (escena8/tomas.mjs) y su pelea se ve en la pantalla de
+// la sala de mando, como en una película de naves: cortes entre su cabina y
+// cámaras de afuera, cada una con su horizonte, y quien juega delante.
+// Duck-one, moby y duke lo miran de pie frente a la pantalla, que se parte en
+// tres monitores: la cara de duky, la pelea y el radar.
 
-import { MAR, PANTALLA, colocar } from '../escena1/lugares.mjs'
-import { el, transformar } from '../pilotos/tres.mjs'
+import { MAR, PANTALLA, SOL, colocar } from '../escena1/lugares.mjs'
+import { transformar } from '../pilotos/tres.mjs'
 import * as M from '../pilotos/modelos.mjs'
-import { RAMPAS as C } from '../pilotos/modelos.mjs'
 import { PERSONAJES, dukyFigura, figura, manosAndando, pDuke, pMoby } from '../pilotos/cuerpos.mjs'
 import { silaba, suave } from '../escena1/personajes.mjs'
 import { duckOne } from '../escena2/patoon.mjs'
 import { K, fase, girar, giroHacia, reunion } from '../escena2/reunion.mjs'
 import { ALTURA, conDuky, nubes } from '../escena8/tomas.mjs'
 import { enCabina } from '../escena8/hangar.mjs'
-import { EN_CABINA, aSuDistancia, alargar, cuadroGpu, proyectar } from '../tiras.mjs'
+import { ABRE, EN_CABINA, aSuDistancia, abrir, alargar, cuadroGpu, proyectar } from '../tiras.mjs'
+import { bombaQueRevienta, fogonazo, grueso, misilEnVuelo, railgun, trazadora } from '../pilotos/proyectiles.mjs'
 import { ALTO, ANCHO } from '../../../src/lib/operacion-venganza/escena1.js'
 import { enemigo } from './visor.mjs'
 
 const sum = (a, b) => a.map((v, i) => v + b[i])
 const res = (a, b) => a.map((v, i) => v - b[i])
+const esc = (a, k) => a.map((v) => v * k)
 const lerp = (a, b, k) => a.map((v, i) => v + (b[i] - v) * k)
 const tramo = (u, a, b) => suave((u - a) / (b - a))
 const fija = (ojo, mira, campo) => () => [ojo, mira, campo]
@@ -44,10 +45,10 @@ export const dukyFeliz = (u, saltos = 4) => {
   return transformar([12 * s, 0, 0], ASIENTO).formas(dukyFigura({ salto: 0.15 * sube, aletea: 45 * sube, cabeza: -10 * sube }))
 }
 
-// El caza, alabeado `alabeo` grados, con duky feliz y sin el vidrio de la
-// cúpula: la cámara va adentro y vira con él.
+// El caza, alabeado `alabeo` grados y `bajo` metros más abajo, con duky feliz
+// y sin el vidrio de la cúpula: la cámara va adentro y vira con él.
 const caza = (u) => conDuky({ motor: true, tren: false, t: u }, dukyFeliz(u)).filter((f) => !f.vidrio)
-export const enVuelo = (alabeo) => transformar([alabeo, 0, 0], [0, 0, 0], ALTURA)
+export const enVuelo = (alabeo, bajo = 0) => transformar([alabeo, 0, 0], [0, 0, 0], sum(ALTURA, [0, -bajo, 0]))
 const desdeElCaza = (alabeo, ojo, mira, campo) => (u) => {
   const T = enVuelo(alabeo(u))
   return [T.punto(ojo), T.punto(mira), campo, res(T.punto([0, 1, 0]), T.punto([0, 0, 0]))]
@@ -58,43 +59,22 @@ export const detras = (alabeo) => desdeElCaza(alabeo, enCabina([-1.0, 1.2, 0]), 
 // Su cara, desde el tablero, como en la emoción de la escena 8.
 export const SU_CARA = fija(sum(enCabina([3.4, 0.55, 0]), ALTURA), sum(enCabina([0, 0.3, 0]), ALTURA), 80)
 
-// Quien juega va adelante, a 140 m, y se mueve sin parar.
-const BLANCO = (u) => sum(ALTURA, [140, 30 + 6 * Math.sin(vuelta(u) * 2), 24 * Math.sin(vuelta(u))])
+// Quien juega va adelante, a 140 m, y se mueve sin parar; `bajo` metros más
+// abajo si el caza baja.
+const BLANCO = (u, bajo = 0) => sum(ALTURA, [140, 30 - bajo + 6 * Math.sin(vuelta(u) * 2), 24 * Math.sin(vuelta(u))])
 
-// Duky dispara como si supiera el futuro: cada tiro, uno por ala y por turno,
-// va a donde estará quien juega cuando llegue, y le da. `VIAJE`, lo que tarda.
 // Los cañones van donde el F-22 lleva el suyo, sobre las tomas de aire, en
-// la raíz de cada ala (pilotos/modelos.mjs); quedan detrás de la cámara, y los
-// tiros entran por abajo a cada lado del cuadro.
+// la raíz de cada ala (pilotos/modelos.mjs), y el railgun y las bombas salen
+// del morro.
 export const CANONES = [[1.85, 0.22, 1.45], [1.85, 0.22, -1.45]]
-// Su munición es violeta, como en el juego (combate.js), y lila en el centro.
-export const VIOLETA = '#9a6cff'
-export const LILA = '#efe6ff'
-const TIROS = 12
-const VIAJE = 0.25
-const disparos = (u, T, ojo) =>
-  Array.from({ length: TIROS }, (_, k) => {
-    const sale = k / TIROS
-    const s = ((((u - sale) % 1) + 1) % 1) / VIAJE
-    const llega = BLANCO(sale + VIAJE)
-    if (s >= 1) return s < 1.2 ? [el(llega, [9, 9, 9], C.blanco, { flat: '#fff1a8', brilla: true })] : []
-    const canon = T.punto(CANONES[k % 2])
-    // De lejos todo se ve más lento: el tiro avanza más despacio cerca.
-    const [a, b] = [lerp(canon, llega, s ** 2.5), lerp(canon, llega, Math.min(1, s + 0.2) ** 2.5)]
-    // Un par de pixeles de grueso, a cualquier distancia.
-    const grosor = 0.02 + 0.02 * Math.hypot(...res(a, ojo))
-    return [M.hueso(a, b, grosor, C.boca, { flat: VIOLETA, brilla: true })]
-  }).flat()
+export const MORRO = [9.7, 0, 0]
 
-// Una toma de la cabina: qué hay, desde dónde y dónde va quien juega.
-const cabina = ({ alabeo = NIVELADO, dispara = false, blanco = BLANCO, clic = () => 0 }) => {
+// Una toma de la cabina, nivelada: la cara de duky en su monitor.
+const cabina = ({ alabeo = NIVELADO, blanco = BLANCO, clic = () => 0 }) => {
   const camara = detras(alabeo)
   return {
     abre: EN_CABINA,
-    escena: (u) => {
-      const T = enVuelo(alabeo(u))
-      return [MAR, ...nubes(u), ...T.formas(caza(u)), ...(dispara ? disparos(u, T, camara(u)[0]) : [])]
-    },
+    escena: (u) => [MAR, ...nubes(u), ...enVuelo(alabeo(u)).formas(caza(u))],
     camara,
     // Quien juega, tapado por lo que tenga delante: la cabeza de duky, el caza.
     encima: (celdas, u, modo, distancias) => {
@@ -104,16 +84,141 @@ const cabina = ({ alabeo = NIVELADO, dispara = false, blanco = BLANCO, clic = ()
   }
 }
 
+// ── La pelea en la pantalla ──────────────────────────────────────────────
+// Lo que graba la pelea de duky se ve caótico, como su nivel en el juego:
+// cortes entre cámaras de dentro y de fuera del caza, cada una con su
+// horizonte (de canto, de espaldas, a ras del mar, contra el sol, desde quien
+// juega), y las armas de verdad (pilotos/proyectiles.mjs).
+
+// Un montaje: tomas que se turnan en la misma tira, cada una hasta su `hasta`
+// (en u de la tira), como los cortes de una película. Cada toma abre su campo
+// como lo pide: el montaje lo lleva ya puesto en su cámara. Lo usa también el
+// último ataque (escena10/tomas.mjs).
+export const montaje = (tomas) => {
+  const en = (u) => (tomas.find(([hasta]) => u < hasta) ?? tomas.at(-1))[1]
+  return {
+    abre: 1,
+    escena: (u, modo) => en(u).escena(u, modo),
+    camara: (u) => {
+      const { camara, abre = ABRE } = en(u)
+      const [ojo, mira, campo, vertical] = camara(u)
+      return [ojo, mira, abrir(campo, abre), vertical]
+    },
+    encima: (celdas, u, modo, distancias) => en(u).encima?.(celdas, u, modo, distancias),
+  }
+}
+
+// Cuánto lleva una toma que va de `desde` a `hasta` (en u de la tira) en el
+// instante u, en segundos, en una tira de `segundos`.
+const lleva = (u, desde, segundos) => (u - desde) * segundos
+
+// El caza en el instante u: alabeado `alabeo(u)` grados y `bajo` metros más
+// abajo.
+const elCaza = (alabeo, bajo) => (u) => enVuelo(alabeo(u), bajo)
+const arriba = (T) => res(T.punto([0, 1, 0]), T.punto([0, 0, 0]))
+// Las cámaras de la pelea, dado el caza `T` y quien juega en `blanco`:
+// [ojo, mira, campo, vertical] y cuánto abren su campo.
+const CAMARAS = {
+  cabina: { abre: EN_CABINA, camara: (T) => [T.punto(enCabina([-1.0, 1.2, 0])), T.punto(enCabina([29, -0.8, 0])), 80, arriba(T)] },
+  persecucion: { camara: (T) => [T.punto([-24, 7, 5]), T.punto([60, 0, 0]), 55, arriba(T)] },
+  // De costado y sin girar con él: se lo ve dar el tonel.
+  costado: {
+    camara: (T) => {
+      const p = T.punto([0, 0, 0])
+      return [sum(p, [6, 2, -32]), sum(p, [6, 1, 0]), 50]
+    },
+  },
+  contraluz: {
+    camara: (T) => {
+      const p = T.punto([0, 0, 0])
+      return [sum(p, sum(esc(SOL, -45), [0, -5, 0])), sum(p, esc(SOL, 30)), 50]
+    },
+  },
+  desdeElBlanco: { camara: (T, blanco) => [blanco, T.punto([0, 0, 0]), 30] },
+}
+
+// Las armas de duky en una toma de `segundos` que empezó hace `t` s, desde el
+// caza `T` hacia quien juega en `blanco` (en el instante u, con la `camara`
+// de la toma).
+const ARMAS = {
+  // Tiros de los dos cañones, uno por ala y por turno, cada 0,15 s, que
+  // tardan 0,25 s en llegar adonde va a estar quien juega.
+  canon: (t, T, blanco, camara) =>
+    Array.from({ length: 6 }, (_, k) => {
+      const s = (t - k * 0.15) / 0.25
+      if (s < 0 || s > 1.2) return []
+      const boca = T.punto(CANONES[k % 2])
+      const [cola, punta] = [lerp(boca, blanco, s ** 2), lerp(boca, blanco, Math.min(1.2, s + 0.2) ** 2)]
+      return [...trazadora(punta, cola, grueso(punta, camara[0], camara[2]), { deDuky: true }), ...(s < 0.15 ? [fogonazo(boca, true)] : [])]
+    }).flat(),
+  // Dos misiles guiados que dejan sus rieles bajo las alas.
+  misiles: (t, T, blanco) => [1, -1].flatMap((lado) => misilEnVuelo(T.punto([2, -0.6, 3 * lado]), blanco, Math.max(0, t - 0.1), 400)),
+  // Una bomba verde que sale del morro y revienta delante.
+  bomba: (t, T, blanco, camara) => bombaQueRevienta(T.punto(MORRO), blanco, t, camara, { deDuky: true }),
+  // El railgun: se carga 0,4 s y dispara.
+  railgun: (t, T, blanco, camara) => railgun(T.punto(MORRO), blanco, t - 0.4, camara),
+}
+
+// Una toma de la pelea: el caza con su `alabeo`, `bajo` metros más abajo, desde
+// la cámara `desde`, con lo que `dispara`, y quien juega donde se lo vea (si
+// `blanco` da null, ya pasó de largo). Empieza en el u `inicio` de una tira de
+// `segundos`.
+const deLaPelea = ({ desde: cam = 'cabina', alabeo = NIVELADO, bajo = 0, dispara, clic = () => 0, blanco = (u) => BLANCO(u, bajo) }, inicio, segundos) => {
+  const vuela = elCaza(alabeo, bajo)
+  const { camara: deCamara, abre } = CAMARAS[cam]
+  const camara = (u) => deCamara(vuela(u), blanco(u))
+  return {
+    abre,
+    escena: (u) => {
+      const T = vuela(u)
+      return [MAR, ...nubes(u), ...T.formas(caza(u)), ...(dispara ? ARMAS[dispara](lleva(u, inicio, segundos), T, blanco(u), camara(u)) : [])]
+    },
+    camara,
+    encima:
+      cam === 'desdeElBlanco'
+        ? undefined
+        : (celdas, u, modo, distancias) => {
+            const [c, en] = [camara(u), blanco(u)]
+            if (!en) return
+            aSuDistancia(celdas, distancias, Math.hypot(...res(en, c[0])), (cs) => enemigo(cs, u, modo, proyectar(c, en, abre), clic(u)))
+          },
+  }
+}
+// Un montaje de tomas de la pelea, cada una hasta su `hasta`, en una tira de
+// `segundos`.
+const pelea = (segundos, tomas) => montaje(tomas.map((t, i) => [t.hasta, deLaPelea(t, i ? tomas[i - 1].hasta : 0, segundos)]))
+
 // Esquiva: quien juega se le viene encima y hace clic, y duky gira en redondo.
 const CERCA = sum(ALTURA, [30, 6, 0])
 const seLanza = (u) => (u < 0.3 ? lerp(BLANCO(0), CERCA, tramo(u, 0, 0.3)) : u < 0.6 ? lerp(CERCA, sum(ALTURA, [-30, 6, 0]), tramo(u, 0.3, 0.6)) : null)
 const GIRO = (u) => 360 * tramo(u, 0.3, 0.8)
+const VAIVEN = (u) => 25 * Math.sin(vuelta(u) * 2)
 
+// Las tomas de la pelea, con los cuadros de escena9.js: vuela (24 cuadros de
+// 0,15 s), ataca (36) y esquiva (24, una vez).
 const CABINAS = {
-  vuela: cabina({}),
-  ataca: cabina({ dispara: true }),
-  esquiva: cabina({ alabeo: GIRO, blanco: seLanza, clic: (u) => (u - 0.25) / 0.2 }),
+  vuela: pelea(3.6, [
+    { hasta: 0.25, desde: 'cabina', alabeo: VAIVEN },
+    { hasta: 0.5, desde: 'persecucion', alabeo: () => 90 },
+    { hasta: 0.75, desde: 'cabina', alabeo: () => 180 },
+    { hasta: 1, desde: 'persecucion', bajo: 276, alabeo: VAIVEN },
+  ]),
+  ataca: pelea(5.4, [
+    { hasta: 1 / 6, desde: 'cabina', alabeo: VAIVEN, dispara: 'canon' },
+    { hasta: 2 / 6, desde: 'desdeElBlanco', dispara: 'canon' },
+    { hasta: 3 / 6, desde: 'persecucion', alabeo: () => 35, dispara: 'misiles' },
+    { hasta: 4 / 6, desde: 'cabina', alabeo: () => 180, dispara: 'bomba' },
+    { hasta: 5 / 6, desde: 'contraluz', dispara: 'railgun' },
+    { hasta: 1, desde: 'persecucion', bajo: 276, alabeo: VAIVEN, dispara: 'canon' },
+  ]),
+  esquiva: pelea(3.6, [
+    { hasta: 0.3, desde: 'cabina', blanco: seLanza, clic: (u) => (u - 0.25) / 0.2 },
+    { hasta: 0.65, desde: 'costado', alabeo: GIRO, blanco: seLanza },
+    { hasta: 1, desde: 'cabina', alabeo: GIRO, blanco: seLanza },
+  ]),
 }
+// La cara de duky, en su monitor, desde la cabina nivelada.
+const SU_VUELO = cabina({})
 
 // ── Los monitores de la sala ─────────────────────────────────────────────
 
@@ -157,7 +262,7 @@ const porMonitor = (pinta) => (u, v) => {
 // campo hasta cubrir de alto lo que cubría el cuadro cuadrado de antes; la
 // cabina, la franja de 4:3 del medio.
 export const prendida = async (toma, t, modo) => {
-  const cara = await grabar({ escena: CABINAS.vuela.escena, camara: SU_CARA, abre: ANCHO / ALTO }, t, modo)
+  const cara = await grabar({ escena: SU_VUELO.escena, camara: SU_CARA, abre: ANCHO / ALTO }, t, modo)
   const vista = await grabar(CABINAS[toma], t, modo)
   return porMonitor((quien, cu, cv) => {
     if (quien === 'cara') return celda(cara, ANCHO / 2 + (cu - 0.5) * 0.78 * ALTO, (1 - cv) * ALTO)

@@ -47,7 +47,8 @@
    llega en `--tira`, corre de a un cuadro, sin suavizar; la de Duky es un
    solo cuadro. En las escenas están todos, escondidos en una caja de su
    tamaño, y el JS muestra uno. La barra se llena de a bloques de 20 px: 12 en
-   teléfono, 18 desde L; `--llenos` lo pone el JS. */
+   teléfono, 18 desde L. El JS pone `--parte`, de 0 a 1, y los bloques llenos
+   salen del ancho de ahora: al cambiar de tamaño no se pasan de la barra. */
 .carga {
   --lado: 288px;
   --bloques: 12;
@@ -241,7 +242,7 @@
 }
 
 .carga-llena {
-  width: calc(var(--llenos, 0) * 20px);
+  width: calc(round(down, var(--parte, 0) * var(--bloques), 1) * 20px);
   height: 100%;
   background: repeating-linear-gradient(90deg, currentColor 0 16px, transparent 16px 20px);
 }
@@ -520,6 +521,13 @@
   --letra-juego: 12px;
   --retrato: 72px;
   --marco-juego: 0 -3px 0 0 #ffffff, 0 3px 0 0 #ffffff, -3px 0 0 0 #ffffff, 3px 0 0 0 #ffffff;
+  /* El halo oscuro del texto que va sin ventana, sobre el cielo: difuso, para
+     no rayar la letra de píxel con sombras que no calzan con sus píxeles, y
+     en capas repetidas, que se suman, para que quede bien oscuro junto a la
+     letra. */
+  --halo-juego:
+    0 0 1px #0a1a2a, 0 0 1px #0a1a2a, 0 0 2px #0a1a2a, 0 0 2px #0a1a2a, 0 0 3px #0a1a2a, 0 0 3px #0a1a2a, 0 0 5px #0a1a2a,
+    0 0 5px #0a1a2a, 0 0 8px #0a1a2a, 0 0 14px #0a1a2a, 0 0 24px rgb(10 26 42 / 0.9);
 }
 
 @media (max-width: 1023px) and (max-height: 759px), (max-height: 639px) {
@@ -1257,6 +1265,29 @@
   }
 }
 
+/* Antes de jugar, las reglas y quién es cada piloto van sin ventana, sobre
+   el cielo, para no tapar a los cazas que pasan: abajo a la izquierda, sobre
+   el mar, con un halo oscuro que deja leerlas también sobre el sol. Su
+   menú también va sin fondo. */
+.nivel-reglas,
+.nivel-portada {
+  justify-self: start;
+  align-self: end;
+  background: none;
+  box-shadow: none;
+  text-shadow: var(--halo-juego);
+}
+
+.nivel-reglas .juego-opcion,
+.nivel-portada .juego-opcion {
+  text-shadow: inherit;
+}
+
+.nivel-reglas .juego-menu,
+.nivel-portada .juego-menu {
+  background: none;
+}
+
 .nivel-antetitulo,
 .nivel-lema {
   color: #9fc0ff;
@@ -1304,7 +1335,7 @@
   font-size: calc(var(--letra-juego) * 1.5);
   line-height: 1.4;
   color: #f2c440;
-  text-shadow: 2px 2px 0 #8a2a2a;
+  text-shadow: 2px 2px 0 #8a2a2a, var(--halo-juego);
 }
 
 .nivel-instruccion {

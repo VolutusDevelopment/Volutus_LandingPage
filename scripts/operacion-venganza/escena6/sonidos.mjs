@@ -32,6 +32,7 @@ export const SONIDOS = [
     nombre: 'alarma-combustible',
     nivel: 'alto',
     bucle: true,
+    textoSolo: true,
     texto: 'A fighter jet cockpit low fuel warning: urgent repeating electronic beeps',
   },
   { tomas: DE_MOBY, nombre: 'cabina-moby' },

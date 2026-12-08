@@ -103,6 +103,19 @@ const motor = (caza) => ({
 const roce = (texto) => ({ nivel: 'susurro', segundos: 0.8, texto: `Starting right away: ${texto}` })
 // Sin nombrar a nadie: con una persona en el texto, el modelo le pone voz.
 const deDuckOne = (segundos, variantes, texto) => ({ nivel: 'suave', segundos, variantes, texto: `Starting right away: ${texto}` })
+// La pasada de un caza junto a la cámara, grabada como de verdad: crece desde
+// lejos, truena al pasar con su Doppler y se aleja, en `variantes` versiones.
+// Con `pico`, el juego la hace sonar con lo más fuerte justo cuando el caza
+// pasa más cerca (mezcla.mjs mide dónde está).
+export const pasadaDe = (caza, variantes = 5) => ({
+  nivel: 'alto',
+  variantes,
+  pico: true,
+  segundos: 4,
+  texto: `A real recording of ${caza} doing a fast, low fly-by right past the camera: the roar builds from far away, peaks as it passes close with a sharp doppler drop, then thunders away into the distance; jet turbines only, never a propeller or piston engine`,
+})
+const DE_VERDAD = 'real field recording, no music, no cartoon, no video game sound'
+
 // Lo que se oye del portaaviones desde adentro, a cualquier hora.
 const lejano = (azar, texto) => ({ nivel: 'susurro', segundos: 2, azar, texto: `${texto}, far away inside a huge steel ship, muffled through bulkheads` })
 
@@ -176,6 +189,44 @@ export const COMUNES = {
     ['radio-estatica'],
   ),
   cielo: ambiente('suave', `High altitude open sky: a steady powerful wind rushing past and a distant jet engine drone, airy and wide, ${SIN_EVENTOS}`),
+  // Las armas de Duky, que suenan en el combate y en las pantallas de las
+  // escenas 9 y 10, como las de verdad: su pasada, su cañón, sus misiles, su
+  // railgun prototipo, sus bombas que revientan y las balas que pasan cerca.
+  'pasada-duky': pasadaDe('an F-22 Raptor with its two F119 engines in afterburner: a deep, thunderous, crackling roar', 6),
+  'canon-f22': {
+    nivel: 'alto',
+    variantes: 3,
+    segundos: 0.5,
+    texto: `Starting right away: one very short burst from an F-22 Raptor's internal M61A2 20 mm cannon, heard from outside: a sharp snap of the gun bay door and a fast ripping buzz, then silence, ${DE_VERDAD}`,
+  },
+  misil: {
+    nivel: 'alto',
+    variantes: 2,
+    segundos: 1.5,
+    texto: `Starting right away: an AIM-9 Sidewinder missile launched off a fighter jet's wing rail: a sharp ignition bang and a fierce roaring rocket motor hiss rushing away into the distance, no explosion, ${DE_VERDAD}`,
+  },
+  'rayo-carga': {
+    nivel: 'alto',
+    segundos: 1,
+    texto: 'Starting right away: a huge naval railgun charging its capacitor banks: a deep electrical hum and a high capacitor whine rising steadily in pitch for one second, mechanical and physical, no sci-fi beeps, no sparkle, no electric zaps',
+  },
+  rayo: {
+    nivel: 'fuerte',
+    segundos: 1.5,
+    texto: 'Starting right away: a massive electromagnetic railgun firing: one violent, deafening supersonic crack like a heavy cannon, a deep metallic thump and a shockwave boom rolling away across the sky; not an electric shock, no zap, no sparkle, real recording',
+  },
+  estalla: {
+    nivel: 'alto',
+    variantes: 3,
+    segundos: 1.2,
+    texto: `Starting right away: a cluster bomb bursting in mid-air: a sharp, heavy explosion crack and a spray of fragments whizzing outward, then a short smoky rumble, ${DE_VERDAD}`,
+  },
+  roce: {
+    nivel: 'medio',
+    variantes: 4,
+    segundos: 0.6,
+    texto: 'Starting right away: a single supersonic bullet passing very close by: a sharp snapping crack and a short airy whoosh of displaced air, gone instantly, no impact, no ricochet, real recording',
+  },
   // Cuando vuelan juntos suenan los dos motores a la vez: nunca un tercero.
   'motor-a10': motor(CAZAS.a10),
   'motor-hornet': motor(CAZAS.hornet),
@@ -187,7 +238,7 @@ export const COMUNES = {
   'rafaga-en-cubierta': { nivel: 'suave', segundos: 2.5, azar: [7, 16], texto: "A strong gust of sea wind sweeps across a ship's open deck and fades" },
   'silla-cruje-1': { nivel: 'susurro', segundos: 1, azar: [8, 20], texto: 'A leather office chair creaks softly as someone shifts their weight in it' },
   'silla-cruje-2': { nivel: 'susurro', segundos: 1, azar: [9, 22], texto: 'A swivel chair turns slightly with a short squeak and a soft leather creak' },
-  'radio-estatica': { nivel: 'susurro', segundos: 1, azar: [5, 12], texto: 'A short burst of crackling military radio static with a squelch click, no voice' },
+  'radio-estatica': { nivel: 'susurro', segundos: 1, azar: [5, 12], textoSolo: true, texto: 'A short burst of crackling white noise static from a loudspeaker, with a sharp electronic click at the start, only noise' },
 
   // La alarma del portaaviones: en la cubierta, tal cual; en una sala, con
   // `adentro`; desde el mar, `lejos`. Solo la alarma: los pasos son de
@@ -201,12 +252,13 @@ export const COMUNES = {
   },
   encendedor: { nivel: 'medio', segundos: 2, texto: 'A single flick of a metal lighter: one click, the flame catches with a soft whoosh, then one slow puff on a cigar' },
   // Las de duck-one: muchas, chicas y livianas, que se mueven mientras camina.
+  // Se piden de cerca: de lejos, ElevenLabs las entrega casi mudas.
   medallas: {
-    nivel: 'medio',
+    nivel: 'alto',
     segundos: 6,
     bucle: true,
     variantes: 4,
-    texto: 'Many small, light military medals tinkling and jingling delicately on a uniform as someone walks: a long, continuous, airy shimmer of little metal pieces, light and bright, never heavy',
+    texto: 'Close-up recording: many small, light military medals jingling and clinking on a uniform chest as someone walks: a long, continuous, clearly audible shimmer of little metal pieces, bright and present, never heavy',
   },
   // En bucle, ElevenLabs deja un silencio entre ráfagas: se pide sin bucle y se
   // repite solo su `tramo` parejo.
@@ -311,6 +363,8 @@ export const sonidosDe = (TOMAS, conMusica) => {
         tono,
         tramo: sonido.tramo ?? pedido.tramo,
         variantes: pedido.variantes,
+        pico: pedido.pico,
+        textoSolo: pedido.textoSolo,
         azar: pedido.azar,
         texto: pedido.texto,
         segundos: pedido.segundos ?? sonido.segundos ?? ((cuadrosDe(toma) - cuadro) * toma.ms) / 1000,
@@ -322,16 +376,19 @@ export const sonidosDe = (TOMAS, conMusica) => {
   )
 }
 
-// Nada de voces: el modelo las pone donde hay alguien o algo con vida.
+// Nada de voces: el modelo las pone donde hay alguien o algo con vida. Con
+// `textoSolo`, el texto va sin ese aviso: en un sonido corto sin nadie (unos
+// pitidos), el modelo lo lee en voz alta. `influencia` es cuánto se apega el
+// modelo al texto, de 0 a 1 (0,5, si no lo dice).
 const SIN_VOCES = '; no human voice, no human speech, no human shouting'
 
-const pedir = (cliente, { texto, segundos, bucle, tramo }) =>
+const pedir = (cliente, { texto, segundos, bucle, tramo, textoSolo, influencia = 0.5 }) =>
   cliente.textToSoundEffects.convert({
-    text: texto + SIN_VOCES,
+    text: textoSolo ? texto : texto + SIN_VOCES,
     modelId: 'eleven_text_to_sound_v3',
     durationSeconds: segundos,
     loop: bucle && !tramo,
-    promptInfluence: 0.5,
+    promptInfluence: influencia,
     outputFormat: 'mp3_44100_96',
   })
 

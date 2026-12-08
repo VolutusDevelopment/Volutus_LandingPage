@@ -62,7 +62,7 @@ import * as escena11 from '../../lib/operacion-venganza/escena11.js'
 import * as escena12 from '../../lib/operacion-venganza/escena12.js'
 import { quieto } from '../../lib/movimiento.js'
 import { CARGAS, rutaDe } from '../../lib/operacion-venganza/cargas.js'
-import { despertar, despierto, leerManifiesto, panDe, preferencia, silenciar, tocar, tocarMusica } from '../../lib/audio.js'
+import { despertar, despierto, leerManifiesto, panDe, preferencia, retraso, silenciar, tocar, tocarMusica } from '../../lib/audio.js'
 import { MANIFIESTO, bandaSonora } from './sonido.js'
 import { rutaDeCaza, rutaDeRetratos } from '../../lib/operacion-venganza/cazas.js'
 import { BORDE, FLECHA, escalaDe } from '../../lib/operacion-venganza/flecha.js'
@@ -335,7 +335,6 @@ function pantallaDeCarga(raiz) {
 // Devuelve con qué pararla.
 function cargar(raiz, cargas, respuesta, listo) {
   const barra = raiz.querySelector('.carga-barra')
-  const bloques = Number(getComputedStyle(barra).getPropertyValue('--bloques'))
   const desde = performance.now()
   let listas = 0
   let llenos = 0
@@ -343,10 +342,11 @@ function cargar(raiz, cargas, respuesta, listo) {
 
   const reloj = setInterval(() => {
     const parte = Math.min(listas / cargas.length, (performance.now() - desde) / MINIMO)
+    const bloques = Number(getComputedStyle(barra).getPropertyValue('--bloques'))
     const ahora = Math.floor(parte * bloques)
     if (ahora > llenos) tocar('bloque')
     llenos = ahora
-    barra.style.setProperty('--llenos', ahora)
+    barra.style.setProperty('--parte', parte)
     barra.setAttribute('aria-valuenow', Math.round(parte * 100))
     if (parte < 1) return
     clearInterval(reloj)
@@ -382,7 +382,7 @@ function reproductor(raiz, tiras, modo) {
   const pintar = (ahora) => {
     const { unaVez, ms } = tomas[toma]
     const cuadros = cuadrosDe(tomas[toma])
-    const paso = Math.floor((ahora - desde) / ms)
+    const paso = Math.max(0, Math.floor((ahora - desde) / ms))
     const cuadro = quieto() ? (unaVez ? cuadros - 1 : cuadros / 2) : unaVez ? Math.min(paso, cuadros - 1) : paso % cuadros
     pincel.imageSmoothingEnabled = false
     const tira = tiras.get(tomas[toma])
@@ -421,7 +421,8 @@ function reproductor(raiz, tiras, modo) {
     else if (toma < tomas.length - 1) {
       toma++
       linea = 0
-      desde = performance.now()
+      // La tira espera lo que tarda en oírse el sonido de la toma.
+      desde = performance.now() + retraso() * 1000
       empiezaToma()
     } else return porElegir() ? elegir() : terminar()
     decir(tomas[toma].lineas[linea])
