@@ -3,7 +3,7 @@
 //
 //   node --env-file=.env.local scripts/operacion-venganza/escena8/sonidos.mjs [nombre…]
 
-import { CAZAS, pasosDe, escribirSonidos } from '../sonidos.mjs'
+import { pasosDe, escribirSonidos } from '../sonidos.mjs'
 import { TOMAS } from '../../../src/lib/operacion-venganza/escena8.js'
 
 // Los cuadros salen de tomas.mjs: duky choca en el 10 (CHOCA), la plataforma
@@ -115,7 +115,8 @@ export const SONIDOS = [
     nivel: 'fuerte',
     segundos: 7.4,
     entra: 0.3,
-    texto: `Inside the cockpit of ${CAZAS.f22}, heard through the closed canopy: full afterburner on an aircraft carrier catapult, the roar shaking the airframe, then the jet accelerating hard and climbing with the engines roaring steadily and the wind rushing over the canopy`,
+    texto:
+      'Inside the cockpit of an F-22 Raptor on an aircraft carrier catapult, heard through the closed canopy: the two F119 engines in full afterburner, a deep crackling roar shaking the airframe, then the jet accelerating hard and climbing, the engines roaring steadily and the wind rushing over the canopy',
   },
   {
     toma: 'despegue',

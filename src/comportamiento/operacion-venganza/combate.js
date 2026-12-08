@@ -16,7 +16,8 @@
  * ladea. Lejos, en el mar, navega una flota de portaaviones (`barcos`), de
  * la misma forma. Las balas y quien juega viven en el plano de la pantalla,
  * como en un combate por turnos: cada vista del guion mueve la cámara y
- * cambia los patrones, y entre una y otra se habla. El texto avanza solo, al
+ * cambia los patrones, y al empezar cada una se habla: los cazas ya
+ * maniobran, pero no atacan hasta que termina. El texto avanza solo, al
  * ritmo de lo que tarda leerlo.
  *
  * Quien juega va justo donde está el ratón, o se arrastra 1:1 con el dedo
@@ -33,16 +34,17 @@
  * que va y más agudo mientras se acerca (el Doppler: así se oye venir una
  * embestida). En la portada suena como de verdad: con el retraso del sonido,
  * y también cuando no se lo ve. Cada pasada junto a la cámara suena con lo más
- * fuerte justo cuando pasa. Cada arma suena al disparar, las balas que pasan rozando
- * zumban y mientras un misil te sigue suena la alarma de blanco fijado. Cada
- * nivel tiene su música.
+ * fuerte justo cuando pasa. Cada arma suena al disparar (los cañones, con el
+ * retraso del sonido: primero restallan las balas que pasan rozando y después
+ * llega el estampido) y mientras un misil te sigue suena la alarma de blanco
+ * fijado. Cada nivel tiene su música.
  */
 
 import { NIVELES } from '../../lib/operacion-venganza/juego.js'
 import { ALTURAS, GIROS, LADO, LLENADO, PORTAAVIONES, RADIO, RETRATOS, rutaDeCaza } from '../../lib/operacion-venganza/cazas.js'
 import { quieto } from '../../lib/movimiento.js'
 import { hablar, panDe, pausar as pausarSonido, precargar, tocar, tocarMusica } from '../../lib/audio.js'
-import { BORDE, FLECHA, HUELLA, escalaDe } from '../../lib/operacion-venganza/flecha.js'
+import { BORDE, FLECHA, HUELLA, escalaDe, unidadDe } from '../../lib/operacion-venganza/flecha.js'
 import { BANDA, BENGALA, BOMBA, ESQUIRLA, HUMO, LLAMA, MISIL, RAILGUN, TRAZADORA, TRAZADORA_DE_DUKY } from '../../lib/operacion-venganza/armas.js'
 import { formarNube, pintarBocanada } from './nubes.js'
 
@@ -85,10 +87,15 @@ const rgba = (hex) => {
 
 let raiz, lienzo, ctx, guion, VISTAS
 let w = 0, h = 0, escala = 2, k = 1, imagen, pix
+// Cuántos pixeles del lienzo mide un pixel del guion (flecha.js, `unidadDe`):
+// lo que se mueve va así de rápido en la pantalla con cualquier pixel. Lo que
+// se dibuja pixel a pixel (quien juega, las balas, la mira) guarda sus pixeles.
+let unidad = 1
 
 function ajustar() {
   const antes = [w, h]
   escala = escalaDe(raiz.clientWidth, raiz.clientHeight)
+  unidad = unidadDe(raiz.clientWidth, raiz.clientHeight) / escala
   w = Math.ceil(raiz.clientWidth / escala)
   h = Math.ceil(raiz.clientHeight / escala)
   lienzo.width = w
@@ -222,6 +229,27 @@ const azar = (a, b, c) => {
   return ((n ^ (n >>> 16)) >>> 0) / 4294967296
 }
 
+// Los senos y el arco tangente de cada pixel eran casi todo lo que tardaba el
+// cielo. Cuánto ondulan las franjas va en una tabla, por el acimut «de
+// diamante» hacia (x, z): crece con el de verdad (de 0 a 4 en una vuelta) y
+// no necesita arco tangente. El de verdad, solo cerca del sol.
+const diamante = (x, z) => (z >= 0 ? (x >= 0 ? z / (x + z) : 1 - x / (z - x)) : x < 0 ? 2 - z / (-x - z) : 3 + x / (x - z))
+const ONDAS = 16384
+const ONDAS_POR_CUARTO = ONDAS / 4
+const ONDA = Float32Array.from({ length: ONDAS }, (_, i) => {
+  const d = (i + 0.5) / ONDAS_POR_CUARTO
+  const f = d % 1
+  const [x, z] = [[1 - f, f], [-f, 1 - f], [f - 1, -f], [f, f - 1]][Math.floor(d)]
+  const az = Math.atan2(z, x)
+  return 0.009 * Math.sin(az * 6 + 1.3) + 0.005 * Math.sin(az * 13)
+})
+
+// Cuánto se aparta del sol, en acimut, lo que se ve hacia (dx, dz).
+function alSol(dx, dz) {
+  const daz = Math.atan2(dz, dx) - SOL_AZ
+  return daz > Math.PI ? daz - 2 * Math.PI : daz < -Math.PI ? daz + 2 * Math.PI : daz
+}
+
 function pintarCielo() {
   const { F, R, U } = vista
   const deriva = reloj * 2.5
@@ -234,21 +262,20 @@ function pintarCielo() {
       const dx = bx + R[0] * sx, dy = by + R[1] * sx, dz = bz + R[2] * sx
       const hor = Math.sqrt(dx * dx + dz * dz)
       const e = dy / hor
-      const az = Math.atan2(dz, dx)
-      let daz = az - SOL_AZ
-      if (daz > Math.PI) daz -= 2 * Math.PI
-      else if (daz < -Math.PI) daz += 2 * Math.PI
       if (e >= 0) {
         const de = e - SOL_EL
-        const d2 = daz * daz + de * de
-        if (d2 < SOL_R * SOL_R) pix[p] = SOL
-        else if (d2 < SOL_R * SOL_R * 2.2) pix[p] = HALO
-        else {
-          const ondulada = e + 0.009 * Math.sin(az * 6 + 1.3) + 0.005 * Math.sin(az * 13)
-          let b = 0
-          while (ondulada > CIELO[b][0]) b++
-          pix[p] = CIELO[b][1]
+        if (de * de < SOL_R * SOL_R * 2.2) {
+          const daz = alSol(dx, dz)
+          const d2 = daz * daz + de * de
+          if (d2 < SOL_R * SOL_R * 2.2) {
+            pix[p] = d2 < SOL_R * SOL_R ? SOL : HALO
+            continue
+          }
         }
+        const ondulada = e + ONDA[(diamante(dx, dz) * ONDAS_POR_CUARTO) | 0]
+        let b = 0
+        while (ondulada > CIELO[b][0]) b++
+        pix[p] = CIELO[b][1]
         continue
       }
       // Donde el rayo toca el agua, olas cortas fijas en el mundo; más grandes
@@ -267,8 +294,14 @@ function pintarCielo() {
         const fx = (camara.x + dx * t + deriva + azar(iz, 7, nivel) * 40) / (9 * tam)
         const ix = Math.floor(fx)
         const cx = fx - ix, cz = fz - iz
-        const sol = Math.abs(daz) < 0.045 + ne * 0.12
-        if (cz > 0.35 && cz < 0.62 && cx > 0.12 && cx < 0.72 && azar(ix, iz, nivel) < (sol ? 0.5 : 0.2)) color = sol ? BRILLO : MAR[b][2]
+        // Una ola de cada cinco y, bajo el sol, una de cada dos, que brilla.
+        // Hacia dónde queda el sol, que cuesta, solo donde puede haber ola.
+        if (cz > 0.35 && cz < 0.62 && cx > 0.12 && cx < 0.72) {
+          const suerte = azar(ix, iz, nivel)
+          const sol = suerte < 0.5 && Math.abs(alSol(dx, dz)) < 0.045 + ne * 0.12
+          if (sol) color = BRILLO
+          else if (suerte < 0.2) color = MAR[b][2]
+        }
       }
       pix[p] = color
     }
@@ -406,7 +439,7 @@ function ir(c, x, y, a, firmeza = c.firmeza, [dx, dy] = [0, 0]) {
   c.firmeza = firmeza
 }
 
-// Aparece ahí de golpe (fuera de la pantalla), ya volando a `vx` px/s.
+// Aparece ahí de golpe (fuera de la pantalla), ya volando a `vx` px/s del lienzo.
 function saltar(c, x, y, a, vx = 0) {
   c.x = { x, v: vx }
   c.y = { x: y, v: 0 }
@@ -429,8 +462,8 @@ const medioLado = (a) => ((LADO / 2) * k) / a / PIXELES_POR_METRO
 // salir entero por el borde, vira alejándose con las alas inclinadas, la
 // vuelve a cruzar más lejos, al revés, y vira de vuelta hacia la cámara. Sin
 // saltos: el viraje lejano se ve en la pantalla y el cercano cae fuera. Cada
-// `periodo` s, un cruce y un viraje; `desde` corre el primero para que salga
-// de donde quedó tras el diálogo, e `y` es su altura en la pantalla en el
+// `periodo` s, un cruce y un viraje; `desde` corre el primero, en partes de
+// un periodo, e `y` es su altura en la pantalla en el
 // cruce cercano. Al empezar cada cruce cercano suena su pasada, con lo más
 // fuerte cuando cruza el medio. Devuelve el número del cruce: los pares,
 // cerca y hacia la derecha.
@@ -507,12 +540,14 @@ function moverCaza(c, dt) {
 }
 
 // Lo lleva el guion, con resortes hacia su `meta`; su orientación sale de
-// cómo se mueve.
+// cómo se mueve. Al empezar cada vista, mientras gira la cámara, entra de a
+// poco en su maniobra, desde donde venía.
 function seguir(c, dt) {
   const [mx, my, ma] = c.meta
-  resorte(c.x, mx, c.firmeza, dt)
-  resorte(c.y, my, c.firmeza, dt)
-  resorte(c.a, ma, c.firmeza, dt)
+  const firmeza = Math.min(c.firmeza, 2.5 + 3 * tVista)
+  resorte(c.x, mx, firmeza, dt)
+  resorte(c.y, my, firmeza, dt)
+  resorte(c.a, ma, firmeza, dt)
   const a = c.a.x
   const b = ((c.x.x - w / 2) * a) / k
   const z = ((h / 2 - c.y.x) * a) / k
@@ -698,7 +733,8 @@ function pintarBarco(barco, sp) {
 // ── Humo y brillos ────────────────────────────────────────────────────────
 // El humo de los misiles crece, se aclara y se lo lleva el viento; las
 // salpicaduras de un caza a ras del mar, igual, y además caen con el agua
-// (`cae`, px/s). Todo va detrás de los cazas y de las balas. Los brillos de
+// (`cae`, px/s del lienzo). Su radio y su deriva van en pixeles del guion
+// (`unidad`). Todo va detrás de los cazas y de las balas. Los brillos de
 // Duke parpadean.
 const humos = []
 const brillos = []
@@ -708,8 +744,8 @@ function moverHumo(dt) {
     const p = humos[i]
     p.t += dt
     p.r += p.crece * dt
-    p.x += viento.x * 40 * dt
-    p.y += (viento.y * 40 - 4 + (p.cae ?? 0)) * dt
+    p.x += viento.x * 40 * unidad * dt
+    p.y += ((viento.y * 40 - 4) * unidad + (p.cae ?? 0)) * dt
     if (p.t > p.vida) humos.splice(i, 1)
   }
   if (humos.length > 220) humos.splice(0, humos.length - 220)
@@ -737,7 +773,7 @@ function elipse(cx, cy, rx, ry, ang, color) {
 }
 
 function pintarHumo() {
-  for (const p of humos) elipse(p.x, p.y, p.r, p.r, 0, `rgb(${p.color} / ${(p.alfa * (1 - p.t / p.vida)).toFixed(2)})`)
+  for (const p of humos) elipse(p.x, p.y, p.r * unidad, p.r * unidad, 0, `rgb(${p.color} / ${(p.alfa * (1 - p.t / p.vida)).toFixed(2)})`)
 }
 
 function pintarBrillos() {
@@ -777,15 +813,15 @@ function moverViento(dt) {
   }
   const fuerza = Math.abs(viento.x)
   if (fuerza > 0.12) {
-    const n = fuerza * (quieto() ? 14 : 55) * dt * (w / 200)
+    const n = fuerza * (quieto() ? 14 : 55) * dt * (w / unidad / 200)
     for (let i = 0; i < n; i++) {
-      estelas.push({ x: viento.x > 0 ? -20 : w + 20, y: Math.random() * h, l: 5 + Math.random() * 14, v: 160 + Math.random() * 140 })
+      estelas.push({ x: viento.x > 0 ? -20 : w + 20, y: Math.random() * h, l: (5 + Math.random() * 14) * unidad, v: (160 + Math.random() * 140) * unidad })
     }
   }
   for (let i = estelas.length - 1; i >= 0; i--) {
     const e = estelas[i]
     e.x += Math.sign(viento.x || 1) * e.v * dt * (0.4 + fuerza)
-    e.y += viento.y * 30 * dt
+    e.y += viento.y * 30 * unidad * dt
     if (e.x < -40 || e.x > w + 40 || fuerza < 0.05) estelas.splice(i, 1)
   }
 }
@@ -816,7 +852,7 @@ const objetivo = { x: 0, y: 0 }
 const teclas = new Set()
 
 function moverJugador(dt) {
-  const rapidez = 130
+  const rapidez = 130 * unidad
   if (teclas.has('ArrowLeft')) objetivo.x -= rapidez * dt
   if (teclas.has('ArrowRight')) objetivo.x += rapidez * dt
   if (teclas.has('ArrowUp')) objetivo.y -= rapidez * dt
@@ -827,8 +863,8 @@ function moverJugador(dt) {
   objetivo.x = enPantallaX(objetivo.x)
   objetivo.y = enPantallaY(objetivo.y)
   // Va justo donde está la mano; solo la ráfaga lo corre, y hay que compensar.
-  const x = enPantallaX(objetivo.x + viento.x * 18)
-  const y = enPantallaY(objetivo.y + viento.y * 18)
+  const x = enPantallaX(objetivo.x + viento.x * 18 * unidad)
+  const y = enPantallaY(objetivo.y + viento.y * 18 * unidad)
   if (dt > 0) {
     const q = 1 - Math.exp(-dt * 6)
     jugador.vx += ((x - jugador.x) / dt - jugador.vx) * q
@@ -948,14 +984,15 @@ const chispas = []
 const RADIOS = { punta: 1, gruesa: 2, violeta: 1, esquirla: 1.2, bomba: 1.5 }
 const TRAZOS = { punta: TRAZADORA, gruesa: TRAZADORA, violeta: TRAZADORA_DE_DUKY, esquirla: ESQUIRLA }
 // Las balas van más rápido que lo que dice el guion; las bombas caen a lo suyo.
+// Lo que dice el guion va en sus pixeles (`unidad`), como todo lo que se mueve.
 const RAPIDEZ = 1.6
 const RAPIDEZ_DE_MISIL = 1.4
-// Lo cerca que pasa una bala que no da, en px, para que zumbe.
+// Lo cerca que pasa una bala que no da, en pixeles del guion, para que zumbe.
 const ROCE = 9
 
 function disparo(x, y, vx, vy, extra = {}) {
-  const k = extra.ay ? 1 : RAPIDEZ
-  balas.push({ tipo: 'plana', forma: 'punta', x, y, vx: vx * k, vy: vy * k, ay: 0, curva: 0, ...extra })
+  const k = (extra.ay ? 1 : RAPIDEZ) * unidad
+  balas.push({ tipo: 'plana', forma: 'punta', x, y, vx: vx * k, vy: vy * k, curva: 0, ...extra, ay: (extra.ay ?? 0) * unidad })
 }
 
 // Lo que se abre el fuego alrededor del morro, en radianes: de costado, 30°
@@ -1023,10 +1060,7 @@ function abanico(c, n, abre, rapidez, centro = haciaQuienJuega(c), extra = {}) {
 function hondo(c, tx, ty, T = 1.2) {
   if (!loVe(c)) return
   balas.push({ tipo: 'honda', forma: c.nombre === 'moby' ? 'gruesa' : 'punta', x0: c.boca[0], y0: c.boca[1], tx: limitar(tx, 4, w - 4), ty: limitar(ty, 4, h - 4), t: 0, T: T / 1.5, x: c.boca[0], y: c.boca[1] })
-  const arma = ARMAS[c.nombre]
-  const voz = tocar(arma, { ...desdeElCaza(c), minimo: 0.25 })
-  // El cañón de Moby, que suena en bucle, aquí es una sola ráfaga.
-  if (arma === CONTINUA) voz?.parar(0.2, 1.2)
+  c.tiros += 1
   c.fogonazo = 0.07
 }
 
@@ -1038,7 +1072,7 @@ function misil(c, opciones = {}) {
   const { rapidez = 70, giro = 2.2, guia = 3, abre = 1.6 } = opciones
   if (guia ? atras(c, haciaQuienJuega(c)) : esperar(c, () => misil(c, opciones))) return
   const ang = alFrente(c, (guia ? c.rumbo : haciaQuienJuega(c)) + (Math.random() - 0.5) * abre)
-  balas.push({ tipo: 'misil', x: c.boca[0], y: c.boca[1], ang, v: 28, rapidez: rapidez * RAPIDEZ_DE_MISIL, giro, guia, t: 0, humo: 0 })
+  balas.push({ tipo: 'misil', x: c.boca[0], y: c.boca[1], ang, v: 28 * unidad, rapidez: rapidez * RAPIDEZ_DE_MISIL * unidad, giro, guia, t: 0, humo: 0 })
   tocar(guia ? 'misil' : 'cohete', { ...desdeElCaza(c), minimo: 0.1 })
   c.fogonazo = 0.07
 }
@@ -1051,7 +1085,8 @@ function racimo(c, opciones = {}) {
   if (esperar(c, () => racimo(c, opciones))) return
   const { rapidez = 70, ang = c.rumbo, revienta = 0.55, n = 8, veces = 1, cada = 0.16, giro = 0.27, esquirlas = 34, forma = 'esquirla' } = opciones
   const a = alFrente(c, ang)
-  balas.push({ tipo: 'racimo', x: c.boca[0], y: c.boca[1], vx: Math.cos(a) * rapidez * RAPIDEZ, vy: Math.sin(a) * rapidez * RAPIDEZ, revienta, n, veces, cada, giro, esquirlas, forma, base: Math.random() * Math.PI, t: 0, sueltas: 0 })
+  const v = rapidez * RAPIDEZ * unidad
+  balas.push({ tipo: 'racimo', x: c.boca[0], y: c.boca[1], vx: Math.cos(a) * v, vy: Math.sin(a) * v, revienta, n, veces, cada, giro, esquirlas, forma, base: Math.random() * Math.PI, t: 0, sueltas: 0 })
   tocar('bomba', { ...desdeElCaza(c), minimo: 0.2 })
   c.fogonazo = 0.07
 }
@@ -1061,8 +1096,8 @@ function bengalas(c, n = 4) {
   const cola = c.rumbo + Math.PI
   for (let i = 0; i < n; i++) {
     const ang = cola + (n > 1 ? (i / (n - 1) - 0.5) * 1.8 : 0)
-    const v = 40 + Math.random() * 30
-    balas.push({ tipo: 'bengala', x: c.sx, y: c.sy, vx: Math.cos(ang) * v + c.svx * 0.3, vy: Math.sin(ang) * v - 15, t: 0, vida: 1.4 + Math.random() * 0.6, humo: 0 })
+    const v = (40 + Math.random() * 30) * unidad
+    balas.push({ tipo: 'bengala', x: c.sx, y: c.sy, vx: Math.cos(ang) * v + c.svx * 0.3, vy: Math.sin(ang) * v - 15 * unidad, t: 0, vida: 1.4 + Math.random() * 0.6, humo: 0 })
   }
   tocar('bengalas', { ...desdeElCaza(c), minimo: 0.3 })
 }
@@ -1100,22 +1135,22 @@ const MOVER = {
       const c = Math.cos(b.curva * dt), s = Math.sin(b.curva * dt)
       ;[b.vx, b.vy] = [b.vx * c - b.vy * s, b.vx * s + b.vy * c]
     }
-    b.vx += viento.x * 46 * dt
-    b.vy += (b.ay + viento.y * 46) * dt
+    b.vx += viento.x * 46 * unidad * dt
+    b.vy += (b.ay + viento.y * 46 * unidad) * dt
     b.x += b.vx * dt
     b.y += b.vy * dt
     if (afuera(b)) return true
     if (!toca(b.x, b.y, RADIOS[b.forma])) {
-      if (!b.rozo && Math.hypot(b.x - p.x, b.y - p.y) < ROCE) {
+      if (!b.rozo && Math.hypot(b.x - p.x, b.y - p.y) < ROCE * unidad) {
         b.rozo = true
-        tocar('zumbido', { pan: panDe(b.x, w), minimo: 0.12 })
+        tocar(chasquidoDe(b), { pan: panDe(b.x, w), minimo: 0.12 })
       }
       return false
     }
     herir(b.dano)
     return true
   },
-  // Al llegar, pega o pasa de largo zumbando, más fuerte cuanto más cerca.
+  // Al llegar, pega o pasa de largo restallando, más fuerte cuanto más cerca.
   honda(b, dt, p) {
     b.t += dt
     const q = Math.min(1, b.t / b.T)
@@ -1125,7 +1160,7 @@ const MOVER = {
     b.y = lerp(b.y0, b.ty, avance)
     if (q < 1) return false
     if (toca(b.tx, b.ty, 3)) herir(b.dano)
-    else tocar('roce', { pan: panDe(b.tx, w), ganancia: limitar(1 - Math.hypot(b.tx - p.x, b.ty - p.y) / 80, 0.2, 1), minimo: 0.08 })
+    else tocar(chasquidoDe(b), { pan: panDe(b.tx, w), ganancia: limitar(1 - Math.hypot(b.tx - p.x, b.ty - p.y) / (80 * unidad), 0.2, 1), minimo: 0.08 })
     return true
   },
   misil(b, dt, p) {
@@ -1134,8 +1169,8 @@ const MOVER = {
       const d = Math.atan2(p.y - b.y, p.x - b.x) - b.ang
       b.ang += limitar(Math.atan2(Math.sin(d), Math.cos(d)), -b.giro * dt, b.giro * dt)
     }
-    b.v = Math.min(b.rapidez, b.v + 170 * dt)
-    b.x += Math.cos(b.ang) * b.v * dt + viento.x * 12 * dt
+    b.v = Math.min(b.rapidez, b.v + 170 * unidad * dt)
+    b.x += Math.cos(b.ang) * b.v * dt + viento.x * 12 * unidad * dt
     b.y += Math.sin(b.ang) * b.v * dt
     if ((b.humo -= dt) <= 0) {
       b.humo = 0.04
@@ -1166,7 +1201,7 @@ const MOVER = {
       if (!pega && b.t < b.revienta) return afuera(b, 40)
       tocar('estalla', { pan: panDe(b.x, w), minimo: 0.15 })
       chispas.push({ x: b.x, y: b.y, t: 0.18 })
-      for (let i = 0; i < 6; i++) humos.push({ x: b.x + (Math.random() - 0.5) * 4, y: b.y + (Math.random() - 0.5) * 4, r: 1.5, crece: 9, t: 0, vida: 0.9, color: HUMO.oscuro, alfa: 0.55 })
+      for (let i = 0; i < 6; i++) humos.push({ x: b.x + (Math.random() - 0.5) * 4 * unidad, y: b.y + (Math.random() - 0.5) * 4 * unidad, r: 1.5, crece: 9, t: 0, vida: 0.9, color: HUMO.oscuro, alfa: 0.55 })
       b.desde = b.t
     }
     while (b.sueltas < b.veces && b.t >= b.desde + b.sueltas * b.cada) {
@@ -1182,8 +1217,8 @@ const MOVER = {
   bengala(b, dt) {
     b.t += dt
     const roce = Math.exp(-dt * 1.6)
-    b.vx = b.vx * roce + viento.x * 30 * dt
-    b.vy = b.vy * roce + 55 * dt
+    b.vx = b.vx * roce + viento.x * 30 * unidad * dt
+    b.vy = b.vy * roce + 55 * unidad * dt
     b.x += b.vx * dt
     b.y += b.vy * dt
     if ((b.humo -= dt) <= 0) {
@@ -1363,19 +1398,22 @@ function cruza(s, clave, valor) {
 }
 
 // ── El sonido ────────────────────────────────────────────────────────────
-// El arma real de cada caza, y lo poco que una ráfaga de ella vuelve a sonar.
-// El cañón de moby suena mientras dispara, hasta `SUELTA` s después del último
-// tiro y al menos `RAFAGA` s; tras una ráfaga de más de `LARGA` s, al soltar
-// el gatillo, se enfría.
+// El cañón real de cada caza (rotativos los tres, armados a su cadencia en
+// scripts/operacion-venganza/rafagas.mjs): arranca con el primer tiro y suena
+// mientras dispara, hasta `SUELTA` s después del último y al menos `RAFAGA`
+// s; al soltar el gatillo, los tubos frenan. Duke no dispara.
 const ARMAS = { 'duck-one': 'ametralladora', moby: 'canon-gordo', duky: 'canon-f22' }
-const PAUSAS = { anillo: 0.15, ametralladora: 0.06, 'canon-f22': 0.06 }
-const CONTINUA = 'canon-gordo'
 const SUELTA = 0.15
 const RAFAGA = 0.4
-const LARGA = 0.8
 // Una pasada es cerca de la cámara desde estos metros.
 const CERCA = 140
 const SONIDO = 340 // m/s
+// Cuánto sube o baja de tono un caza jugando, por el Doppler: el F-22, el más
+// rápido, el doble que los demás.
+const DOPPLER = { duky: 0.3 }
+// Una bala que pasa rozando restalla (va a Mach 3): las gruesas de moby, con
+// el chasquido de 30 mm.
+const chasquidoDe = (b) => (b.forma === 'gruesa' ? 'chasquido-30' : 'roce')
 // Lo que tarda un motor en subir al entrar en la vista o en apagarse al irse.
 const FUNDE = 0.8
 let aire = null
@@ -1409,7 +1447,8 @@ function oirEnVivo(c, dt) {
   const d = largo(res(c.P, ojo()))
   const aleja = c.d !== null && dt > 0 ? (d - c.d) / dt : 0
   c.d = d
-  return { d, oye: c.presente && c.visible, ganancia: gananciaA(d), tono: limitar(SONIDO / (SONIDO + aleja), 0.85, 1.15), pan: panDe(c.sx, w) }
+  const doppler = DOPPLER[c.nombre] ?? 0.15
+  return { d, oye: c.presente && c.visible, ganancia: gananciaA(d), tono: limitar(SONIDO / (SONIDO + aleja), 1 - doppler, 1 + doppler), pan: panDe(c.sx, w) }
 }
 
 // Como se oye de verdad, en la portada, donde la cámara está quieta: lo que
@@ -1461,23 +1500,29 @@ function sonarCazas(dt) {
   }
 }
 
-// Las ráfagas del cuadro de `c`, con su arma, desde donde va.
+// Las ráfagas del cuadro de `c`, con su cañón, desde donde va. Su estampido
+// llega cuando el sonido cruza la distancia: después de las balas, que van
+// tres veces más rápido.
 function disparar(c) {
-  const desde = desdeElCaza(c)
+  const arma = ARMAS[c.nombre]
+  if (!arma) {
+    c.tiros = 0
+    return
+  }
+  const oido = desdeElCaza(c)
+  const llega = (c.d ?? CERCA) / SONIDO
   const sigue = c.tiros || reloj - c.ultimoTiro < SUELTA || reloj - c.desdeElFuego < RAFAGA
-  if (c.fuego && sigue) c.fuego.ajustar(desde)
+  if (c.fuego && sigue) c.fuego.ajustar(oido)
   else if (c.fuego) {
-    c.fuego.parar(0.08)
+    c.fuego.parar(0.08, llega)
     c.fuego = null
-    if (reloj - c.desdeElFuego > LARGA) tocar('canon-enfria', desde)
+    tocar(arma, { ...oido, bucle: false, desde: 'cola', en: llega })
   }
   if (!c.tiros) return
-  const arma = c.tiros >= 6 ? 'anillo' : ARMAS[c.nombre]
   c.tiros = 0
   c.ultimoTiro = reloj
-  if (arma !== CONTINUA) return tocar(arma, { ...desde, minimo: PAUSAS[arma] })
   if (c.fuego) return
-  c.fuego = tocar(arma, { ...desde, bucle: true })
+  c.fuego = tocar(arma, { ...oido, desde: 'inicio', en: llega })
   c.desdeElFuego = reloj
 }
 
@@ -1502,14 +1547,22 @@ const prestar = {
   get h() {
     return h
   },
+  // Cuántos pixeles del lienzo mide uno del guion: las rapideces del guion
+  // van en los suyos; las posiciones y lo que se mide en la pantalla (como
+  // la velocidad de un caza), en los del lienzo.
+  get unidad() {
+    return unidad
+  },
   jugador,
   cazas,
   futuro,
   // Las que el guion suelta solo desde el caza `c`: con gravedad, bombas que
-  // caen; si no, ráfagas desde abajo. Suenan desde donde va el caza.
+  // caen; si no, ráfagas desde abajo, de su cañón. Suenan desde donde va el
+  // caza.
   disparo(x, y, vx, vy, extra = {}, c) {
     disparo(x, y, vx, vy, extra)
-    tocar(extra.ay ? 'bomba' : 'ametralladora', { ...desdeElCaza(c), minimo: 0.3 })
+    if (extra.ay) tocar('bomba', { ...desdeElCaza(c), minimo: 0.3 })
+    else c.tiros += 1
   },
   // Un sonido de la pelea por su nombre, desde donde va `c`.
   sonar: (nombre, c) => tocar(nombre, { pan: c ? panDe(c.sx, w) : 0 }),
@@ -1526,6 +1579,10 @@ const prestar = {
   salpicar,
   cada,
   cruza,
+  // Cuánto va del ataque de la vista, en s: 0 mientras se habla.
+  get ataque() {
+    return tAtaque
+  },
 }
 
 // ── La portada ────────────────────────────────────────────────────────────
@@ -1846,12 +1903,12 @@ function avisar(c, t, cerca) {
 
 // Al jugar, el guion toma cada caza donde va. Si está delante de la cámara,
 // sus resortes parten de ahí y a su velocidad; si no, entra por el borde del
-// lado en que va. Queda presente: `presentar` lo lleva a su sitio o lo saca.
+// lado en que va. Queda presente: `presentar` lo saca si la vista no lo trae.
 function relevar(c) {
   const desde = res(c.P, ojo())
   const [a, b, z] = [pto(desde, estable.F), pto(desde, estable.R), pto(desde, estable.U)]
   Object.assign(c, { presente: true, girar: false, d: null })
-  if (a < 20) return saltar(c, b < 0 ? -w * 0.3 : w * 1.3, h * 0.15, 500)
+  if (a < 20) return saltar(c, b < 0 ? -w * 0.3 : w * 1.3, h * 0.15, 500 * unidad)
   const [va, vb, vz] = [pto(c.vel, estable.F), pto(c.vel, estable.R), pto(c.vel, estable.U)]
   c.x = { x: w / 2 + (b / a) * k, v: (k * (vb * a - b * va)) / a ** 2 }
   c.y = { x: h / 2 - (z / a) * k, v: (-k * (vz * a - z * va)) / a ** 2 }
@@ -1949,11 +2006,10 @@ function presentar(v) {
       continue
     }
     if (!c.presente) {
-      saltar(c, w * 1.3, h * 0.15, 500)
+      saltar(c, w * 1.3, h * 0.15, 500 * unidad)
     }
     c.presente = true
   }
-  v.presenta(prestar)
 }
 
 function empezarVista(i, conDialogo = true) {
@@ -2061,9 +2117,10 @@ function actualizar(dt) {
   moverViento(dt)
   moverCamara(dt)
   const v = VISTAS[vistaActual]
+  // Mientras se habla, los cazas ya hacen su maniobra, pero no atacan.
+  if (estado === 'dialogo' || estado === 'ataque') v.mover(tVista, memoria, prestar)
   if (estado === 'ataque') {
     tAtaque += dt
-    v.mover(tAtaque, memoria, prestar)
     if (v.choque) chocar()
     if (tAtaque < v.dur) v.disparar(tAtaque, memoria, prestar)
     else if (!balas.length || tAtaque > v.dur + 2.5) {

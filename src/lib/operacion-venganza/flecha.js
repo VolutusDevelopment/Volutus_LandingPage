@@ -1,3 +1,5 @@
+import { ANCHO } from './escena1.js'
+
 // La flecha de quien juega con ratón, pixel a pixel: X borde, de `BORDE`, y W
 // relleno, blanco. Es el personaje del combate
 // (src/comportamiento/operacion-venganza/combate.js), el cursor de las escenas
@@ -52,5 +54,24 @@ export const HUELLA = [
   '    WXWXW    ',
 ]
 
-// Cuántos px de pantalla mide un pixel del juego en una vista de `ancho` × `alto`.
-export const escalaDe = (ancho, alto) => Math.max(2, Math.ceil(Math.sqrt((ancho * alto) / 62000)))
+// Cuántos px de pantalla mide un pixel del juego en una vista de `ancho` ×
+// `alto`: el de las cinemáticas, para que se vean igual de detallados, salvo
+// que el lienzo pase de `TOPE` pixeles (lo que tarda en pintarse) o el pixel
+// baje de 2 px (lo que se ve bajo el dedo).
+const TOPE = 100000
+export const escalaDe = (ancho, alto) => Math.max(2, Math.sqrt((ancho * alto) / TOPE), pixelDeLaEscena(ancho, alto))
+
+// Cuántos px de pantalla mide un pixel del cuadro de las escenas, como lo
+// dibuja el CSS (`.escena-cuadro` y `--banda`, en
+// src/paginas/OperacionVenganza.css): en 21:9 entre dos bandas, que en un
+// teléfono apaisado no van.
+function pixelDeLaEscena(ancho, alto) {
+  const rem = parseFloat(getComputedStyle(document.documentElement).fontSize)
+  const banda = ancho > alto && alto <= 500 ? 0 : (ancho < 360 ? 9.375 : 7.5) * rem + 32
+  return Math.min(ancho, ((alto - 2 * banda) * 21) / 9) / ANCHO
+}
+
+// Cuántos px de pantalla mide el pixel en que están escritas las velocidades
+// de los guiones de los niveles (lib/operacion-venganza/nivel1.js y
+// siguientes): el de un lienzo de unos 62 000 pixeles, en px enteros.
+export const unidadDe = (ancho, alto) => Math.max(2, Math.ceil(Math.sqrt((ancho * alto) / 62000)))

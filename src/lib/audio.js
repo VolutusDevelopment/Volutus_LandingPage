@@ -11,7 +11,9 @@
  * `leerManifiesto`): cada sonido por la ruta de su primera versión, con sus
  * versiones y la ganancia de cada una, que lo deja en su nivel, y en los
  * cortos, dónde golpean: empiezan ahí. Cada vez que suena elige una versión
- * al azar, nunca la de la vez anterior.
+ * al azar, nunca la de la vez anterior. Un sonido puede traer su capa lejana
+ * (`l`): el mismo caza o el mismo cañón oído a un kilómetro, que entra a
+ * medida que se aleja (`capasDe`).
  *
  * Una voz es un sonido sonando: pasa por su filtro (`lejos`: más bajo y más
  * opaco), su ganancia y su paneo (`pan`, de -1 a 1), con su velocidad
@@ -173,7 +175,11 @@ const cargar = (ruta) => {
   return buffers.get(ruta)
 }
 
-const rutasDe = (claves) => claves.flatMap((clave) => (SONIDOS[clave] ?? SONIDOS[NOMBRES[clave]?.s])?.r ?? [])
+const rutasDe = (claves) =>
+  claves.flatMap((clave) => {
+    const sonido = SONIDOS[clave] ?? SONIDOS[NOMBRES[clave]?.s]
+    return sonido ? [...sonido.r, ...(sonido.l ? [sonido.l] : [])] : []
+  })
 
 // Baja y decodifica de antemano los sonidos de `claves` (o sus nombres).
 export const precargar = (claves) => (ctx ? Promise.all(rutasDe(claves).map(cargar)) : Promise.resolve())
@@ -186,6 +192,14 @@ export function soltar(claves) {
 
 const filtroDe = (lejos) => 400 + 17600 * (1 - lejos) ** 2
 const volumenDe = (lejos) => 1 - 0.8 * lejos
+// Cuánto suena cada capa a `lejos`, [cercana, lejana]: la lejana no entra hasta
+// LEJANA[0] y queda sola desde LEJANA[1], a potencia pareja. Las dos pasan por
+// el mismo filtro.
+const LEJANA = [0.4, 0.9]
+const capasDe = (lejos) => {
+  const q = (Math.PI / 2) * Math.min(1, Math.max(0, (lejos - LEJANA[0]) / (LEJANA[1] - LEJANA[0])))
+  return [Math.cos(q), Math.sin(q)]
+}
 
 // Todo lo que suena, a `lejos` (de 0 a 1), como una voz en `sonar`: más
 // bajo y más opaco, pero sin dejar de oírse.
@@ -202,11 +216,14 @@ export function alejar(lejos) {
  * dentro de tantos segundos, empezando antes o más adentro del archivo, y
  * que suba y baje despacio (`SUBIDA`, `BAJADA`, `SALTO`). Con
  * `minimo`, no si sonó hace menos que eso (una ráfaga que dispara diez balas
- * suena una vez). Con `bucle` se repite (su `tramo`, si lo tiene) y, con
- * `desde: 'azar'`, empieza en cualquier punto. `entra` es lo que tarda en
- * subir, y `sale`, en apagarse al final de su archivo.
+ * suena una vez). Con `bucle` se repite (su `tramo`, si lo tiene: empieza en
+ * él, o con `desde: 'inicio'`, desde el comienzo del archivo, como una ráfaga
+ * que arranca) y, con `desde: 'azar'`, empieza en cualquier punto. Con
+ * `desde: 'cola'`, suena lo que sigue a su tramo: la ráfaga que se suelta.
+ * `entra` es lo que tarda en subir, y `sale`, en apagarse al final de su
+ * archivo. `escala` lo sube o lo baja respecto de su nivel.
  */
-export function sonar(clave, { bus = 'efectos', en = 0, pico, minimo, bucle, desde, entra = 0.01, sale = pico === undefined ? 0 : BAJADA, ganancia = 1, lejos = 0, tono = 1, pan = 0, adentro } = {}) {
+export function sonar(clave, { bus = 'efectos', en = 0, pico, minimo, bucle, desde, entra = 0.01, sale = pico === undefined ? 0 : BAJADA, ganancia = 1, escala = 1, lejos = 0, tono = 1, pan = 0, adentro } = {}) {
   const sonido = SONIDOS[clave]
   if (!suena() || !sonido) return null
   const ahora = ctx.currentTime
@@ -223,8 +240,21 @@ export function sonar(clave, { bus = 'efectos', en = 0, pico, minimo, bucle, des
   const envio = ctx.createGain()
   filtro.connect(volumen).connect(paneo).connect(buses[bus])
   paneo.connect(envio).connect(eco)
-  const base = sonido.g[i]
+  const base = sonido.g[i] * escala
   filtro.frequency.value = filtroDe(lejos)
+  // Con capa lejana, cada fuente entra por la suya; la lejana trae su propia
+  // ganancia, la que la deja en el mismo nivel.
+  const [cercana, lejana] = sonido.l ? [ctx.createGain(), ctx.createGain()] : []
+  const capas = (l, poner) => {
+    const [c, f] = capasDe(l)
+    poner(cercana.gain, c)
+    poner(lejana.gain, (f * sonido.gl) / sonido.g[i])
+  }
+  if (sonido.l) {
+    cercana.connect(filtro)
+    lejana.connect(filtro)
+    capas(lejos, (parametro, valor) => (parametro.value = valor))
+  }
   paneo.pan.value = pan
   envio.gain.value = adentro ? 0.35 : 0
   const adelanto = pico === undefined ? 0 : (sonido.p?.[i] ?? 0) - pico
@@ -234,7 +264,7 @@ export function sonar(clave, { bus = 'efectos', en = 0, pico, minimo, bucle, des
   volumen.gain.setValueAtTime(0, inicio)
   volumen.gain.linearRampToValueAtTime(ganancia * base * volumenDe(lejos), inicio + sube)
 
-  let fuente
+  let fuentes = []
   const voz = {
     inicio,
     bucle: Boolean(bucle),
@@ -255,10 +285,11 @@ export function sonar(clave, { bus = 'efectos', en = 0, pico, minimo, bucle, des
       if (l !== undefined) {
         hacia(filtro.frequency, filtroDe(l))
         hacia(volumen.gain, (g ?? 1) * base * volumenDe(l))
+        if (sonido.l) capas(l, hacia)
       } else if (g !== undefined) hacia(volumen.gain, g * base)
       if (p !== undefined) hacia(paneo.pan, p)
       if (a !== undefined) hacia(envio.gain, a ? 0.35 : 0)
-      if (t !== undefined && fuente) hacia(fuente.playbackRate, t)
+      if (t !== undefined) for (const fuente of fuentes) hacia(fuente.playbackRate, t)
     },
     // Se apaga en `segundos`, desde ahora o desde `en` segundos más; si ya
     // iba a apagarse, solo si así se calla antes.
@@ -268,34 +299,47 @@ export function sonar(clave, { bus = 'efectos', en = 0, pico, minimo, bucle, des
       voz.fin = cuando + segundos
       volumen.gain.cancelScheduledValues(cuando)
       volumen.gain.setTargetAtTime(0, cuando, segundos / 3)
-      fuente?.stop(voz.fin)
+      for (const fuente of fuentes) fuente.stop(voz.fin)
     },
   }
   // Una voz que se paró antes de cargar suena igual si su final está por
-  // venir: la que se programa para callarse en unos segundos, al nacer.
-  cargar(sonido.r[i]).then((buffer) => {
+  // venir: la que se programa para callarse en unos segundos, al nacer. Si no
+  // llega su capa lejana, la cercana suena sola, entera.
+  Promise.all([cargar(sonido.r[i]), sonido.l && cargar(sonido.l)]).then(([buffer, lejano]) => {
     if (!buffer || ctx.currentTime >= voz.fin) return
-    fuente = Object.assign(ctx.createBufferSource(), { buffer, loop: Boolean(bucle) })
-    fuente.playbackRate.value = tono
     const [desdeTramo, hastaTramo] = sonido.t ?? []
-    if (sonido.t) Object.assign(fuente, { loopStart: desdeTramo, loopEnd: hastaTramo })
-    const punto = desde === 'azar' ? (desdeTramo ?? 0) + Math.random() * ((hastaTramo ?? buffer.duration) - (desdeTramo ?? 0)) : (desdeTramo ?? 0) + (sonido.o?.[i] ?? 0) + salto
-    fuente.connect(filtro)
+    const puntos = {
+      azar: () => (desdeTramo ?? 0) + Math.random() * ((hastaTramo ?? buffer.duration) - (desdeTramo ?? 0)),
+      inicio: () => 0,
+      cola: () => hastaTramo,
+    }
+    const punto = puntos[desde]?.() ?? (desdeTramo ?? 0) + (sonido.o?.[i] ?? 0) + salto
     const comienzo = Math.max(inicio, ctx.currentTime)
-    fuente.start(comienzo, punto)
+    fuentes = [
+      [buffer, lejano ? cercana : filtro],
+      ...(lejano ? [[lejano, lejana]] : []),
+    ].map(([cual, destino]) => {
+      const fuente = Object.assign(ctx.createBufferSource(), { buffer: cual, loop: Boolean(bucle) })
+      fuente.playbackRate.value = tono
+      if (sonido.t) Object.assign(fuente, { loopStart: desdeTramo, loopEnd: hastaTramo })
+      fuente.connect(destino)
+      fuente.start(comienzo, punto % cual.duration)
+      if (voz.parado) fuente.stop(voz.fin)
+      return fuente
+    })
     if (sale) volumen.gain.setTargetAtTime(0, comienzo + buffer.duration - punto - sale, sale / 3)
-    if (voz.parado) fuente.stop(voz.fin)
-    fuente.onended = () => filtro.disconnect()
+    let suenan = fuentes.length
+    for (const fuente of fuentes) fuente.onended = () => --suenan || filtro.disconnect()
     voz.duracion = buffer.duration
   })
   return voz
 }
 
 // Un sonido por su nombre (el combate, la carga, /nosotros): con su bucle,
-// y los fondos en su bus.
+// su nivel (`n`, si no es el de su archivo) y los fondos en su bus.
 export function tocar(nombre, opciones = {}) {
-  const { s, b, f } = NOMBRES[nombre] ?? {}
-  return sonar(s, { bucle: b, ...(f && { bus: 'fondo', desde: 'azar', entra: 0.6 }), ...opciones })
+  const { s, b, f, n } = NOMBRES[nombre] ?? {}
+  return sonar(s, { bucle: b, escala: n, ...(f && { bus: 'fondo', desde: 'azar', entra: 0.6 }), ...opciones })
 }
 
 let musica = null

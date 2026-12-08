@@ -17,6 +17,10 @@
 // fondo suena. Cada sonido lleva su `nivel` en NIVELES: lo fuerte que debe
 // sonar.
 //
+// Un efecto corto empieza en su golpe, sin el silencio con que lo entrega
+// ElevenLabs (mezcla.mjs); uno largo, si lo pide con `golpe`: unas ruedas
+// que chirrían al tocar la cubierta.
+//
 // Nada empieza en seco: un efecto entra en una centésima, un fondo en poco
 // más de medio segundo, y lo que pida `entra` en esos segundos. Lo que sigue
 // sonando en la toma que viene pasa en `entra` a como suena en ella. `lejos`,
@@ -32,6 +36,11 @@
 // anterior, desde un punto cualquiera si se repite: lo que vuelve a sonar
 // nunca suena igual.
 //
+// Un caza o un cañón con `lejano` trae su capa lejana (nombre-lejos: lo mismo
+// oído a un kilómetro, con su propio texto si es de ElevenLabs), que el juego
+// cruza con la cercana según `lejos`. Con `dB`, suena más fuerte que su
+// `nivel`: el F-22 de duky, el caza más fuerte.
+//
 // Los que suenan en varias escenas están en COMUNES, con su largo, y van en
 // una carpeta aparte. Un sonido sin `texto` es uno que ya se pidió:
 // uno de COMUNES o uno de antes en la escena.
@@ -46,6 +55,7 @@ import { dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { ElevenLabsClient } from '@elevenlabs/elevenlabs-js'
 import { cuadrosDe } from '../../src/lib/operacion-venganza/escena1.js'
+import { agregarCrackle } from './crackle.mjs'
 
 const PUBLICO = fileURLToPath(new URL('../../public', import.meta.url))
 
@@ -84,37 +94,61 @@ const ambiente = (nivel, texto, detalles) => ({ nivel, segundos: 10, bucle: true
 const SIN_EVENTOS = 'steady and even, with no distinct events'
 const EN_CUBIERTA = ['gaviota-1', 'gaviota-2', 'gaviota-3', 'rafaga-en-cubierta']
 
-// Cada caza suena como el de verdad, en todo lo que se oye de él: volando
-// junto a la cámara, al pasar y al aterrizar. El A-10 de moby silba.
-export const CAZAS = {
-  a10: "an A-10 Warthog military attack jet's two TF34 turbofan jet engines: a powerful, loud, broadband jet roar with a deep thundering rumble and the Warthog's famous piercing, high-pitched turbine whistle on top, a real fighter jet, jet turbines only, never a propeller or piston engine",
-  hornet: "an F/A-18 Hornet's two F404 turbofans: a powerful, sharp, smooth jet roar with a clean high turbine whine",
-  f22: "an F-22 Raptor's two F119 engines: a deep, thunderous, crackling roar, enormously powerful",
-  tomcat: "an F-14 Tomcat's two TF30 turbofans: a deep, throaty roar with a rising metallic howl",
-}
-const motor = (caza) => ({
-  nivel: 'fuerte',
-  segundos: 6,
-  bucle: true,
-  fondo: true,
-  texto: `The sound of ${caza}, heard from a camera flying right alongside the jet: a steady, constant, powerful roar, no fly-by, no doppler, ${SIN_EVENTOS}`,
+// Cada caza suena como el de verdad, en todo lo que se oye de él (en el
+// Vault, «Sonido de los cazas»): el A-10 de moby silba (su fan) más de lo que
+// ruge, y es el más suave; el F/A-18C de duke ruge fuerte, áspero y agudo; el
+// F-22 de duky es el más fuerte, un trueno grave con crackle (DUKY: los dB
+// que le saca al Hornet a 300 m, y el crackle de crackle.mjs, que ElevenLabs
+// no hace); el F-14 de duck-one, grave y gutural.
+export const TOMCAT = "an F-14 Tomcat's two TF30 turbofans: a deep, throaty roar with a rising metallic howl"
+export const DUKY = { dB: 4, crackle: 0.35 }
+
+// Su motor: parejo de principio a fin, como desde otro caza que vuela a su
+// lado (lo que sube y baja lo pone el juego), y su capa `lejano`, a un
+// kilómetro, que el juego cruza con él según lo lejos que va
+// (src/lib/audio.js). ElevenLabs suele entregarlos como pasadas: se piden
+// como un zumbido uniforme, como los fondos.
+const aSuLado = (caza, timbre) =>
+  `A completely uniform, continuous jet engine drone recorded from a chase plane flying in formation right beside ${caza}, constant distance and constant power from the first second to the last: ${timbre}. Static like a background ambience, no fly-by, no doppler, no swells, no fades, no events`
+export const aUnKilometro = (caza, timbre) => ({
+  influencia: 0.9,
+  texto: `A constant, distant jet drone: ${caza} far away, about a kilometer from the listener, at a fixed distance over the open sea: ${timbre}, the same loudness from the first second to the last. Static like a background ambience, no fly-by, no doppler, no swells, no events`,
 })
+const motor = (texto, lejano, extra) => ({ nivel: 'fuerte', segundos: 8, bucle: true, fondo: true, variantes: 3, influencia: 0.85, texto, lejano, ...extra })
+// La capa lejana de un sonido va junto a él, con `-lejos` en el nombre.
+export const lejanaDe = (ruta) => ruta.replace(/\.mp3$/, '-lejos.mp3')
+
+// Los cañones rotativos, como los de verdad (en el Vault, «Sonido de los
+// cazas»), que rafagas.mjs arma tiro a tiro: los tiros por segundo de cada
+// uno (`cadencia`, uno por tubo suelto), lo que tardan en llegar a ella
+// (`arranca`, s), su tiro (la parte de rafagas/) y cómo frenan.
+// - El GAU-8 de moby (A-10): 3.900 tiros por minuto, el BRRRT.
+// - El M61A1 de duck-one (F-14): 6.000 por minuto.
+// - Los M61A2 de duky (F-22): 6.000 por minuto. El modelo del juego lleva
+//   uno por ala, y la compuerta se abre antes de disparar y se cierra
+//   después.
+export const CANONES = {
+  'gau-8': { cadencia: [65], arranca: 0.5, tiro: 'tiro-30', frena: 'frena-gau8' },
+  m61a1: { cadencia: [100], arranca: 0.3, tiro: 'tiro-20', frena: 'frena-m61' },
+  m61a2: { cadencia: [100, 102], arranca: 0.3, tiro: 'tiro-20', frena: 'frena-m61', compuerta: true },
+}
+// Lo parejo de una ráfaga repite los mismos tiros cada VUELTA s, desde que
+// terminó el arranque y se apagaron sus colas (la más larga, de lejos, dura
+// menos de COLA s): ese es el tramo que se repite mientras dispara.
+export const VUELTA = 2
+const COLA = 1
+export const tramoDe = (canon) => [CANONES[canon].arranca + COLA, CANONES[canon].arranca + COLA + VUELTA]
+
 // La ropa y las sillas, cuando alguien se mueve.
 const roce = (texto) => ({ nivel: 'susurro', segundos: 0.8, texto: `Starting right away: ${texto}` })
 // Sin nombrar a nadie: con una persona en el texto, el modelo le pone voz.
 const deDuckOne = (segundos, variantes, texto) => ({ nivel: 'suave', segundos, variantes, texto: `Starting right away: ${texto}` })
-// La pasada de un caza junto a la cámara, grabada como de verdad: crece desde
-// lejos, truena al pasar con su Doppler y se aleja, en `variantes` versiones.
-// Con `pico`, el juego la hace sonar con lo más fuerte justo cuando el caza
-// pasa más cerca (mezcla.mjs mide dónde está). Es de lo más fuerte del juego,
-// como el cañón de moby.
-export const pasadaDe = (caza, variantes = 5) => ({
-  nivel: 'estruendo',
-  variantes,
-  pico: true,
-  segundos: 4,
-  texto: `A real recording of ${caza} doing a fast, low fly-by right past the camera: the roar builds from far away, peaks as it passes close with a sharp doppler drop, then thunders away into the distance; jet turbines only, never a propeller or piston engine`,
-})
+// La pasada de un caza junto a la cámara, grabada como de verdad (`texto`):
+// crece desde lejos, truena al pasar con su Doppler y se aleja, en
+// `variantes` versiones. Con `pico`, el juego la hace sonar con lo más fuerte
+// justo cuando el caza pasa más cerca (mezcla.mjs mide dónde está). Es de lo
+// más fuerte del juego, como el cañón de moby.
+export const pasadaDe = (texto, variantes = 5) => ({ nivel: 'estruendo', variantes, pico: true, segundos: 4, texto })
 const DE_VERDAD = 'real field recording, no music, no cartoon, no video game sound'
 
 // Lo que se oye del portaaviones desde adentro, a cualquier hora.
@@ -169,20 +203,21 @@ export const COMUNES = {
     `Inside a fighter jet cockpit parked on an aircraft carrier deck: the engine idling with a steady turbine whine, soft avionics hum, sea wind muffled through the canopy, ${SIN_EVENTOS}`,
   ),
   // La cabina de cada uno suena como su caza: la de duck-one, vieja y
-  // destartalada; la de moby, un A-10 que ruge; la de duke, pulida, y la de
-  // duky, un caza experimental.
+  // destartalada; las otras, como las de verdad: en el A-10 silban los
+  // motores justo detrás; en el Hornet manda el aire acondicionado, y en el
+  // F-22, el retumbo grave de sus motores.
   cabina: ambiente('alto', `Inside an old fighter jet cockpit in flight: a slightly uneven engine drone, the airframe rattling and creaking, a soft radio static hiss, ${SIN_EVENTOS}`),
   'cabina-moby': ambiente(
     'alto',
-    `Inside the cockpit of a heavy A-10 attack jet in flight: a loud high-pitched turbofan whine, the rugged airframe vibrating and rattling, heavy and rough, ${SIN_EVENTOS}`,
+    `Inside the cockpit of an A-10 Warthog in flight, heard from the pilot's seat: the loud, steady high-pitched whine of the two TF34 fan engines mounted just behind the cockpit, a rushing hiss of air from the vents, the rugged airframe vibrating and rattling softly, ${SIN_EVENTOS}`,
   ),
   'cabina-duke': ambiente(
     'alto',
-    `Inside the cockpit of a sleek modern fighter jet in smooth flight: a quiet refined engine hum, smooth air, soft clean avionics tones, calm and polished, ${SIN_EVENTOS}`,
+    `Inside the cockpit of an F/A-18 Hornet in flight, heard from the pilot's seat: a strong, steady hiss of air conditioning from the vents, the muffled whine and roar of the two F404 engines through the airframe and the canopy, a faint avionics hum, ${SIN_EVENTOS}`,
   ),
   'cabina-duky': ambiente(
     'alto',
-    `Inside the cockpit of an experimental stealth fighter jet in flight: a deep powerful engine rumble with an eerie low pulsing energy hum underneath, futuristic, ${SIN_EVENTOS}`,
+    `Inside the cockpit of an F-22 Raptor in flight, heard from the pilot's seat: the deep, heavy rumble of the two F119 engines felt through the seat, a steady rushing hiss of air conditioning, wind over the canopy, a faint avionics hum, powerful, ${SIN_EVENTOS}`,
   ),
   sala: ambiente(
     'suave',
@@ -190,16 +225,19 @@ export const COMUNES = {
     ['radio-estatica'],
   ),
   cielo: ambiente('suave', `High altitude open sky: a steady powerful wind rushing past and a distant jet engine drone, airy and wide, ${SIN_EVENTOS}`),
-  // Las armas de Duky, que suenan en el combate y en las pantallas de las
-  // escenas 9 y 10, como las de verdad: su pasada, su cañón, sus misiles, su
-  // railgun prototipo, sus bombas que revientan y las balas que pasan cerca.
-  'pasada-duky': pasadaDe('an F-22 Raptor with its two F119 engines in afterburner: a deep, thunderous, crackling roar', 6),
-  'canon-f22': {
-    nivel: 'alto',
-    variantes: 3,
-    segundos: 0.5,
-    texto: `Starting right away: one very short burst from an F-22 Raptor's internal M61A2 20 mm cannon, heard from outside: a sharp snap of the gun bay door and a fast ripping buzz, then silence, ${DE_VERDAD}`,
+  // Duky y sus armas, que suenan en el combate y en las escenas 9 a 11 como
+  // las de verdad: su pasada, transónica (casi no se le oye venir y llega de
+  // golpe, con el caza), sus cañones (rafagas.mjs: los dos juntos, 3 dB más
+  // que uno), sus misiles, su railgun prototipo, sus bombas que revientan y
+  // las balas que pasan cerca.
+  'pasada-duky': {
+    ...pasadaDe(
+      'A real recording of an F-22 Raptor doing a transonic high-speed pass right past the camera: almost silent until the last instant, then the jet and its sound arrive at once in a violent tearing blast of air, deep crackling thunder ripping the sky with a huge doppler drop, rolling away behind it. Jet engines only, no explosion',
+      6,
+    ),
+    ...DUKY,
   },
+  'canon-f22': { nivel: 'alto', dB: 3, bucle: true, tramo: tramoDe('m61a2'), lejano: true },
   misil: {
     nivel: 'alto',
     variantes: 2,
@@ -229,9 +267,24 @@ export const COMUNES = {
     texto: 'Starting right away: a single supersonic bullet passing very close by: a sharp snapping crack and a short airy whoosh of displaced air, gone instantly, no impact, no ricochet, real recording',
   },
   // Cuando vuelan juntos suenan los dos motores a la vez: nunca un tercero.
-  'motor-a10': motor(CAZAS.a10),
-  'motor-hornet': motor(CAZAS.hornet),
-  'motor-f22': motor(CAZAS.f22),
+  'motor-moby': motor(
+    "An A-10 Warthog's two TF34 high-bypass turbofans recorded from a chase plane flying alongside at the same speed: a loud, piercing, high-pitched fan whine and whistle over a soft airy whooshing roar, like a giant hair dryer, very little low rumble. One long steady sound at constant power from start to end, no fly-by, no doppler, no swells, no fades, no events",
+    {
+      influencia: 0.8,
+      texto:
+        'An A-10 Warthog flying steadily about a kilometer away over the open sea: a thin, distant, high-pitched turbofan whistle with a faint airy hum, carried on the wind and wavering slightly, almost no rumble. One long steady sound from start to end, no fly-by, no doppler, no swells, no events',
+    },
+    { influencia: 0.8 },
+  ),
+  'motor-duke': motor(
+    aSuLado('an F/A-18 Hornet', 'the harsh, raspy roar of its two F404 turbofans with a sharp high-pitched edge, no whistle'),
+    aUnKilometro('an F/A-18 Hornet', 'a faint, constant, slightly harsh jet drone'),
+  ),
+  'motor-duky': motor(
+    aSuLado('an F-22 Raptor', 'the deep, thunderous roar of its two F119 engines full of sharp crackles and pops like ripping canvas'),
+    aUnKilometro('an F-22 Raptor', 'a deep, heavy, constant jet drone with a faint crackling texture'),
+    DUKY,
+  ),
 
   'gaviota-1': { nivel: 'suave', segundos: 1.5, azar: [10, 26], texto: 'A single seagull cries twice overhead, outdoors with sea wind' },
   'gaviota-2': { nivel: 'suave', segundos: 1.5, azar: [12, 30], texto: 'Two seagulls squawk briefly in the distance over the sea' },
@@ -260,15 +313,6 @@ export const COMUNES = {
     bucle: true,
     variantes: 4,
     texto: 'Close-up recording: many small, light military medals jingling and clinking on a uniform chest as someone walks: a long, continuous, clearly audible shimmer of little metal pieces, bright and present, never heavy',
-  },
-  // En bucle, ElevenLabs deja un silencio entre ráfagas: se pide sin bucle y se
-  // repite solo su `tramo` parejo.
-  disparos: {
-    nivel: 'alto',
-    segundos: 4,
-    bucle: true,
-    tramo: [0.2, 2.2],
-    texto: "Constant, steady, sustained machine gun fire from the very first instant to the very last: a fighter jet's rotary cannon roaring in one unbroken stream, no silence, no pauses, no build-up, spent casings rattling, realistic",
   },
   gafas: { nivel: 'susurro', segundos: 2.5, texto: 'Sunglasses folded and unfolded with a crisp plastic hinge click' },
   silla: { nivel: 'suave', segundos: 2.1, texto: 'A heavy office chair swivels and rolls back on a hard floor as someone stands up' },
@@ -365,6 +409,11 @@ export const sonidosDe = (TOMAS, conMusica) => {
         tramo: sonido.tramo ?? pedido.tramo,
         variantes: pedido.variantes,
         pico: pedido.pico,
+        golpe: pedido.golpe,
+        lejano: pedido.lejano,
+        dB: pedido.dB,
+        crackle: pedido.crackle,
+        influencia: pedido.influencia,
         textoSolo: pedido.textoSolo,
         azar: pedido.azar,
         texto: pedido.texto,
@@ -393,25 +442,31 @@ const pedir = (cliente, { texto, segundos, bucle, tramo, textoSolo, influencia =
     outputFormat: 'mp3_44100_96',
   })
 
-// Pide cada sonido de la lista (con su `ruta` en public) una vez: sin nombres
-// en la línea de comandos, los que faltan; con nombres, esos.
+// Pide cada sonido de la lista (con su `ruta` en `base`, public si no lo
+// dice) una vez, con sus versiones y su capa lejana si tiene texto: sin
+// nombres en la línea de comandos, los que faltan; con nombres, esos. Al que
+// lleva `crackle` se le pone el suyo (crackle.mjs).
 // Las rutas de las versiones de un sonido: la primera es la suya.
 export const variantesDe = (ruta, variantes = 1) => Array.from({ length: variantes }, (_, i) => (i ? ruta.replace(/\.mp3$/, `-${i + 1}.mp3`) : ruta))
 
-export async function escribir(sonidos) {
+export async function escribir(sonidos, base = PUBLICO) {
   const nombres = process.argv.slice(2)
   const cliente = new ElevenLabsClient()
   const hechos = new Set()
   for (const sonido of sonidos) {
     if (!sonido.texto) continue
-    for (const [i, ruta] of variantesDe(sonido.ruta, sonido.variantes).entries()) {
-      const archivo = PUBLICO + ruta
-      const nombre = i ? `${sonido.nombre}-${i + 1}` : sonido.nombre
+    const pedidos = [
+      ...variantesDe(sonido.ruta, sonido.variantes).map((ruta, i) => [ruta, i ? `${sonido.nombre}-${i + 1}` : sonido.nombre, sonido]),
+      ...(sonido.lejano?.texto ? [[lejanaDe(sonido.ruta), `${sonido.nombre}-lejos`, { ...sonido, ...sonido.lejano }]] : []),
+    ]
+    for (const [ruta, nombre, pedido] of pedidos) {
+      const archivo = base + ruta
       if (hechos.has(archivo)) continue
       hechos.add(archivo)
       if (nombres.length ? !nombres.includes(nombre) : existsSync(archivo)) continue
       await mkdir(dirname(archivo), { recursive: true })
-      await writeFile(archivo, await pedir(cliente, sonido))
+      await writeFile(archivo, await pedir(cliente, pedido))
+      if (pedido.crackle) agregarCrackle(archivo, pedido.crackle, { pasada: pedido.pico })
       console.log(nombre)
     }
   }

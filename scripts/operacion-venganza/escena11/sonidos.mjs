@@ -26,7 +26,7 @@ export const SONIDOS = [
   // mientras sacan a duky y se apaga despacio mientras se lo llevan.
   {
     toma: 'aterriza',
-    nombre: 'motor-f22',
+    nombre: 'motor-duky',
     entra: 0.4,
     lejos: [[0, 0.78], [7.2, 0.6], [13, 0.43], [20, 0.26], [24, 0.23]],
     tono: [[0, 1.08], [7.2, 1.05], [16, 0.95], [24, 0.85], [32, 0.8]],
@@ -39,9 +39,9 @@ export const SONIDOS = [
     segundos: 3,
     texto: 'Starting right away with the impact: the main wheels of a heavy stealth fighter slam onto an aircraft carrier deck, a hard thump and a sharp screech of rubber tires, the arresting wire snapping taut with a metallic twang, then a rolling rumble fading out, no engine',
   },
-  { toma: 'saca', nombre: 'motor-f22', lejos: 0.15, tono: 0.8, entra: 0.3 },
-  { toma: 'cubierta', nombre: 'motor-f22', lejos: [[0, 0.3], [24, 0.7]], tono: [[0, 0.8], [24, 0.55]], entra: 0.3 },
-  { toma: 'borde', nombre: 'motor-f22', lejos: [[0, 0.7], [32, 1]], tono: [[0, 0.55], [32, 0.35]], entra: 0.3 },
+  { toma: 'saca', nombre: 'motor-duky', lejos: 0.15, tono: 0.8, entra: 0.3 },
+  { toma: 'cubierta', nombre: 'motor-duky', lejos: [[0, 0.3], [24, 0.7]], tono: [[0, 0.8], [24, 0.55]], entra: 0.3 },
+  { toma: 'borde', nombre: 'motor-duky', lejos: [[0, 0.7], [32, 1]], tono: [[0, 0.55], [32, 0.35]], entra: 0.3 },
   { toma: 'saca', nivel: 'medio', texto: 'A cockpit canopy opens with a hydraulic hiss, and a rubber duck toy squeaks as it is lifted out' },
   paso('cubierta', 'marinero', 'paso-marinero-cubierta'),
   // Lo deja en el borde en el cuadro 17,6 y se vuelve.

@@ -12,8 +12,8 @@ const SALIDAS = [[0, -1.5], [-1.3, -0.4], [1.3, -0.4]]
  * Embestidas de `periodo` s: el caza `c` aparece en el horizonte, se acerca
  * de frente hacia donde está quien juega y se encabrita por encima de la
  * cámara; con `variada`, cada vez sale de otra forma, una tras otra
- * (`SALIDAS`). `desde` corre la primera (con 4,3 de 6 empieza
- * encabritándose, desde donde quedó tras el diálogo); `clave` guarda la
+ * (`SALIDAS`). `desde` corre la primera (con 4,3 de 6, la vista empieza con
+ * el caza encabritándose, desde donde venía); `clave` guarda la
  * vuelta en `s`, una por caza. Con `tonel`, a media aproximación da una
  * vuelta sobre su eje, hacia un lado distinto cada vez. Cada una empieza con
  * el aviso de choque, y su pasada suena con lo más fuerte cuando se
@@ -58,7 +58,7 @@ const RUPTURAS = [
 ]
 
 // Los dos en formación, hacia (x, y) a `a` m: el ala a la derecha del líder.
-export function juntos([lider, ala], x, y, a, firmeza) {
+function juntos([lider, ala], x, y, a, firmeza) {
   lider.ir(x, y, a, firmeza, [-JUNTOS / 2, 0])
   ala.ir(x, y, a, firmeza, [JUNTOS / 2, 0])
 }
@@ -68,9 +68,8 @@ export function juntos([lider, ala], x, y, a, firmeza) {
  * en el horizonte y vienen hacia quien juega como en una embestida; en
  * `SE_SEPARAN`, antes de llegar, se separan como dice la ruptura que toca, una
  * tras otra (`RUPTURAS`), y cada uno pasa junto a la cámara por su lado, con
- * su pasada. `desde` corre la primera, que parte de donde los dejó el
- * diálogo (`juntos`, en el horizonte). Devuelve en qué parte de la carga va,
- * de 0 a 1.
+ * su pasada. `desde` corre la primera, que con 0 empieza en el horizonte.
+ * Devuelve en qué parte de la carga va, de 0 a 1.
  */
 export function enFormacion([lider, ala], t, s, j, { periodo = 6, desde = 0 } = {}) {
   const u = ((t + desde) % periodo) / periodo

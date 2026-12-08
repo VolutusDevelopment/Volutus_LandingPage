@@ -20,7 +20,8 @@
 import { spawnSync } from 'node:child_process'
 import { existsSync, writeFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
-import { NIVELES, rutaDeSonido, rutaDeSonidoDeCombate, sonidosDe, variantesDe } from './sonidos.mjs'
+import { MUESTRAS, leer } from './pcm.mjs'
+import { NIVELES, lejanaDe, rutaDeSonido, rutaDeSonidoDeCombate, sonidosDe, variantesDe } from './sonidos.mjs'
 import { SONIDOS as DEL_COMBATE } from './combate/sonidos.mjs'
 import { SONIDOS as DE_NOSOTROS, rutaDeSonidoDeNosotros } from './nosotros/sonidos.mjs'
 import { MUSICA, rutaDeMusica } from './musica.mjs'
@@ -40,26 +41,26 @@ const medir = (ruta) => {
   return integrada > -70 ? integrada : Number(/mean_volume: (-?[\d.]+) dB/.exec(ffmpeg(ruta, 'volumedetect'))[1])
 }
 const medido = new Map()
-const gananciaDe = (ruta, nivel) => {
+// A cuántos LUFS queda un sonido: los de su `nivel`, más sus `dB` (el F-22,
+// que suena más fuerte que los otros cazas).
+const lufsDe = ({ nivel = 'medio', dB = 0 }) => NIVELES[nivel] + dB
+const redondear = (x) => Math.round(x * 1000) / 1000
+const gananciaDe = (ruta, lufs) => {
   if (!existsSync(PUBLICO + ruta)) {
     errores.push(`Falta ${ruta}`)
     return 1
   }
   if (!medido.has(ruta)) medido.set(ruta, medir(ruta))
-  return Math.round(Math.min(8, 10 ** ((NIVELES[nivel] - medido.get(ruta)) / 20)) * 1000) / 1000
+  return redondear(Math.min(8, 10 ** ((lufs - medido.get(ruta)) / 20)))
 }
 
 // El sonido de un archivo, en valores absolutos, a MUESTRAS por segundo.
-const MUESTRAS = 44100
-const muestras = (ruta) => {
-  const { stdout } = spawnSync('ffmpeg', ['-v', 'quiet', '-i', PUBLICO + ruta, '-ac', '1', '-ar', String(MUESTRAS), '-f', 'f32le', '-'], { maxBuffer: 1e8 })
-  return new Float32Array(stdout.buffer, stdout.byteOffset, stdout.length / 4).map(Math.abs)
-}
+const muestras = (ruta) => leer(PUBLICO + ruta).map(Math.abs)
 const enSegundos = (i) => Math.max(0, Math.round((i / MUESTRAS) * 1000) / 1000)
-// Dónde golpea un efecto corto (un paso, un roce), en segundos: ElevenLabs
-// los entrega con un poco de silencio antes, y el golpe tiene que caer en su
-// cuadro. Es lo primero que llega a un tercio del pico, menos 10 ms para no
-// comerse el ataque.
+// Dónde golpea un efecto corto (un paso, un roce) o uno largo con `golpe`, en
+// segundos: ElevenLabs los entrega con un poco de silencio antes, y el golpe
+// tiene que caer en su cuadro. Es lo primero que llega a un tercio del pico,
+// menos 10 ms para no comerse el ataque.
 const ataqueDe = (ruta) => {
   if (!existsSync(PUBLICO + ruta)) return 0
   const x = muestras(ruta)
@@ -82,29 +83,37 @@ const picoDe = (ruta) => {
 }
 
 // Cada sonido, por la ruta de su primera versión: sus versiones con su
-// ganancia, dónde golpean si son cortos, dónde suenan más fuerte si lo pide su
-// `pico`, y cómo se repite.
+// ganancia, su capa lejana si la tiene (`lejano`), dónde golpean si son cortos
+// o lo pide su `golpe`, dónde suenan más fuerte si lo pide su `pico`, y cómo
+// se repite. Queda al nivel con que se agregó primero; `escalaDe` dice cuánto
+// subir o bajar uno que lo pide a otro (un motor de las escenas en el
+// combate).
 const crearSonidos = () => {
   const sonidos = {}
-  const agregar = (ruta, { variantes, nivel = 'medio', tramo, segundos, bucle, fondo, pico }) => {
+  const objetivo = {}
+  const agregar = (ruta, sonido) => {
+    const { variantes, tramo, segundos, bucle, fondo, pico, golpe, lejano } = sonido
     const rutas = variantesDe(ruta, variantes)
-    const golpes = segundos <= CORTO && !bucle && !fondo ? rutas.map(ataqueDe) : []
+    const golpes = (golpe || segundos <= CORTO) && !bucle && !fondo ? rutas.map(ataqueDe) : []
+    objetivo[ruta] ??= lufsDe(sonido)
     sonidos[ruta] ??= {
       r: rutas,
-      g: rutas.map((r) => gananciaDe(r, nivel)),
+      g: rutas.map((r) => gananciaDe(r, objetivo[ruta])),
+      ...(lejano && { l: lejanaDe(ruta), gl: gananciaDe(lejanaDe(ruta), objetivo[ruta]) }),
       ...(golpes.some(Boolean) && { o: golpes }),
       ...(pico && { p: rutas.map(picoDe) }),
       ...(tramo && { t: tramo }),
     }
     return ruta
   }
-  return [sonidos, agregar]
+  const escalaDe = (ruta, sonido) => redondear(10 ** ((lufsDe(sonido) - objetivo[ruta]) / 20))
+  return [sonidos, agregar, escalaDe]
 }
 
 // Solo lo que no es lo de siempre, para que el manifiesto pese poco.
 const sinVacios = (objeto) => Object.fromEntries(Object.entries(objeto).filter(([, valor]) => valor !== undefined && valor !== false && valor !== 0))
 
-const [sonidos, agregar] = crearSonidos()
+const [sonidos, agregar, escalaDe] = crearSonidos()
 const musica = (nombre) => agregar(rutaDeMusica(nombre), MUSICA[nombre])
 
 const escenas = {}
@@ -143,7 +152,11 @@ for (const numero of ESCENAS) {
 }
 
 const nombres = Object.fromEntries(
-  Object.entries(DEL_COMBATE).map(([nombre, sonido]) => [nombre, sinVacios({ s: agregar(sonido.ruta ?? rutaDeSonidoDeCombate(nombre), sonido), b: sonido.bucle, f: sonido.fondo })]),
+  Object.entries(DEL_COMBATE).map(([nombre, sonido]) => {
+    const ruta = agregar(sonido.ruta ?? rutaDeSonidoDeCombate(nombre), sonido)
+    const escala = escalaDe(ruta, sonido)
+    return [nombre, sinVacios({ s: ruta, b: sonido.bucle, f: sonido.fondo, n: escala !== 1 && escala })]
+  }),
 )
 for (const nombre of ['combate-1', 'combate-2', 'combate-3']) nombres[nombre] = { s: musica(nombre), b: true }
 

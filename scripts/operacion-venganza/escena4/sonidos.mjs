@@ -12,7 +12,12 @@ const caminata = caminataDe(4)
 // Toca la cubierta en u = 0,58 de su tira (POV.toca en tomas.mjs), el cuadro
 // 25; el chirrido del aterrizaje empieza 0,2 s después del suyo.
 export const SONIDOS = [
-  { toma: 'aproximacion', nivel: 'alto', texto: 'A jet fighter approaches an aircraft carrier to land, the engine roar growing louder over the sea' },
+  // Los TF30 del Tomcat a potencia de aproximación, graves, con su aullido.
+  {
+    toma: 'aproximacion',
+    nivel: 'alto',
+    texto: 'An F-14 Tomcat approaches an aircraft carrier to land, heard from behind over the sea: the deep throaty roar of its two TF30 engines at approach power with a metallic howl, growing louder',
+  },
   { toma: 'aproximacion', nombre: 'mar' },
   { toma: 'aterrizaje', nombre: 'cabina' },
   {

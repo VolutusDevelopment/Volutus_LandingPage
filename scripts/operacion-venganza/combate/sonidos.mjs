@@ -7,34 +7,21 @@
 //
 //   node --env-file=.env.local scripts/operacion-venganza/combate/sonidos.mjs [nombre…]
 
-import { COMUNES, escribir, pasadaDe, rutaDeSonido, rutaDeSonidoDeCombate } from '../sonidos.mjs'
+import { COMUNES, DUKY, aUnKilometro, escribir, pasadaDe, rutaDeSonido, rutaDeSonidoDeCombate, tramoDe } from '../sonidos.mjs'
 
-// Cada caza suena como el de verdad: su motor, en hasta tres versiones que se
-// turnan (el juego le cambia el volumen, el filtro y el tono según dónde va), y su
-// pasada junto a la cámara (`pasadaDe`, en ../sonidos.mjs). El motor tiene
-// que ser parejo de principio a fin: lo que sube y baja lo pone el juego, y
-// uno que crece solo suena como una pasada que no se ve. Se pide con más
-// `influencia` (cuánto se apega al texto): con la de siempre, ElevenLabs lo
-// entregaba como una pasada, y aun así no siempre sale parejo: Duck-One
-// tiene dos versiones y Duky una, las que salieron parejas en tres rondas.
-// Cada caza suena igual en su motor y en su pasada, y su texto entra entero
-// en los 450 caracteres de ElevenLabs.
+// Cada caza suena como el de verdad (CAZAS, en ../sonidos.mjs): su motor, en
+// hasta tres versiones que se turnan (el juego le cambia el volumen, el
+// filtro, el tono y su capa lejana según dónde va), y su pasada junto a la
+// cámara (`pasadaDe`). Los motores de moby, duke y duky son los de las
+// escenas, más bajos: en la pelea suena todo a la vez. El de duck-one es
+// suyo: dos versiones parejas, con su capa lejana.
 const TOMCAT = 'an F-14 Tomcat with its two TF30 turbofans: a deep, throaty roar with a metallic howl'
-const WARTHOG = "an A-10 Warthog with its two TF34 turbofans: a heavy roar with the Warthog's famous high-pitched whistle"
-const HORNET = 'an F/A-18 Hornet with its two F404 turbofans: a sharp, smooth roar with a clean turbine whine'
-const RAPTOR = 'an F-22 Raptor with its two F119 engines: a deep, powerful jet roar'
-const motor = (grupo, caza, variantes = 3) => ({
-  grupo,
-  nivel: 'medio',
-  fondo: true,
-  bucle: true,
-  variantes,
-  influencia: 0.8,
-  cuando: 'Su motor, mientras está en la vista: más fuerte cerca, más agudo al acercarse.',
-  segundos: 8,
-  texto: `${caza}, recorded from a chase plane flying alongside at the same speed: one long, steady jet roar at constant power and volume from start to end, jet engines only, no fly-by, no doppler, no swells, no fades, no events`,
-})
+const enLaPelea = (grupo, sonido) => ({ grupo, cuando: 'Su motor, mientras está en la vista: más fuerte y más claro cerca, más agudo al acercarse.', ...sonido, nivel: 'medio' })
 const pasada = (grupo, sonido) => ({ grupo, cuando: 'Cada pasada junto a la cámara, en la portada y en la pelea.', ...sonido })
+// Cada cañón rotativo, armado tiro a tiro a su cadencia de verdad
+// (../rafagas.mjs): arranca, repite su tramo mientras dispara y, al soltar el
+// gatillo, suena lo que sigue a su tramo; de lejos, con su capa lejana.
+const canon = (grupo, cual, sonido) => ({ grupo, bucle: true, tramo: tramoDe(cual), lejano: true, ...sonido })
 
 export const GRUPOS = ['El cielo', 'Todos los cazas', 'Duck-One', 'Moby-Duck', 'Duke SkyDucker', 'Duky', 'Quien juega', 'Las ventanas']
 
@@ -78,7 +65,7 @@ export const SONIDOS = {
     textoSolo: true,
     texto: 'A fighter jet cockpit collision warning: two fast, urgent, high-pitched electronic beeps',
   },
-  'se-va': { grupo: 'Todos los cazas', nivel: 'alto', cuando: 'Al ganar, los cazas se van.', ruta: rutaDeSonido(10, 'retirada') },
+  'se-va': { grupo: 'Todos los cazas', nivel: 'alto', dB: DUKY.dB, cuando: 'Al ganar, los cazas se van.', ruta: rutaDeSonido(10, 'retirada') },
   bengalas: {
     grupo: 'Todos los cazas',
     nivel: 'medio',
@@ -89,16 +76,22 @@ export const SONIDOS = {
   },
   estalla: { grupo: 'Todos los cazas', cuando: 'Una bomba de racimo que revienta delante del caza.', ...COMUNES.estalla },
 
-  'motor-duck-one': motor('Duck-One', TOMCAT, 2),
-  'pasada-duck-one': pasada('Duck-One', pasadaDe(TOMCAT)),
-  ametralladora: {
-    grupo: 'Duck-One',
-    nivel: 'alto',
-    variantes: 4,
-    cuando: 'Cada ráfaga, mal apuntada.',
-    segundos: 0.6,
-    texto: `Starting right away: one short burst from an F-14 Tomcat's M61 Vulcan 20 mm rotary cannon, heard from outside the jet: a ripping, buzzing roar of about a third of a second, then silence, real field recording, no music, no cartoon, no video game sound`,
-  },
+  'motor-duck-one': enLaPelea('Duck-One', {
+    fondo: true,
+    bucle: true,
+    variantes: 2,
+    influencia: 0.8,
+    segundos: 8,
+    texto: `${TOMCAT}, recorded from a chase plane flying alongside at the same speed: one long, steady jet roar at constant power and volume from start to end, jet engines only, no fly-by, no doppler, no swells, no fades, no events`,
+    lejano: aUnKilometro('an F-14 Tomcat', 'a deep, throaty, constant jet drone with a faint metallic tone'),
+  }),
+  'pasada-duck-one': pasada(
+    'Duck-One',
+    pasadaDe(
+      `A real recording of ${TOMCAT} doing a fast, low fly-by right past the camera: the roar builds from far away, peaks as it passes close with a sharp doppler drop, then thunders away into the distance; jet turbines only, never a propeller or piston engine`,
+    ),
+  ),
+  ametralladora: canon('Duck-One', 'm61a1', { nivel: 'alto', cuando: 'Mientras dispara su M61A1 de 20 mm, 6.000 tiros por minuto, mal apuntado.' }),
   bomba: {
     grupo: 'Duck-One',
     nivel: 'medio',
@@ -122,27 +115,16 @@ export const SONIDOS = {
     texto: 'Sea water spraying and hissing as a jet skims just above the waves, rushing wind',
   },
 
-  'motor-moby': motor('Moby-Duck', WARTHOG),
-  'pasada-moby': pasada('Moby-Duck', pasadaDe(WARTHOG)),
-  // Suena en bucle mientras dispara: su `tramo`, sin la subida del comienzo.
-  // Una ráfaga larga y pareja, que se repite en su `tramo` mientras dispara:
-  // 30 vueltas del traqueteo del BRRRT, para que no se note la unión.
-  'canon-gordo': {
-    grupo: 'Moby-Duck',
-    nivel: 'estruendo',
-    cuando: 'Mientras dispara el cañón de siete tubos, y nada más.',
-    segundos: 4,
-    influencia: 0.7,
-    tramo: [0.15, 1.73],
-    texto: "An A-10 Warthog's GAU-8 Avenger 30 mm Gatling cannon firing one long, sustained burst, heard from outside nearby: the iconic deep tearing BRRRRRRT buzzsaw roar at full volume from the very first instant to the very last, constant and unbroken for four seconds, no pause, no fade, real field recording",
-  },
-  'canon-enfria': {
-    grupo: 'Moby-Duck',
-    nivel: 'alto',
-    cuando: 'Al soltar el gatillo: el cañón deja de girar.',
-    segundos: 1.6,
-    texto: "Starting right away: an A-10 Warthog's GAU-8 cannon right after a burst: its seven barrels keep spinning and wind down with a fading hydraulic whir and a metallic clatter, the echo of the burst rolling away, real recording",
-  },
+  'motor-moby': enLaPelea('Moby-Duck', COMUNES['motor-moby']),
+  'pasada-moby': pasada(
+    'Moby-Duck',
+    pasadaDe(
+      'A real recording of an A-10 Warthog doing a low fly-by right past the camera: its piercing high-pitched turbofan whistle grows as it approaches, a soft airy whooshing roar as it passes close with a gentle doppler drop, then the whine fades away behind it. Slow and smooth, jet turbines only, never a propeller or piston engine',
+    ),
+  ),
+  // El BRRRT: 3.900 tiros por minuto, 65 por segundo. Llega a su cadencia en
+  // medio segundo, y al soltar, los siete tubos siguen girando y frenan.
+  'canon-gordo': canon('Moby-Duck', 'gau-8', { nivel: 'estruendo', cuando: 'Mientras dispara el GAU-8 de 30 mm, de siete tubos.' }),
   cohete: {
     grupo: 'Moby-Duck',
     nivel: 'alto',
@@ -152,20 +134,18 @@ export const SONIDOS = {
     texto: `Starting right away: a single Hydra 70 unguided rocket fired from an A-10's rocket pod: a sharp ignition crack and a fierce hissing rocket motor roar rushing away, no explosion, real field recording, no music, no cartoon, no video game sound`,
   },
 
-  'motor-duke': motor('Duke SkyDucker', HORNET),
-  'pasada-duke': pasada('Duke SkyDucker', pasadaDe('an F/A-18 Hornet with its two F404 turbofans in afterburner: a loud, powerful, sharp roar with a clean turbine whine')),
+  'motor-duke': enLaPelea('Duke SkyDucker', COMUNES['motor-duke']),
+  'pasada-duke': pasada(
+    'Duke SkyDucker',
+    pasadaDe(
+      'A real recording of an F/A-18 Hornet doing a fast, low fly-by right past the camera: a sharp howling roar builds quickly, a harsh raspy blast as it passes close with a sharp doppler drop, then the roar rumbles away with a crackle. Jet turbines only, never a propeller or piston engine',
+    ),
+  ),
   destello: { grupo: 'Duke SkyDucker', cuando: 'Los destellos que lo rodean mientras posa.', ...COMUNES.destello },
 
-  'motor-duky': motor('Duky', RAPTOR, 1),
+  'motor-duky': enLaPelea('Duky', COMUNES['motor-duky']),
   'pasada-duky': pasada('Duky', COMUNES['pasada-duky']),
-  'canon-f22': { grupo: 'Duky', cuando: 'Cada ráfaga de sus balas violeta.', ...COMUNES['canon-f22'] },
-  anillo: {
-    grupo: 'Todos los cazas',
-    nivel: 'alto',
-    cuando: 'Los anillos de balas: seis o más a la vez.',
-    segundos: 1,
-    texto: `Starting right away: a one-second burst from a fighter jet's M61A2 Vulcan 20 mm rotary cannon swept across the sky: one continuous ripping roar that stops abruptly, real field recording, no music, no cartoon, no video game sound`,
-  },
+  'canon-f22': { grupo: 'Duky', cuando: 'Mientras disparan sus dos M61A2 de 20 mm (uno por ala) sus balas violeta.', ...COMUNES['canon-f22'] },
   misil: { grupo: 'Duky', cuando: 'Cada misil guiado que lanza.', ...COMUNES.misil },
   fijado: {
     grupo: 'Duky',
@@ -192,14 +172,16 @@ export const SONIDOS = {
     segundos: 0.8,
     texto: 'A heavy crunchy retro video game damage hit with a low boom',
   },
-  roce: { grupo: 'Quien juega', cuando: 'Un tiro desde el fondo que pasa cerca sin dar.', ...COMUNES.roce },
-  zumbido: {
+  // Las balas pasan a Mach 3: no silban, restallan, y antes de que llegue el
+  // estampido del cañón.
+  roce: { grupo: 'Quien juega', cuando: 'Una bala de 20 mm que pasa rozando sin dar.', ...COMUNES.roce },
+  'chasquido-30': {
     grupo: 'Quien juega',
     nivel: 'medio',
     variantes: 4,
-    cuando: 'Una bala que pasa rozando sin dar.',
+    cuando: 'Una bala de 30 mm de Moby que pasa rozando sin dar.',
     segundos: 0.5,
-    texto: 'A single bullet whizzing very close past the ear: a sharp, fast zip, gone instantly',
+    texto: 'Starting right away: one heavy 30 mm cannon round passing very close by at supersonic speed: a loud, deep, violent snapping crack and a short heavy whoosh of displaced air, gone instantly. No impact, no ricochet, real recording',
   },
   pausa: {
     grupo: 'Quien juega',
@@ -261,7 +243,7 @@ export const SONIDOS = {
 }
 
 // Los nuevos van primero los más necesarios, por si se acaban los créditos.
-const ORDEN = ['pasada-duky', 'pasada-moby', 'pasada-duke', 'pasada-duck-one', 'canon-gordo', 'canon-enfria', 'rayo-carga', 'rayo', 'canon-f22', 'aire', 'roce', 'bengalas', 'estalla', 'torpe']
+const ORDEN = ['pasada-duky', 'pasada-moby', 'pasada-duke', 'motor-duck-one', 'chasquido-30', 'rayo-carga', 'rayo', 'aire', 'roce', 'bengalas', 'estalla', 'torpe']
 const posicion = (nombre) => (ORDEN.includes(nombre) ? ORDEN.indexOf(nombre) : -1)
 
 if (import.meta.main)

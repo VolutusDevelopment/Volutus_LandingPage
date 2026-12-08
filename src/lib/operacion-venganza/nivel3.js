@@ -58,7 +58,6 @@ export const VISTAS = [
     fondo: 0,
     dur: 16,
     lineas: [{ texto: 'El Fantasma Amarillo sale del sol, sin un sonido.' }, { texto: 'El radar emite un pitido.' }],
-    presenta: (j) => j.cazas.duky.ir(j.w * 0.72, j.h * 0.28, 110, 6),
     // Cruza casi a la altura de quien juega, ametrallando su fila.
     mover(t, s, j) {
       ametralla(j.cazas.duky, t, s, j, { periodo: 3, desde: 0.68, arriba: j.h * 0.12, cuanto: [0.85, 1], a: 100 })
@@ -86,7 +85,6 @@ export const VISTAS = [
       },
       { quien: TORRE, texto: 'Fantasma Amarillo, ese armamento es experimental. Úselo con moderación.' },
     ],
-    presenta: (j) => j.cazas.duky.ir(j.w * 0.5, j.h * 0.36, 260, 5),
     mover(t, s, j) {
       s.u = embestida(j.cazas.duky, t, s, j, { periodo: 4.8, tonel: true })
     },
@@ -108,7 +106,6 @@ export const VISTAS = [
     fondo: 0,
     dur: 18,
     lineas: [{ texto: 'Duky baja a ras del mar y abre las compuertas del caza.' }, { texto: 'Misiles de seguimiento.' }],
-    presenta: (j) => j.cazas.duky.ir(j.w * 0.3, j.h * 0.25, 130, 6),
     mover(t, s, j) {
       ametralla(j.cazas.duky, t, s, j, { periodo: 3, desde: 0.34, arriba: j.h * 0.24, cuanto: [0.6, 1], a: 115 })
     },
@@ -135,7 +132,6 @@ export const VISTAS = [
     fondo: 0,
     dur: 18,
     lineas: [{ texto: 'Duky pone el caza de filo, y el horizonte queda de pie.' }, { quien: TORRE, texto: 'Fantasma Amarillo, confirme su posición.' }],
-    presenta: (j) => j.cazas.duky.ir(j.w * 0.7, j.h * 0.3, 110, 6),
     mover(t, s, j) {
       ametralla(j.cazas.duky, t, s, j, { periodo: 2.8, desde: 0.68, arriba: j.h * 0.22, cuanto: [0.6, 1], a: 100 })
     },
@@ -157,7 +153,6 @@ export const VISTAS = [
     camara: { yaw: 0, pitch: -3, roll: 180 },
     dur: 19,
     lineas: [{ texto: 'Duky vuela de espaldas. El mar queda arriba.' }, { quien: TORRE, texto: 'Fantasma Amarillo, ¿me recibe?' }, { texto: 'Silencio.' }],
-    presenta: (j) => j.cazas.duky.ir(j.w * 0.5, j.h * 0.4, 260, 5),
     mover(t, s, j) {
       s.u = embestida(j.cazas.duky, t, s, j, { periodo: 4.6, tonel: true })
     },
@@ -183,7 +178,6 @@ export const VISTAS = [
     fondo: 0,
     dur: 22,
     lineas: [{ texto: 'Duky entra en barrena hacia el mar, girando sobre sí mismo.' }, { quien: TORRE, texto: 'Fantasma Amarillo, ¡suba! ¡Suba!' }],
-    presenta: (j) => j.cazas.duky.ir(j.w * 0.5, j.h * 0.4, 150, 5),
     mover(t, s, j) {
       const ang = 1.1 * t
       const c = j.cazas.duky

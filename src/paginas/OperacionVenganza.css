@@ -268,7 +268,9 @@
    menos `--banda` de alto. Abajo van los subtítulos, con su alto fijo: el texto
    cambia y nada se mueve. Arriba, en los extremos de la pantalla, «Saltar
    escena» y «Siguiente». Los dos finales de la escena 12 son un menú de
-   juego sobre el cuadro. */
+   juego sobre el cuadro. El combate iguala su pixel al de este cuadro y lo
+   calcula igual (`escalaDe`, en lib/operacion-venganza/flecha.js): si cambia
+   su tamaño o `--banda`, cambiarlo allá también. */
 .venganza {
   --banda: calc(7.5rem + 2 * var(--e-4));
 }

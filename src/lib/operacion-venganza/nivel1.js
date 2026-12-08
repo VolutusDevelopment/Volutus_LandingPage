@@ -8,13 +8,14 @@
  * Cada vista dice dónde mira la cámara (`camara`, en grados) y, si no va a 300
  * m ni a 150 m/s, a qué altura sobre el mar (`altura`, m) y a qué velocidad
  * (`velocidad`, m/s), cuánto dura el ataque (`dur`, s), qué se dice antes
- * (`lineas`), dónde espera el caza mientras tanto (`presenta`), cómo se mueve
- * (`mover`) y qué dispara (`disparar`). Las tres últimas reciben `j`, lo que el
- * combate les presta (ver `prestar` en
+ * (`lineas`), cómo se mueve el caza (`mover`) y qué dispara (`disparar`). Se
+ * mueve desde que empieza la vista, también mientras se habla, pero dispara
+ * solo en el ataque, que empieza al terminar de hablar. Las dos reciben el
+ * tiempo `t` desde que empezó lo suyo (la vista o el ataque, que también está
+ * en `j.ataque`), `s`, un objeto propio de la vista para recordar cosas, y
+ * `j`, lo que el combate les presta (ver `prestar` en
  * src/comportamiento/operacion-venganza/combate.js), con los cazas de `CAZAS`
- * en `j.cazas`, y las dos últimas el tiempo `t` desde que empezó el ataque y
- * `s`, un objeto propio de la vista para recordar cosas. Una vista con `cazas`
- * lleva solo esos; si no, todos.
+ * en `j.cazas`. Una vista con `cazas` lleva solo esos; si no, todos.
  *
  * El caza mira hacia donde se mueve en la pantalla; `avance` es la parte de
  * la velocidad de la cámara que conserva (0,35 si no lo dice) y `fondo`
@@ -78,7 +79,6 @@ export const VISTAS = [
       { texto: 'Duck-One llega a la zona de combate.' },
       { quien: DUCK_ONE, texto: 'Estimado hadbersario, procederé a ejecutar la Formasión Imperial de Triangulación Inbersa.' },
     ],
-    presenta: (j) => j.cazas.duckOne.ir(j.w * 0.72, j.h * 0.3, 110, 2.5),
     mover(t, s, j) {
       s.n = ametralla(j.cazas.duckOne, t, s, j, { periodo: 3.2, desde: 0.68, arriba: j.h * 0.22, cuanto: [0.55, 0.95], a: 95 })
     },
@@ -92,7 +92,8 @@ export const VISTAS = [
       if (s.n % 2 === 0) {
         if (j.cada(s, 'tiro', 0.5, t)) tirarOEvadir(c, s, j, t, torcido(c, j), (ang) => c.abanico(4, 0.45, 52, ang))
       } else if (encima(c, j) && j.cada(s, 'bomba', 0.4, t)) {
-        j.disparo(c.sx, c.sy, c.svx * 0.3, 6, { ay: 32, forma: 'bomba' }, c)
+        // Con lo que lleva el caza, que se mide en pixeles del lienzo.
+        j.disparo(c.sx, c.sy, (c.svx * 0.3) / j.unidad, 6, { ay: 32, forma: 'bomba' }, c)
       }
     },
   },
@@ -104,24 +105,21 @@ export const VISTAS = [
       { texto: 'Duck-One se aleja, da la vuelta y vuelve de frente.' },
       { quien: DUCK_ONE, texto: 'En los livros de combate, a esto se le conoce como sicocombate 101.' },
     ],
-    presenta: (j) => j.cazas.duckOne.ir(j.w * 0.5, j.h * 0.36, 260, 2),
     // Pasadas de 6 s: aparece en el horizonte, se acerca y se encabrita por
     // encima de la cámara. La primera empieza encabritándose.
     mover(t, s, j) {
-      embestida(j.cazas.duckOne, t, s, j, { tonel: true })
+      s.u = embestida(j.cazas.duckOne, t, s, j, { tonel: true })
     },
     // Tiros que llegan desde el fondo a donde estaba quien juega y, una vez
-    // por pasada, una fila o una columna entera que hay que dejar.
+    // por pasada, una columna o una fila entera, una y otra, que hay que dejar.
     disparar(t, s, j) {
-      const u = ((t + 4.3) % 6) / 6
       const c = j.cazas.duckOne
-      if (u < 0.2 || u > 0.68 || !c.enPantalla()) return
+      if (s.u < 0.2 || s.u > 0.68 || !c.enPantalla()) return
       if (j.cada(s, 'tiro', 0.85, t)) c.hondo(j.jugador.x + (Math.random() - 0.5) * 10, j.jugador.y + (Math.random() - 0.5) * 10)
-      const vuelta = Math.floor((t + 4.3) / 6)
-      if (u > 0.45 && s.linea !== vuelta) {
-        s.linea = vuelta
+      if (s.u > 0.45 && j.cada(s, 'linea', 6, t)) {
+        s.lineas = (s.lineas ?? 0) + 1
         const paso = Math.max(24, Math.min(j.w, j.h) / 5)
-        if (vuelta % 2) for (let y = paso / 2; y < j.h; y += paso) c.hondo(j.jugador.x, y, 1.8)
+        if (s.lineas % 2) for (let y = paso / 2; y < j.h; y += paso) c.hondo(j.jugador.x, y, 1.8)
         else for (let x = paso / 2; x < j.w; x += paso) c.hondo(x, j.jugador.y, 1.8)
       }
     },
@@ -136,7 +134,6 @@ export const VISTAS = [
       { texto: 'Entra viento desde el mar, en ráfagas.' },
       { quien: DUCK_ONE, texto: 'Aparentemente, por cambios en la conbergencia de la gravedad cósmica, esa bala no llegó a su objetivo.' },
     ],
-    presenta: (j) => j.cazas.duckOne.ir(j.w * 0.3, j.h * 0.25, 130, 2.5),
     mover(t, s, j) {
       ametralla(j.cazas.duckOne, t, s, j, { periodo: 3.5, desde: 0.34, arriba: j.h * 0.2, cuanto: [0.55, 0.95], a: 120 })
     },
@@ -162,7 +159,6 @@ export const VISTAS = [
     lineas: [
       { texto: { cursor: 'Duck-One sube y vuela en círculos sobre el cursor.', huella: 'Duck-One sube y vuela en círculos sobre el dedo.' } },
     ],
-    presenta: (j) => j.cazas.duckOne.ir(j.w * 0.5, j.h * 0.32, 170, 2),
     // Círculos a 140 m por encima, siempre a la misma altura, ladeado hacia dentro.
     mover(t, s, j) {
       j.cazas.duckOne.enMundo(enCirculo(0.9 * t), 6)
@@ -208,14 +204,14 @@ export const VISTAS = [
       },
       { quien: DUCK_ONE, texto: 'Ningún hadbersario escapa de mi Persecusión Rasante Imperial.' },
     ],
-    presenta: (j) => j.cazas.duckOne.ir(j.w * 0.5, j.h * 0.45, 100, 2),
-    // Se pone debajo de quien juega, tarde y pasándose. Cada 4,5 s toma
-    // impulso hacia atrás y embiste hacia arriba: el avión también pega.
+    // Se pone debajo de quien juega, tarde y pasándose. En el ataque, cada
+    // 4,5 s toma impulso hacia atrás y embiste hacia arriba: el avión también
+    // pega.
     mover(t, s, j) {
       const c = j.cazas.duckOne
-      const fase = (t + 1) % 4.5
-      const embiste = t > 2 && fase > 3.6
-      const impulso = t > 2 && fase > 3 && !embiste
+      const fase = (j.ataque + 1) % 4.5
+      const embiste = j.ataque > 2 && fase > 3.6
+      const impulso = j.ataque > 2 && fase > 3 && !embiste
       const y = embiste ? Math.max(j.h * 0.2, j.jugador.y) : j.h * (impulso ? 0.92 : 0.8)
       c.ir(j.jugador.x + 5, y, 100, embiste ? 4 : 2.5)
       s.embiste = embiste || impulso

@@ -23,7 +23,7 @@ const paso = pasosDe(6)
 export const SONIDOS = [
   // Vuelan juntos: suenan sus dos motores, como en la escena 5, y al
   // regresar la cámara va más atrás.
-  ...['motor-a10', 'motor-hornet'].flatMap((nombre) => [
+  ...['motor-moby', 'motor-duke'].flatMap((nombre) => [
     { toma: 'alarma', nombre, lejos: 0.2 },
     { toma: 'regresan', nombre, lejos: 0.45, entra: 1 },
   ]),
@@ -32,7 +32,6 @@ export const SONIDOS = [
     nombre: 'alarma-combustible',
     nivel: 'alto',
     bucle: true,
-    textoSolo: true,
     texto: 'A fighter jet cockpit low fuel warning: urgent repeating electronic beeps',
   },
   { tomas: DE_MOBY, nombre: 'cabina-moby' },
@@ -41,19 +40,19 @@ export const SONIDOS = [
   { toma: 'regresan', nombre: 'cielo' },
   { tomas: EN_CUBIERTA, nombre: 'cubierta' },
   // Cada uno aterriza con su motor, y sus ruedas chirrían a su manera: las
-  // del Hornet, livianas; las del A-10, pesadas. El chirrido empieza a fondo
-  // antes de su golpe (0,1 s el de duke y 0,5 s el de moby): va corrido para
-  // que empiece al tocar.
+  // del Hornet, livianas; las del A-10, pesadas. Los dos archivos chirrían
+  // tarde, pasado medio segundo: con `golpe`, el chirrido cae en el cuadro en
+  // que tocan.
   {
     toma: 'aterrizan',
-    nombre: 'motor-hornet',
+    nombre: 'motor-duke',
     entra: 0.3,
     lejos: [[0, 0.66], [2, 0.5], [3.6, 0.33], [4.5, 0.2], [5.5, 0.12], [6.5, 0.19], [8, 0.31], [10, 0.4], [12, 0.42]],
     tono: [[0, 1.1], [4.5, 1.08], [5.5, 1], [6.5, 0.92], [8, 0.9], [12, 0.85], [32, 0.8]],
   },
   {
     toma: 'aterrizan',
-    nombre: 'motor-a10',
+    nombre: 'motor-moby',
     entra: 0.3,
     lejos: [[0, 1], [10, 0.84], [14, 0.66], [16.8, 0.48], [18, 0.38], [20, 0.19], [21.5, 0.12], [23, 0.17], [25, 0.22], [28, 0.23]],
     tono: [[0, 1.1], [20, 1.08], [21.5, 1], [23, 0.92], [25, 0.88], [32, 0.82]],
@@ -62,22 +61,24 @@ export const SONIDOS = [
     toma: 'aterrizan',
     nombre: 'chirrido-duke',
     nivel: 'fuerte',
-    cuadros: [4.4],
+    cuadro: 3.6,
     segundos: 2.5,
+    golpe: true,
     texto: 'Starting right away with the impact: the main wheels of a light fighter jet hit an aircraft carrier deck, a sharp double chirp of rubber tires screeching and smoking, then the tires rumbling as they roll and fading out, no clack',
   },
   {
     toma: 'aterrizan',
     nombre: 'chirrido-moby',
     nivel: 'fuerte',
-    cuadros: [20.1],
+    cuadro: 16.8,
     segundos: 3,
+    golpe: true,
     texto: 'Starting right away with the impact: the heavy landing gear of a big attack jet slams onto an aircraft carrier deck, a deep heavy thump and a long loud squeal of burning rubber tires skidding, then a rolling rumble fading out, no clack',
   },
   { toma: 'saltito', nivel: 'suave', texto: 'A light cartoon hop and a soft tap landing on the rough surface of an aircraft carrier deck' },
-  { toma: 'saltito', nombre: 'motor-hornet', lejos: 0.1, tono: 0.8, entra: 0.3 },
-  { toma: 'saltito', nombre: 'motor-a10', lejos: [[0, 0.4], [24, 0.85]], tono: [[0, 0.82], [24, 0.45]], entra: 0.3 },
-  { toma: 'fuselaje', nombre: 'motor-hornet', lejos: 0.05, tono: 0.8, entra: 0.3 },
+  { toma: 'saltito', nombre: 'motor-duke', lejos: 0.1, tono: 0.8, entra: 0.3 },
+  { toma: 'saltito', nombre: 'motor-moby', lejos: [[0, 0.4], [24, 0.85]], tono: [[0, 0.82], [24, 0.45]], entra: 0.3 },
+  { toma: 'fuselaje', nombre: 'motor-duke', lejos: 0.05, tono: 0.8, entra: 0.3 },
   {
     toma: 'saltito',
     nombre: 'alas',
@@ -86,7 +87,7 @@ export const SONIDOS = [
     segundos: 2.6,
     texto: 'Starting right away: hydraulic actuators whirring steadily for two seconds as a parked fighter jet folds its wingtips up, then a soft solid clunk as they lock, and silence',
   },
-  { toma: 'abolladura', nombre: 'motor-hornet', lejos: [[0, 0.3], [31, 1]], tono: [[0, 0.8], [31, 0.35]], entra: 0.3 },
+  { toma: 'abolladura', nombre: 'motor-duke', lejos: [[0, 0.3], [31, 1]], tono: [[0, 0.8], [31, 0.35]], entra: 0.3 },
   {
     toma: 'abolladura',
     nombre: 'punetazo',

@@ -3,9 +3,11 @@
 //
 //   node --env-file=.env.local scripts/operacion-venganza/escena9/sonidos.mjs [nombre…]
 
-import { CAZAS, pasosDe, escribirSonidos } from '../sonidos.mjs'
+import { pasosDe, escribirSonidos } from '../sonidos.mjs'
 import { TOMAS } from '../../../src/lib/operacion-venganza/escena9.js'
 
+// Una ráfaga corta de los dos M61A2 de Duky (rafagas.mjs), con su capa lejana.
+const RAFAGA = { nombre: 'canon-f22-corta', nivel: 'alto', dB: 3, lejano: true }
 const EN_LA_SALA = ['monitores', 'pasando', 'metodologia', 'futuro', 'antes', 'mira', 'reflejo', 'nomegusta']
 
 const paso = pasosDe(9)
@@ -24,11 +26,14 @@ export const SONIDOS = [
   // fondo, el motor del F-22, y en cada corte lo que se ve, con las armas de
   // verdad. En `ataca`, cada toma dura 6 cuadros: la cabina disparando, desde
   // quien juega (las balas le pasan cerca), los misiles, la bomba que revienta
-  // a los 0,45 s, el railgun, que dispara a los 0,4 s, y a ras del mar.
-  { tomas: ['vuela', 'ataca', 'esquiva'], nombre: 'motor-f22' },
-  { toma: 'ataca', nombre: 'canon-f22', cuadros: [0, 1.5, 3, 4.5, 31, 33, 35] },
-  { toma: 'ataca', nombre: 'canon-f22', cuadros: [6, 8, 10], lejos: 0.4 },
-  { toma: 'ataca', nombre: 'roce', cuadros: [7.5, 9.5, 11] },
+  // a los 0,45 s, el railgun, que dispara a los 0,4 s, y a ras del mar. Cada
+  // vez que dispara, una ráfaga corta de sus dos cañones (rafagas.mjs); desde
+  // quien juega, las balas restallan antes de que llegue el estampido.
+  { tomas: ['vuela', 'ataca', 'esquiva'], nombre: 'motor-duky' },
+  { toma: 'ataca', ...RAFAGA, cuadros: [0], lejos: 0.2 },
+  { toma: 'ataca', nombre: 'roce', cuadros: [6, 6.5, 7, 8.5, 9] },
+  { toma: 'ataca', ...RAFAGA, cuadros: [7.5], lejos: 0.4 },
+  { toma: 'ataca', ...RAFAGA, cuadros: [31] },
   { toma: 'ataca', nombre: 'misil', cuadros: [12.7] },
   { toma: 'ataca', nombre: 'estalla', cuadros: [21] },
   { toma: 'ataca', nombre: 'rayo-carga', cuadros: [24] },
@@ -57,7 +62,8 @@ export const SONIDOS = [
     cuadro: 5,
     segundos: 3.5,
     entra: 0.2,
-    texto: `Inside the cockpit of ${CAZAS.f22} in flight: the pilot snaps the jet into a fast full aileron roll, the engines surging, the wind roar over the canopy rising and swirling around, the airframe creaking under the load, then leveling out smoothly`,
+    texto:
+      'Inside the cockpit of an F-22 Raptor in flight: the pilot snaps the jet into a fast full aileron roll, the deep rumble of the two F119 engines surging, the wind roar over the canopy rising and swirling around, the airframe creaking under the load, then leveling out smoothly',
   },
   paso('reflejo', 'moby', 'paso-moby'),
   { toma: 'reflejo', nombre: 'apagado', nivel: 'suave', texto: 'A CRT monitor switching off with a soft electric pop and a fading whine' },

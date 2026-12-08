@@ -3,7 +3,7 @@
 //
 //   node --env-file=.env.local scripts/operacion-venganza/escena10/sonidos.mjs [nombre…]
 
-import { caminataDe, pasosDe, escribirSonidos } from '../sonidos.mjs'
+import { DUKY, caminataDe, pasosDe, escribirSonidos, tramoDe } from '../sonidos.mjs'
 import { TOMAS } from '../../../src/lib/operacion-venganza/escena10.js'
 
 const EN_EL_AIRE = ['patrones', 'frente', 'lluvia', 'costado', 'secuencia', 'cola', 'cero', 'silencio', 'chillido', 'retirada', 'respira', 'vacio']
@@ -13,6 +13,10 @@ const EN_LA_TORRE = TOMAS.slice(EN_EL_AIRE.length).map((t) => t.id)
 // los ve: de frente (desde quien juega), de costado y desde atrás, lejos.
 const AFUERA = ['frente', 'costado', 'cola', 'retirada']
 const EN_CABINA = EN_EL_AIRE.filter((id) => !AFUERA.includes(id))
+
+// Los dos M61A2 de Duky (rafagas.mjs), que se repiten mientras dispara.
+const DE_DUKY = { nivel: 'alto', dB: 3, bucle: true, tramo: tramoDe('m61a2') }
+const DESDE_LA_CABINA = { nombre: 'canon-f22-cabina', ...DE_DUKY }
 
 const paso = pasosDe(10)
 const caminata = caminataDe(10)
@@ -29,31 +33,17 @@ export const SONIDOS = [
   { toma: 'retirada', nombre: 'cielo' },
   // La pelea, con su música, hasta que duky se retira.
   { tomas: EN_EL_AIRE.slice(0, EN_EL_AIRE.indexOf('retirada') + 1), musica: 'ataque' },
-  { tomas: ['frente', 'costado'], nombre: 'motor-f22' },
-  { toma: 'cola', nombre: 'motor-f22', lejos: 0.5 },
+  { tomas: ['frente', 'costado'], nombre: 'motor-duky' },
+  { toma: 'cola', nombre: 'motor-duky', lejos: 0.5 },
   // Dispara sin parar de `patrones` a `cero`, donde el último tiro sale en el
-  // cuadro 7 (rafaga, hasta: 0.3, en tomas.mjs).
-  { tomas: ['patrones', 'lluvia', 'secuencia'], nombre: 'disparos' },
-  { toma: 'cero', nombre: 'disparos', hasta: 7.5 },
-  {
-    toma: 'frente',
-    nombre: 'disparos-de-frente',
-    nivel: 'alto',
-    bucle: true,
-    segundos: 4,
-    tramo: [0.2, 2.2],
-    texto: "Standing in front of a fighter jet that is firing its cannon straight at you: a constant ripping roar of rapid gunfire from ahead, bullets cracking and whizzing past very close, from the very first instant to the very last, no silence, no pauses, no build-up, realistic",
-  },
-  {
-    toma: 'costado',
-    nombre: 'disparos-afuera',
-    nivel: 'alto',
-    bucle: true,
-    segundos: 4,
-    tramo: [0.2, 2.2],
-    texto: "Outside, next to a fighter jet in flight firing its rotary cannon: a constant, loud, raw tearing roar of gunfire in the open air over the jet engines, from the very first instant to the very last, no silence, no pauses, no build-up, realistic",
-  },
-  { toma: 'cola', nombre: 'disparos-afuera', lejos: 0.4 },
+  // cuadro 7 (rafaga, hasta: 0.3, en tomas.mjs): sus dos M61A2, armados a su
+  // cadencia (rafagas.mjs), oídos desde su cabina, de frente (las balas
+  // restallan antes de que llegue el estampido) y de costado.
+  { tomas: ['patrones', 'lluvia', 'secuencia'], ...DESDE_LA_CABINA },
+  { toma: 'cero', ...DESDE_LA_CABINA, hasta: 7.5 },
+  { toma: 'frente', nombre: 'canon-f22-de-frente', ...DE_DUKY },
+  { toma: 'costado', nombre: 'canon-f22' },
+  { toma: 'cola', nombre: 'canon-f22', lejos: 0.4 },
   { toma: 'lluvia', nombre: 'misil', cuadros: [6, 11, 16, 21] },
   { toma: 'costado', nombre: 'misil', cuadros: [1.1, 4.4] },
   // Las bombas que revientan, 0,45 s después de salir en el 13 y el 25.
@@ -63,15 +53,16 @@ export const SONIDOS = [
   { toma: 'lluvia', nombre: 'pasada-duky', cuadros: [20] },
   { toma: 'secuencia', nombre: 'pasada-duky', cuadros: [13.5] },
   { toma: 'cola', nombre: 'pasada-duky', cuadros: [15] },
-  // Sin munición, el cañón sigue girando en vacío desde el último tiro: gira,
-  // traquetea y se detiene despacio, hasta el silencio.
+  // Sin munición deja de disparar de golpe: los tubos frenan, el gatillo no
+  // hace nada y la compuerta se cierra. Sin vainas: vuelven al tambor.
   {
     toma: 'cero',
     nombre: 'canon-vacio',
     nivel: 'alto',
     cuadro: 7.5,
     segundos: 4.5,
-    texto: "Starting right away: a fighter jet's rotary cannon runs out of ammunition, its barrels keep spinning on empty with a mechanical whirring and rattling while the trigger clicks dry again and again, then the spin slowly winds down to a stop, and one low ammo warning beep",
+    texto:
+      'Starting right away, inside a fighter jet cockpit: the 20 mm cannon runs out of ammunition, the firing stops at once and the empty barrels whir down to a stop, the trigger clicks again and again with nothing happening, a hydraulic gun door whines shut, and one low warning beep',
   },
   // Se descontrola: se aprieta de golpe y se vuelve a inflar, una y otra vez,
   // en cada apretón (chilla, en tomas.mjs), con versiones que se turnan.
@@ -94,7 +85,12 @@ export const SONIDOS = [
     segundos: 3,
     texto: 'A rubber squeaky toy squeezed hard and held: one long, loud, shrill squeal of rubber and rushing air, then the air runs out with a sputter, a toy, not a person',
   },
-  { toma: 'retirada', nivel: 'fuerte', texto: 'A fighter jet banks sharply and roars away into the distance' },
+  {
+    toma: 'retirada',
+    nivel: 'fuerte',
+    ...DUKY,
+    texto: 'An F-22 Raptor banks hard and accelerates away from the camera in full afterburner: a deep, tearing, crackling roar ripping the air, falling in pitch as it goes and rolling away into the distance like thunder, real recording',
+  },
   {
     toma: 'respira',
     nombre: 'exhala',

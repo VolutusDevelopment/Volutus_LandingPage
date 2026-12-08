@@ -3,7 +3,7 @@
 //
 //   node --env-file=.env.local scripts/operacion-venganza/escena3/sonidos.mjs [nombre…]
 
-import { CAZAS, caminataDe, pasosDe, escribirSonidos } from '../sonidos.mjs'
+import { TOMCAT, caminataDe, pasosDe, escribirSonidos } from '../sonidos.mjs'
 import { TOMAS } from '../../../src/lib/operacion-venganza/escena3.js'
 
 const paso = pasosDe(3)
@@ -54,7 +54,7 @@ export const SONIDOS = [
     nombre: 'despegue-duck-one',
     nivel: 'fuerte',
     segundos: 18,
-    texto: `Starting right away: ${CAZAS.tomcat}, launching off a carrier, heard from the deck behind: at once full afterburner and the catapult slams, the loudest roar in the first two seconds as it thunders off the bow. Then a long, real recession: the roar rumbles over the sea, losing its highs, fading very slowly for fifteen seconds`,
+    texto: `Starting right away: ${TOMCAT}, launching off a carrier, heard from the deck behind: at once full afterburner and the catapult slams, the loudest roar in the first two seconds as it thunders off the bow. Then a long, real recession: the roar rumbles over the sea, losing its highs, fading very slowly for fifteen seconds`,
   },
 ]
 

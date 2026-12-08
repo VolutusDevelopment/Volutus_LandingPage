@@ -8,7 +8,7 @@
  * hablan los dos, cada uno lo hace desde su esquina (`LADOS`).
  */
 
-import { SE_SEPARAN, ametralla, embestida, enCirculo, enFormacion, juntos } from './maniobras.js'
+import { SE_SEPARAN, ametralla, embestida, enCirculo, enFormacion } from './maniobras.js'
 
 const MOBY = 'Moby-Duck'
 const DUKE = 'Duke SkyDucker'
@@ -76,7 +76,6 @@ export const VISTAS = [
       { texto: { cursor: 'Moby se lanza de frente contra el cursor, sin frenar.', huella: 'Moby se lanza de frente contra el dedo, sin frenar.' } },
       { quien: MOBY, texto: '¡TU MAMÁ NO TE VA A RECONOCER! ¡VOY A REDUCIR TU PANTALLA A CENIZAS! ¡VOY A…!' },
     ],
-    presenta: (j) => j.cazas.moby.ir(j.w * 0.5, j.h * 0.36, 260, 2),
     // Cada embestida sale de otra forma: por encima o rompiendo a un lado.
     mover(t, s, j) {
       s.u = embestida(j.cazas.moby, t, s, j, { variada: true })
@@ -101,7 +100,6 @@ export const VISTAS = [
       { quien: DUKE, texto: '¿Estás llorando? Patéticooo.' },
       { quien: MOBY, texto: '¡ES EL HUMO TÁCTICO!' },
     ],
-    presenta: (j) => j.cazas.moby.ir(j.w * 0.72, j.h * 0.3, 110, 2.5),
     mover(t, s, j) {
       s.n = ametralla(j.cazas.moby, t, s, j, { periodo: 3.6, desde: 0.68, arriba: j.h * 0.22, cuanto: [0.7, 1], a: 100 })
     },
@@ -125,7 +123,6 @@ export const VISTAS = [
       { quien: MOBY, texto: '¡SIETE CAÑONES! ¡TREINTA MILÍMETROS! ¡QUÉDATE QUIETO!' },
       { quien: DUKE, texto: 'Qué ruido más vulgar.' },
     ],
-    presenta: (j) => j.cazas.moby.ir(j.w * 0.6, j.h * 0.3, 170, 2),
     mover(t, s, j) {
       j.cazas.moby.enMundo(rueda(0.55 * t), 5)
     },
@@ -155,12 +152,9 @@ export const VISTAS = [
       { quien: DUKE, texto: 'Observa, Moby. Precisión, control y elegancia.' },
       { quien: MOBY, texto: '¡YA CÁLLATE!' },
     ],
-    // Mientras hablan, Duke toma su puesto al ala de Moby, en el horizonte.
-    presenta(j) {
-      juntos([j.cazas.moby, j.cazas.duke], j.w / 2, j.h * 0.42, 1000, 2)
-    },
-    // Cargan juntos hacia quien juega y se separan antes de llegar, cada vez
-    // de otra forma (`enFormacion`).
+    // Mientras hablan, Duke toma su puesto al ala de Moby. Cargan juntos hacia
+    // quien juega y se separan antes de llegar, cada vez de otra forma
+    // (`enFormacion`).
     mover(t, s, j) {
       s.u = enFormacion([j.cazas.moby, j.cazas.duke], t, s, j)
     },
@@ -200,10 +194,6 @@ export const VISTAS = [
       },
       { quien: DUKE, texto: 'Sal de mi encuadre.' },
     ],
-    presenta(j) {
-      j.cazas.moby.ir(j.w * 0.65, j.h * 0.35, 170, 2)
-      j.cazas.duke.ir(j.w * 0.35, j.h * 0.3, 170, 2)
-    },
     mover(t, s, j) {
       j.cazas.moby.enMundo(enCirculo(0.8 * t, 70, 150), 6)
       j.cazas.duke.enMundo(enCirculo(Math.PI - 0.8 * t, 50, 120), 6)
