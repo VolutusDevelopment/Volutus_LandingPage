@@ -31,6 +31,11 @@
 // de tono, aterriza y se apaga; y la misma ráfaga suena distinta en cada
 // toma.
 //
+// Lo que suena desde un lugar lleva su `fuente`: quién lo hace, que su toma 3D
+// ubica (`fuentes` en escenaN/tomas.mjs). mezcla.mjs saca de ahí su `pan`, el
+// lado de la cámara en que suena cuadro a cuadro, y el juego lo lleva a cada
+// oído. Los pasos traen el suyo de pisadas.json. Lo demás suena alrededor.
+//
 // Con `variantes`, se piden tantas versiones del mismo texto (nombre,
 // nombre-2, …) y cada vez que suena elige una al azar, nunca la de la vez
 // anterior, desde un punto cualquiera si se repite: lo que vuelve a sonar
@@ -331,22 +336,26 @@ const rutaComun = (nombre) => `/operacion-venganza/sonidos/${nombre}.mp3`
 // un susurro y el portaaviones partido en dos, un estruendo.
 export const NIVELES = { apenas: -42, susurro: -36, suave: -30, medio: -24, alto: -19, fuerte: -15, estruendo: -11 }
 
-// Las pisadas de `quien` en una toma (pisadas.json): su paso en cada una, y
-// lo que dura su caminata, desde la primera hasta un poco después de la
-// última (para las medallas de duck-one, que se mueven mientras camina).
+// Las pisadas de `quien` en una toma (pisadas.json), [cuadro, pan]: su paso
+// en cada una, del lado de la cámara en que pisa, y lo que dura su caminata,
+// desde la primera hasta un poco después de la última (para las medallas de
+// duck-one, que se mueven mientras camina).
 const PISADAS = JSON.parse(readFileSync(new URL('./pisadas.json', import.meta.url), 'utf8'))
 const pisadasDe = (numero, toma, quien) => {
-  const cuadros = Object.entries(PISADAS[numero]?.[toma] ?? {})
+  const pasos = Object.entries(PISADAS[numero]?.[toma] ?? {})
     .filter(([clave]) => clave.replace(/\d+$/, '') === quien)
     .flatMap(([, deUno]) => deUno)
-    .sort((a, b) => a - b)
-  if (!cuadros.length) throw new Error(`${quien} no camina en la toma ${toma} de la escena ${numero}`)
-  return cuadros
+    .sort((a, b) => a[0] - b[0])
+  if (!pasos.length) throw new Error(`${quien} no camina en la toma ${toma} de la escena ${numero}`)
+  return pasos
 }
-export const pasosDe = (numero) => (toma, quien, nombre) => ({ toma, nombre, cuadros: pisadasDe(numero, toma, quien) })
+export const pasosDe = (numero) => (toma, quien, nombre) => {
+  const pasos = pisadasDe(numero, toma, quien)
+  return { toma, nombre, cuadros: pasos.map(([cuadro]) => cuadro), pan: pasos }
+}
 export const caminataDe = (numero) => (toma, quien) => {
-  const cuadros = pisadasDe(numero, toma, quien)
-  return { toma, cuadro: cuadros[0], hasta: cuadros.at(-1) + 2 }
+  const pasos = pisadasDe(numero, toma, quien)
+  return { toma, cuadro: pasos[0][0], hasta: pasos.at(-1)[0] + 2 }
 }
 
 export const rutaDeSonido = (numero, nombre) => (COMUNES[nombre] ? rutaComun(nombre) : `/operacion-venganza/escena${numero}/sonidos/${nombre}.mp3`)
@@ -391,7 +400,7 @@ export const sonidosDe = (TOMAS, conMusica) => {
   return conDetalles.flatMap((sonido) =>
     (sonido.tomas ?? [sonido.toma]).map((id) => {
       const toma = TOMAS.find((t) => t.id === id)
-      const { nombre = id, cuadro = 0, cuadros, cada, hasta, adentro, entra, lejos, tono } = sonido
+      const { nombre = id, cuadro = 0, cuadros, cada, hasta, adentro, entra, lejos, tono, pan, fuente } = sonido
       const pedido = COMUNES[nombre] ?? pedidos[nombre] ?? sonido
       return {
         toma: id,
@@ -404,6 +413,8 @@ export const sonidosDe = (TOMAS, conMusica) => {
         entra,
         lejos,
         tono,
+        pan,
+        fuente,
         tramo: sonido.tramo ?? pedido.tramo,
         variantes: pedido.variantes,
         pico: pedido.pico,

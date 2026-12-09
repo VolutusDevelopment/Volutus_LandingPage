@@ -25,8 +25,9 @@ import { NIVELES, lejanaDe, rutaDeSonido, rutaDeSonidoDeCombate, sonidosDe, vari
 import { SONIDOS as DEL_COMBATE } from './combate/sonidos.mjs'
 import { SONIDOS as DE_NOSOTROS, rutaDeSonidoDeNosotros } from './nosotros/sonidos.mjs'
 import { MUSICA, rutaDeMusica } from './musica.mjs'
+import { panDesde } from './tiras.mjs'
 import { NIVELES as GUIONES_DE_NIVEL } from '../../src/lib/operacion-venganza/juego.js'
-import { MODOS } from '../../src/lib/operacion-venganza/escena1.js'
+import { MODOS, cuadrosDe } from '../../src/lib/operacion-venganza/escena1.js'
 
 const PUBLICO = fileURLToPath(new URL('../../public', import.meta.url))
 const ESCENAS = Array.from({ length: 12 }, (_, i) => i + 1)
@@ -110,6 +111,23 @@ const crearSonidos = () => {
   return [sonidos, agregar, escalaDe]
 }
 
+// De qué lado de la cámara suena `donde` (u → [x, y, z], en metros) en la
+// toma, cuadro a cuadro: una curva, [[cuadro, pan], …], sin los cuadros que
+// caen a menos de RECTA de la línea entre los que quedan a sus lados.
+const RECTA = 0.03
+const panEnLaToma = (toma, { camara }, donde) => {
+  const n = cuadrosDe(toma)
+  const puntos = Array.from({ length: n + 1 }, (_, k) => [k, panDesde(camara(k / n), donde(k / n))])
+  const quedan = [puntos[0]]
+  for (let i = 1; i < n; i++) {
+    const [x0, y0] = quedan.at(-1)
+    const [x1, y1] = puntos[i + 1]
+    const sobra = puntos.slice(x0 + 1, i + 1).every(([x, y]) => Math.abs(y0 + ((y1 - y0) * (x - x0)) / (x1 - x0) - y) <= RECTA)
+    if (!sobra) quedan.push(puntos[i])
+  }
+  return [...quedan, puntos[n]]
+}
+
 // Solo lo que no es lo de siempre, para que el manifiesto pese poco.
 const sinVacios = (objeto) => Object.fromEntries(Object.entries(objeto).filter(([, valor]) => valor !== undefined && valor !== false && valor !== 0))
 
@@ -120,8 +138,16 @@ const escenas = {}
 for (const numero of ESCENAS) {
   const guion = await import(`../../src/lib/operacion-venganza/escena${numero}.js`)
   const { SONIDOS } = await import(`./escena${numero}/sonidos.mjs`)
+  const { TOMAS_3D } = await import(`./escena${numero}/tomas.mjs`)
   const tomas = guion.TODAS ?? guion.TOMAS
   const lista = sonidosDe(tomas, SONIDOS)
+  // El lado en que suena: el de sus pasos, o el de su `fuente` en la toma 3D.
+  const panDe = (s, toma) => {
+    if (s.pan || !s.fuente) return s.pan
+    const donde = TOMAS_3D[toma.id]?.fuentes?.[s.fuente]
+    if (donde) return panEnLaToma(toma, TOMAS_3D[toma.id], donde)
+    errores.push(`La toma ${numero}/${toma.id} no dice dónde está ${s.fuente} (fuentes, en tomas.mjs)`)
+  }
   escenas[numero] = Object.fromEntries(
     tomas.map((toma) => {
       const de = lista.filter((s) => s.toma === toma.id)
@@ -141,6 +167,7 @@ for (const numero of ESCENAS) {
           entra: s.entra,
           lejos: s.lejos,
           tono: s.tono,
+          pan: panDe(s, toma),
           a: s.azar,
           b: s.bucle,
           f: s.fondo,

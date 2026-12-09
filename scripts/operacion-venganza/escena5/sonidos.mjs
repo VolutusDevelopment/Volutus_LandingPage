@@ -13,7 +13,7 @@ import { TOMAS } from '../../../src/lib/operacion-venganza/escena5.js'
 const DE_MOBY = ['monstruo', 'mejor', 'graben', 'pato']
 const DE_DUKE = ['sensores', 'camaras', 'humo', 'gira', 'presenta', 'destellos', 'indescriptible', 'acelera']
 const MOTORES = { moby: 'motor-moby', duke: 'motor-duke' }
-const motores = (toma, lejos = {}, entra, tono) => Object.entries(MOTORES).map(([quien, nombre]) => ({ toma, nombre, lejos: lejos[quien], entra, tono }))
+const motores = (toma, lejos = {}, entra, tono) => Object.entries(MOTORES).map(([quien, nombre]) => ({ toma, nombre, fuente: quien, lejos: lejos[quien], entra, tono }))
 const DEL_HORIZONTE = [[0, 1], [16, 0.75], [32, 0.4]]
 
 export const SONIDOS = [
@@ -40,10 +40,11 @@ export const SONIDOS = [
   {
     toma: 'acelera',
     nombre: 'motor-moby',
+    fuente: 'moby',
     lejos: [[0, 0.65], [9.6, 0.45], [13.2, 0.2], [15.5, 0.05], [18, 0.25], [21, 0.55], [24, 0.7]],
     tono: [[0, 1], [9.6, 1.07], [13.2, 1.07], [15.5, 1], [18, 0.91], [21, 0.86], [24, 0.84]],
   },
-  { toma: 'objetivo', nombre: 'motor-moby', lejos: [[0, 0.2], [12, 0.5], [24, 0.9]], tono: [[0, 0.9], [12, 0.85], [24, 0.78]] },
+  { toma: 'objetivo', nombre: 'motor-moby', fuente: 'moby', lejos: [[0, 0.2], [12, 0.5], [24, 0.9]], tono: [[0, 0.9], [12, 0.85], [24, 0.78]] },
 ]
 
 if (import.meta.main) await escribirSonidos(5, TOMAS, SONIDOS)

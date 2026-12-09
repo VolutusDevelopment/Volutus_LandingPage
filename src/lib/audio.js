@@ -16,9 +16,11 @@
  * medida que se aleja (`capasDe`).
  *
  * Una voz es un sonido sonando: pasa por su filtro (`lejos`: más bajo y más
- * opaco), su ganancia y su paneo (`pan`, de -1 a 1), con su velocidad
- * (`tono`), y con `adentro`, por el eco de una sala. Va a uno de cuatro buses
- * —fondo, efectos, música y voces— y todos a la salida, que se silencia
+ * opaco) y su ganancia, con su velocidad (`tono`), y con `adentro`, por el
+ * eco de una sala. Con `pan` (de -1, a la izquierda, a 1) tiene lugar: suena
+ * en mono, desde ese lado, y llega a cada oído como de verdad (`oidos`); sin
+ * él es un ambiente, y suena en estéreo, como se grabó. Va a uno de cuatro
+ * buses —fondo, efectos, música y voces— y todos a la salida, que se silencia
  * entera y se aleja (`alejar`), y a un limitador, para que nada sature.
  * Mientras habla una voz grabada, el fondo y la música bajan.
  */
@@ -36,6 +38,16 @@ const CRUCE_DE_MUSICA = 3
 const SUBIDA = 0.8
 const BAJADA = 0.5
 const SALTO = 0.5
+// Lo que suena a un costado le llega al oído del otro lado más bajo (hasta
+// LEJANO, a 90°), después (hasta 0,66 ms: lo que tarda el sonido en rodear
+// una cabeza de 8,75 cm de radio, `CABEZA` por radián) y sin agudos (hasta
+// SOMBRA Hz), porque la cabeza le hace sombra; y al de su lado, un poco más
+// alto: en total suena igual de fuerte. Los graves rodean la cabeza: bajan
+// poco, y lo demás lo quita la sombra.
+const LEJANO = 0.5
+const CABEZA = 0.0875 / 343
+const SOMBRA = 1800
+const ABIERTO = 20000
 
 let ctx, salida, distancia, cercania, eco
 let pausado = false
@@ -201,6 +213,31 @@ const capasDe = (lejos) => {
   return [Math.cos(q), Math.sin(q)]
 }
 
+// Los dos oídos de una voz con lugar: lo que entra, en mono, va a cada canal
+// por su retraso, su sombra y su nivel. `ubicar` los pone para `pan`, de -1 (a
+// la izquierda) a 1, con `poner(parametro, valor)`.
+function oidos(entrada) {
+  const canales = ctx.createChannelMerger(2)
+  const lados = [-1, 1].map((lado, canal) => {
+    const retraso = ctx.createDelay(0.01)
+    const sombra = Object.assign(ctx.createBiquadFilter(), { type: 'lowpass' })
+    const nivel = ctx.createGain()
+    entrada.connect(retraso).connect(sombra).connect(nivel).connect(canales, 0, canal)
+    return { lado, retraso, sombra, nivel }
+  })
+  const ubicar = (pan, poner) => {
+    const a = Math.min(1, Math.abs(pan))
+    const lejano = 1 - (1 - LEJANO) * a
+    for (const { lado, retraso, sombra, nivel } of lados) {
+      const delOtroLado = lado * pan < 0
+      poner(nivel.gain, delOtroLado ? lejano : Math.sqrt(2 - lejano ** 2))
+      poner(retraso.delayTime, delOtroLado ? CABEZA * (Math.asin(a) + a) : 0)
+      poner(sombra.frequency, delOtroLado ? ABIERTO * (SOMBRA / ABIERTO) ** a : ABIERTO)
+    }
+  }
+  return { canales, ubicar }
+}
+
 // Todo lo que suena, a `lejos` (de 0 a 1), como una voz en `sonar`: más
 // bajo y más opaco, pero sin dejar de oírse.
 export function alejar(lejos) {
@@ -221,9 +258,10 @@ export function alejar(lejos) {
  * que arranca) y, con `desde: 'azar'`, empieza en cualquier punto. Con
  * `desde: 'cola'`, suena lo que sigue a su tramo: la ráfaga que se suelta.
  * `entra` es lo que tarda en subir, y `sale`, en apagarse al final de su
- * archivo. `escala` lo sube o lo baja respecto de su nivel.
+ * archivo. `escala` lo sube o lo baja respecto de su nivel. Con `pan`, suena
+ * desde ese lado (`oidos`), y su voz lo puede cambiar; sin él, no.
  */
-export function sonar(clave, { bus = 'efectos', en = 0, pico, minimo, bucle, desde, entra = 0.01, sale = pico === undefined ? 0 : BAJADA, ganancia = 1, escala = 1, lejos = 0, tono = 1, pan = 0, adentro } = {}) {
+export function sonar(clave, { bus = 'efectos', en = 0, pico, minimo, bucle, desde, entra = 0.01, sale = pico === undefined ? 0 : BAJADA, ganancia = 1, escala = 1, lejos = 0, tono = 1, pan, adentro } = {}) {
   const sonido = SONIDOS[clave]
   if (!suena() || !sonido) return null
   const ahora = ctx.currentTime
@@ -236,10 +274,15 @@ export function sonar(clave, { bus = 'efectos', en = 0, pico, minimo, bucle, des
 
   const filtro = Object.assign(ctx.createBiquadFilter(), { type: 'lowpass' })
   const volumen = ctx.createGain()
-  const paneo = ctx.createStereoPanner()
   const envio = ctx.createGain()
-  filtro.connect(volumen).connect(paneo).connect(buses[bus])
-  paneo.connect(envio).connect(eco)
+  filtro.connect(volumen)
+  // Con lugar, el volumen la deja en mono: el lado lo ponen los oídos, no el
+  // que traiga grabado.
+  const lugar = pan === undefined ? null : oidos(Object.assign(volumen, { channelCount: 1, channelCountMode: 'explicit' }))
+  const aLosCanales = lugar?.canales ?? volumen
+  aLosCanales.connect(buses[bus])
+  aLosCanales.connect(envio).connect(eco)
+  lugar?.ubicar(pan, (parametro, valor) => (parametro.value = valor))
   const base = sonido.g[i] * escala
   filtro.frequency.value = filtroDe(lejos)
   // Con capa lejana, cada fuente entra por la suya; la lejana trae su propia
@@ -255,7 +298,6 @@ export function sonar(clave, { bus = 'efectos', en = 0, pico, minimo, bucle, des
     lejana.connect(filtro)
     capas(lejos, (parametro, valor) => (parametro.value = valor))
   }
-  paneo.pan.value = pan
   envio.gain.value = adentro ? 0.35 : 0
   const adelanto = pico === undefined ? 0 : (sonido.p?.[i] ?? 0) - pico
   const salto = Math.min(SALTO, Math.max(0, adelanto))
@@ -268,6 +310,7 @@ export function sonar(clave, { bus = 'efectos', en = 0, pico, minimo, bucle, des
   const voz = {
     inicio,
     bucle: Boolean(bucle),
+    conLugar: Boolean(lugar),
     // Cuándo se calla del todo: nunca, hasta que se lo para.
     fin: Infinity,
     get parado() {
@@ -287,18 +330,22 @@ export function sonar(clave, { bus = 'efectos', en = 0, pico, minimo, bucle, des
         hacia(volumen.gain, (g ?? 1) * base * volumenDe(l))
         if (sonido.l) capas(l, hacia)
       } else if (g !== undefined) hacia(volumen.gain, g * base)
-      if (p !== undefined) hacia(paneo.pan, p)
+      if (p !== undefined) lugar?.ubicar(p, hacia)
       if (a !== undefined) hacia(envio.gain, a ? 0.35 : 0)
       if (t !== undefined) for (const fuente of fuentes) hacia(fuente.playbackRate, t)
     },
     // Se apaga en `segundos`, desde ahora o desde `en` segundos más; si ya
-    // iba a apagarse, solo si así se calla antes.
+    // iba a apagarse, solo si así se calla antes. Una que se calla antes de
+    // empezar no suena nada.
     parar(segundos = 0.1, en = 0) {
+      const antes = ctx.currentTime + en <= inicio
       const cuando = Math.max(ctx.currentTime + en, inicio)
-      if (cuando + segundos >= voz.fin) return
-      voz.fin = cuando + segundos
+      const fin = antes ? cuando : cuando + segundos
+      if (fin >= voz.fin) return
+      voz.fin = fin
       volumen.gain.cancelScheduledValues(cuando)
-      volumen.gain.setTargetAtTime(0, cuando, segundos / 3)
+      if (antes) volumen.gain.setValueAtTime(0, cuando)
+      else volumen.gain.setTargetAtTime(0, cuando, segundos / 3)
       for (const fuente of fuentes) fuente.stop(voz.fin)
     },
   }

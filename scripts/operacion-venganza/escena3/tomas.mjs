@@ -202,5 +202,6 @@ export const TOMAS_3D = {
   despegue: {
     escena: (u, modo = 'cursor') => [...barco(u), ...despega(u), ...vapor(u), ...atacante(modo, u, haciaLaCamara)],
     camara: camaraDespegue,
+    fuentes: { caza: (u) => enVuelo(u).en },
   },
 }

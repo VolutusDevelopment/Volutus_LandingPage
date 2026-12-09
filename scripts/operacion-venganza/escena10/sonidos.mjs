@@ -40,17 +40,17 @@ export const SONIDOS = [
   { toma: 'retirada', nombre: 'cielo' },
   // La pelea, con su música, hasta que duky se retira.
   { tomas: EN_EL_AIRE.slice(0, EN_EL_AIRE.indexOf('retirada') + 1), musica: 'ataque' },
-  { toma: 'lluvia', nombre: 'motor-duky', lejos: 0.15 },
-  { toma: 'cola', nombre: 'motor-duky', lejos: 0.4 },
+  { toma: 'lluvia', nombre: 'motor-duky', fuente: 'duky', lejos: 0.15 },
+  { toma: 'cola', nombre: 'motor-duky', fuente: 'duky', lejos: 0.4 },
   // Dispara sin parar de `patrones` a `cero`, donde sale el último tiro
   // (ULTIMO): sus dos M61A2, armados a su cadencia (rafagas.mjs), oídos desde
   // su cabina o desde detrás del caza.
   { tomas: ['patrones', 'secuencia'], ...DESDE_LA_CABINA },
   { toma: 'cero', ...DESDE_LA_CABINA, hasta: ULTIMO_TIRO },
-  { toma: 'lluvia', nombre: 'canon-f22', lejos: 0.15 },
-  { toma: 'cola', nombre: 'canon-f22', lejos: 0.4 },
-  { toma: 'lluvia', nombre: 'misil', cuadros: encendidos('lluvia', LLUVIA) },
-  { toma: 'cola', nombre: 'misil', cuadros: encendidos('cola', COLA), lejos: 0.4 },
+  { toma: 'lluvia', nombre: 'canon-f22', fuente: 'duky', lejos: 0.15 },
+  { toma: 'cola', nombre: 'canon-f22', fuente: 'duky', lejos: 0.4 },
+  { toma: 'lluvia', nombre: 'misil', fuente: 'duky', cuadros: encendidos('lluvia', LLUVIA) },
+  { toma: 'cola', nombre: 'misil', fuente: 'duky', cuadros: encendidos('cola', COLA), lejos: 0.4 },
   { toma: 'lluvia', nombre: 'estalla', cuadros: revientan('lluvia', LLUVIA), lejos: 0.5 },
   // Sin munición deja de disparar de golpe: los tubos frenan, el gatillo no
   // hace nada y la compuerta se cierra. Sin vainas: vuelven al tambor.
@@ -68,6 +68,7 @@ export const SONIDOS = [
   { toma: 'chillido', nombre: 'hule-chillido', nivel: 'fuerte' },
   {
     toma: 'retirada',
+    fuente: 'duky',
     nivel: 'fuerte',
     ...DUKY,
     texto: 'An F-22 Raptor banks hard and accelerates away from the camera in full afterburner: a deep, tearing roar ripping the air, falling in pitch as it goes and rolling away into the distance like thunder, real recording',
