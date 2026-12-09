@@ -24,6 +24,8 @@
  *   su código.
  * - `carflip.cl` responde 500. Entra por su repositorio, no por su sitio, y
  *   por eso no lleva captura: no hay página que fotografiar.
+ * - Barrioscopio (verificado el 2026-12-09) tiene las dos cosas: el sitio
+ *   responde y el repositorio es público, ya en la organización.
  * - El traspaso de repositorios a la organización (decisión 13 del registro)
  *   NO se ha hecho: CarFlip y el de la hackathon siguen en la cuenta personal.
  *
@@ -75,6 +77,38 @@ export const PROYECTOS = [
           alto: 547,
           alt: 'Un iPhone con el inicio de la app de PonleNota para Café Luna: 1240 toques, 486 valoraciones, 212 cupones entregados y 97 canjeados este mes, los accesos rápidos y la campaña activa de un café americano gratis.',
         },
+      },
+    ],
+  },
+
+  {
+    id: 'barrioscopio',
+    nombre: 'Barrioscopio',
+    // El fondo de su ícono de app: casi negro, con el rombo amarillo y el ojo
+    // encima (ver LogoProyecto.jsx).
+    fondoIcono: '#141414',
+    resumen:
+      'Barrioscopio junta en un mapa 3D lo que el Estado reparte en una docena de sitios: qué proyectos vienen cerca de tu casa, si han cumplido y cómo cambia tu barrio, con la fuente oficial de cada dato. Funciona en 345 de las 346 comunas de Chile.',
+    sitio: 'https://barrioscopio.volutus.cl',
+    repositorio: 'https://github.com/VolutusDevelopment/Barrioscopio',
+    // La app en marcha y en modo oscuro, de fondo en su lámina (9-12-2026).
+    // En Mejillones: la pregunta a AnIA, las fuentes, los proyectos con la
+    // pluma de las chimeneas, el reporte, la carta en borrador y las comunas
+    // de la región pintadas por seguridad. En Estación Central: tu cuadra con
+    // los edificios en 3D, a 500 m y a 1 km, y el antes y después de 2018 a
+    // 2024. La imagen es su primer cuadro y el logo es el suyo para fondo
+    // oscuro (docs/marca/logo-oscuro.svg de su repositorio).
+    vistas: [
+      {
+        forma: 'fondo',
+        video: '/image/proyectos/barrioscopio-recorrido.mp4',
+        imagen: {
+          src: '/image/proyectos/barrioscopio-1280.webp',
+          ancho: 1280,
+          alto: 720,
+          alt: 'La portada de Barrioscopio en modo oscuro: AnIA pregunta «¿en qué te puedo ayudar?» sobre un mapa de Chile, con la caja para escribir y ejemplos de consultas.',
+        },
+        logo: { src: '/image/proyectos/barrioscopio-logo.svg', ancho: 367, alto: 88 },
       },
     ],
   },

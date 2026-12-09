@@ -1,6 +1,6 @@
 /**
- * La vitrina de Proyectos reproduce el recorrido del sitio mientras se ve y
- * sigue al ratón: sus piezas se corren hacia el puntero a distintas
+ * Las vitrinas de Proyectos reproducen su video mientras se ven. La primera,
+ * además, sigue al ratón: sus piezas se corren hacia el puntero a distintas
  * profundidades y se alzan mientras está encima (ver «la llegada y el cursor»
  * en Proyectos.css).
  *
@@ -17,7 +17,7 @@ const EJES = ['mx', 'my', 'encima']
 // iOS), se ve su primer cuadro, la imagen de abajo. `preload="none"`: nada se
 // descarga antes de que la vitrina asome.
 function reproducirMientrasSeVe(video) {
-  if (!video || quieto()) return
+  if (quieto()) return
   video.muted = true
   video.addEventListener('playing', () => video.classList.add('vivo'), { once: true })
   new IntersectionObserver(([{ isIntersecting }]) => {
@@ -27,10 +27,9 @@ function reproducirMientrasSeVe(video) {
 }
 
 export default function initVitrina() {
+  document.querySelectorAll('.vitrina-video').forEach(reproducirMientrasSeVe)
   const vitrina = document.querySelector('.obra-con-vitrina .vitrina')
-  if (!vitrina) return
-  reproducirMientrasSeVe(vitrina.querySelector('.vitrina-video'))
-  if (!matchMedia('(hover: hover)').matches || quieto()) return
+  if (!vitrina || !matchMedia('(hover: hover)').matches || quieto()) return
   const obra = vitrina.closest('.obra')
 
   const estado = Object.fromEntries(EJES.map((eje) => [eje, { x: 0, v: 0 }]))

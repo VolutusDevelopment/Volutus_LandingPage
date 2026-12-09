@@ -36,6 +36,10 @@ Los proyectos tienen un sitio o repositorio público. Los logros individuales se
 
 - PonleNota: reseñas en Google para negocios locales, con una tarjeta NFC o un
   QR, una app para el negocio y un panel web. En línea en https://ponlenota.cl
+- Barrioscopio: qué proyectos vienen cerca de tu casa y cómo cambia tu calidad
+  de vida, en 345 comunas de Chile, con un mapa 3D y la fuente oficial de cada
+  dato. En línea en https://barrioscopio.volutus.cl y código en
+  https://github.com/VolutusDevelopment/Barrioscopio
 - Desafío de ciberseguridad: primer lugar de Rodrigo en Cisco CyberGames
   Americas 2026, frente a más de 1.000 estudiantes de 21 países. Publicación:
   https://www.linkedin.com/feed/update/urn:li:activity:7479866884285460481/

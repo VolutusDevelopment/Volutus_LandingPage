@@ -212,6 +212,31 @@
   opacity: 0;
 }
 
+/* El producto en marcha, de fondo: el video llena la portada, recortado a su
+   proporción, sobre su primer cuadro. Hasta que llega la imagen se ve el
+   tono de ese cuadro. */
+.vitrina .vitrina-fondo {
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  background: #232626;
+}
+
+/* El logo del proyecto, como la mosca de un canal: abajo a la derecha, en
+   una placa oscura que se lee sobre cualquier cuadro; su filo claro la separa
+   de los cuadros oscuros. */
+.vitrina-logo {
+  right: 3cqi;
+  bottom: 3cqi;
+  box-sizing: content-box;
+  width: clamp(5rem, 15cqi, 10rem);
+  padding: var(--e-2) var(--e-3);
+  border-radius: 999px;
+  background: rgb(20 20 20 / 0.88);
+  box-shadow: 0 0 0 1px rgb(255 255 255 / 0.14), 0 10px 24px -10px rgb(0 0 0 / 0.6);
+}
+
 .vitrina-app {
   top: 41%;
   left: 5%;

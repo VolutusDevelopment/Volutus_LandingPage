@@ -44,15 +44,27 @@ const TAMANO_TELEFONO = '(min-width: 1024px) 17rem, (min-width: 650px) 23vw, 41v
  * mira: la imagen ya trae su teléfono y su sombra. El sitio puede llevar un video encima de su imagen, que
  * vitrina.js reproduce mientras se ve.
  *
+ * Un producto puede ir en cambio de fondo (`fondo`): el video de la app en
+ * marcha llena la portada, sobre su primer cuadro, con el logo del proyecto
+ * en una esquina.
+ *
  * Pasan bajo la barra con su luz propia, clara y oscura a trozos: la barra la
  * lee en cada punto (`data-fondo`, ver `initLectura` en barra.js).
  */
 function Vitrina({ vistas, sitio }) {
   const vistaDe = (forma) => vistas.find((vista) => vista.forma === forma)
+  const fondo = vistaDe('fondo')
   const pantalla = vistaDe('pantalla')
   const app = vistaDe('app')?.imagen
   return (
     <div className="vitrina">
+      {fondo && (
+        <>
+          <Captura imagen={fondo.imagen} className="vitrina-fondo" />
+          <video className="vitrina-video vitrina-fondo" src={fondo.video} data-fondo="" muted loop playsInline preload="none" aria-hidden="true" />
+          <img className="vitrina-logo" src={fondo.logo.src} width={fondo.logo.ancho} height={fondo.logo.alto} alt="" loading="lazy" decoding="async" />
+        </>
+      )}
       {pantalla && (
         <div className="vitrina-ventana">
           {sitio && (

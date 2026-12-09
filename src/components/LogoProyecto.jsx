@@ -30,6 +30,14 @@ const SIMBOLOS = {
       ))}
     </svg>
   ),
+  // El rombo con el ojo, tal como lo dibuja su repositorio (docs/marca/simbolo.svg).
+  barrioscopio: (
+    <svg viewBox="0 0 64 64" focusable="false">
+      <rect x="10.5" y="10.5" width="43" height="43" rx="9" transform="rotate(45 32 32)" fill="#ffd60a" />
+      <circle cx="32" cy="32" r="11.5" fill="none" stroke="#141414" strokeWidth="6" />
+      <circle cx="32" cy="32" r="3.6" fill="#141414" />
+    </svg>
+  ),
 }
 
 export default function LogoProyecto({ proyecto }) {
