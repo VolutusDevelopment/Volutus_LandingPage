@@ -48,6 +48,8 @@ const enElAire = (formas) => formas.filter((f) => f.flat !== SOMBRA)
 
 // Frena donde frenó duke en la escena 6, en el eje de la catapulta de babor.
 const PARADA = [0, CUBIERTA - SUELO, -6]
+// Donde suena su motor (sonidos.mjs) mientras sacan a duky y se lo llevan.
+const EN_SU_PARADA = { caza: () => PARADA }
 const aterriza = (u) => {
   const { aire, en } = enPista(u, PARADA)
   return [...barco(u), ...transformar([0, 0, 7 * Math.min(1, aire * 3)], [-1.4, SUELO, 0], en).formas(conDuky({ motor: aire > 0 || u < 0.5, armas: false }, dukyFigura({}))), ...humoDeRuedas(u, PARADA, [-1.75, 1.7])]
@@ -398,8 +400,8 @@ const flota = (u) => [...barco(u), ...pato(DE_ESPALDAS, { en: alejandose(u), gir
 
 export const TOMAS_3D = {
   // Desde babor, siguiéndolo hasta que frena.
-  aterriza: { escena: aterriza, camara: (u) => [[12, 26, -30], sum(enPista(Math.max(u, 0.3), PARADA).en, [0, 0.5, 0]), 52] },
-  saca: { escena: saca, camara: SOBRE_LA_CABINA },
+  aterriza: { escena: aterriza, camara: (u) => [[12, 26, -30], sum(enPista(Math.max(u, 0.3), PARADA).en, [0, 0.5, 0]), 52], fuentes: { caza: (u) => enPista(u, PARADA).en } },
+  saca: { escena: saca, camara: SOBRE_LA_CABINA, fuentes: EN_SU_PARADA },
   // Lo acompaña de costado, desde babor, a su altura.
   cubierta: {
     escena: (u) => [...barco(u), ...loLleva(A_LA_PROA, A_LA_PROA.largo * 0.75 * u)],
@@ -408,8 +410,9 @@ export const TOMAS_3D = {
       const p = sum(en, [0, CUBIERTA, 0])
       return [sum(p, sum(esc(A_LA_DERECHA, -3.6), [0.4, 1.5, 0])), sum(p, [0.6, 0.6, 0]), 54]
     },
+    fuentes: EN_SU_PARADA,
   },
-  borde: { escena: (u) => [...barco(u), ...loDeja(u)], camara: DE_COSTADO },
+  borde: { escena: (u) => [...barco(u), ...loDeja(u)], camara: DE_COSTADO, fuentes: EN_SU_PARADA },
   lejos: conQuienJuega((u) => [...barco(u), ...dukyQuieto(u)], TRAS_DUKY),
   acercan: { escena: seAcercan, camara: DE_CARA(8, 2.6, 46) },
   atardecer: conQuienJuega(fila(), DETRAS),

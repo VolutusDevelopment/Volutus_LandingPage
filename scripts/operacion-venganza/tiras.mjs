@@ -107,20 +107,33 @@ export const cuadroGpu = async (formas, camara, distancias, abre = ABRE, instant
   return rejilla(await pixel3dGpu(formas, toma, n, encuadre, llenado), n, filas)
 }
 
-// Dónde cae `punto` en un cuadro de `camara`, como lo pinta pixel3d: [x, y]
-// en pixeles, o null si queda detrás de la cámara.
-export const proyectar = ([ojo, mira, campo, vertical = [0, 1, 0]], punto, abre = ABRE) => {
-  const pto = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2]
-  const cruz = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]]
-  const uni = (a) => a.map((v) => v / Math.hypot(...a))
+// Hacia dónde mira `camara` (f), su derecha y su arriba, como en pixel3d, y
+// dónde queda `punto` respecto de ella (v).
+const pto = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2]
+const cruz = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]]
+const uni = (a) => a.map((v) => v / Math.hypot(...a))
+const ejesDe = ([ojo, mira, , vertical = [0, 1, 0]], punto) => {
   const f = uni(mira.map((v, i) => v - ojo[i]))
   const derecha = uni(cruz(f, vertical))
-  const arriba = cruz(derecha, f)
-  const v = punto.map((p, i) => p - ojo[i])
+  return { f, derecha, arriba: cruz(derecha, f), v: punto.map((p, i) => p - ojo[i]) }
+}
+
+// Dónde cae `punto` en un cuadro de `camara`, como lo pinta pixel3d: [x, y]
+// en pixeles, o null si queda detrás de la cámara.
+export const proyectar = (camara, punto, abre = ABRE) => {
+  const { f, derecha, arriba, v } = ejesDe(camara, punto)
   const lejos = pto(v, f)
   if (lejos <= 0) return null
-  const medio = Math.tan((abrir(campo, abre) * Math.PI) / 360) * lejos
+  const medio = Math.tan((abrir(camara[2], abre) * Math.PI) / 360) * lejos
   return [((pto(v, derecha) / medio + 1) * ANCHO) / 2, ALTO / 2 - (pto(v, arriba) / medio) * (ANCHO / 2)]
+}
+
+// De qué lado de `camara` suena `punto`: de -1 (a la izquierda) a 1 (a la
+// derecha), el seno del ángulo con que llega (src/lib/audio.js lo lleva a
+// cada oído). Lo que está delante o detrás, al medio.
+export const panDesde = (camara, punto) => {
+  const { derecha, v } = ejesDe(camara, punto)
+  return Math.round((pto(v, derecha) / Math.hypot(...v)) * 100) / 100
 }
 
 // Lo que `dibuja` pinta sobre `celdas` a `lejos` metros de la cámara, tapado
@@ -133,9 +146,10 @@ export const aSuDistancia = (celdas, distancias, lejos, dibuja) => {
 
 // La misma toma 3D en una tira más larga, al mismo ritmo: el u de la tira
 // nueva recorre de `desde` a `hasta` del u de la vieja. Antes de 0 queda como
-// empieza, y después de 1 como termina, o sigue su ciclo. Con ella va el aire
-// de duky (`hule`, hule.mjs), si lo lleva.
-export const alargar = ({ escena, camara, encima, abre, hule }, desde, hasta) => {
+// empieza, y después de 1 como termina, o sigue su ciclo. Con ella van el aire
+// de duky (`hule`, hule.mjs) y dónde está lo que suena (`fuentes`), si los
+// lleva.
+export const alargar = ({ escena, camara, encima, abre, hule, fuentes }, desde, hasta) => {
   const viejo = (u) => desde + (hasta - desde) * u
   return {
     abre,
@@ -143,6 +157,7 @@ export const alargar = ({ escena, camara, encima, abre, hule }, desde, hasta) =>
     camara: (u) => camara(viejo(u)),
     encima: encima && ((celdas, u, modo, distancias) => encima(celdas, viejo(u), modo, distancias)),
     hule: hule && ((u) => hule(viejo(u))),
+    fuentes: fuentes && Object.fromEntries(Object.entries(fuentes).map(([quien, donde]) => [quien, (u) => donde(viejo(u))])),
   }
 }
 

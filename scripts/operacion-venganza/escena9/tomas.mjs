@@ -140,8 +140,11 @@ const montaje = (planos) => {
       return [ojo, mira, abrir(campo, abre), vertical]
     },
     encima: (celdas, u, modo, distancias) => en(u).encima?.(celdas, u, modo, distancias),
+    fuentes: Object.fromEntries(Object.keys(planos[0][1].fuentes).map((quien) => [quien, (u) => en(u).fuentes[quien](u)])),
   }
 }
+// Dónde suena el caza de la maniobra `T` (sonidos.mjs): su motor y sus armas.
+const suena = (T) => ({ duky: (u) => T(u).punto([0, 0, 0]) })
 
 // Ataca, en dos planos. Primero, a la izquierda y un poco por debajo del
 // ala, el plano que empieza en `vuela`, con el caza que se mece (VAIVEN),
@@ -172,6 +175,7 @@ const conMisiles = (() => {
     },
     camara,
     encima: marcar(camara, BLANCO),
+    fuentes: suena(T),
   }
 })()
 export const CARGA = 1
@@ -192,6 +196,7 @@ const conRailgun = (() => {
     escena: (u) => [MAR, ...nubes(u), ...T(u).formas(elCaza(u, { disparados: 2 })), ...railgun(T(u).punto(MORRO), disparo, tras(u), camara(u), { carga: CARGA, dura: 0.3 })],
     camara,
     encima: marcar(camara, blanco),
+    fuentes: suena(T),
   }
 })()
 
@@ -215,6 +220,7 @@ const esquiva = (() => {
     escena: (u) => [MAR, ...nubes(u), ...enTonel(u).formas(elCaza(u, { disparados: 2 })), ...vapor(enTonel, u, ESQUIVA, 600 / ESQUIVA, camara(u), Math.sin(Math.PI * tramo(u, ...TONEL)))],
     camara,
     encima: marcar(camara, seLanza, ABRE, (u) => (u - 0.25) / 0.2),
+    fuentes: suena(enTonel),
   }
 })()
 

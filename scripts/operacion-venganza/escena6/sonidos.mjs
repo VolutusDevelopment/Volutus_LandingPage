@@ -23,9 +23,9 @@ const paso = pasosDe(6)
 export const SONIDOS = [
   // Vuelan juntos: suenan sus dos motores, como en la escena 5, y al
   // regresar la cámara va más atrás.
-  ...['motor-moby', 'motor-duke'].flatMap((nombre) => [
-    { toma: 'alarma', nombre, lejos: 0.2 },
-    { toma: 'regresan', nombre, lejos: 0.45, entra: 1 },
+  ...['moby', 'duke'].flatMap((fuente) => [
+    { toma: 'alarma', nombre: `motor-${fuente}`, fuente, lejos: 0.2 },
+    { toma: 'regresan', nombre: `motor-${fuente}`, fuente, lejos: 0.45, entra: 1 },
   ]),
   {
     tomas: ['alarma', ...DE_MOBY, ...DE_DUKE],
@@ -46,6 +46,7 @@ export const SONIDOS = [
   {
     toma: 'aterrizan',
     nombre: 'motor-duke',
+    fuente: 'duke',
     entra: 0.3,
     lejos: [[0, 0.66], [2, 0.5], [3.6, 0.33], [4.5, 0.2], [5.5, 0.12], [6.5, 0.19], [8, 0.31], [10, 0.4], [12, 0.42]],
     tono: [[0, 1.1], [4.5, 1.08], [5.5, 1], [6.5, 0.92], [8, 0.9], [12, 0.85], [32, 0.8]],
@@ -53,6 +54,7 @@ export const SONIDOS = [
   {
     toma: 'aterrizan',
     nombre: 'motor-moby',
+    fuente: 'moby',
     entra: 0.3,
     lejos: [[0, 1], [10, 0.84], [14, 0.66], [16.8, 0.48], [18, 0.38], [20, 0.19], [21.5, 0.12], [23, 0.17], [25, 0.22], [28, 0.23]],
     tono: [[0, 1.1], [20, 1.08], [21.5, 1], [23, 0.92], [25, 0.88], [32, 0.82]],
@@ -60,6 +62,7 @@ export const SONIDOS = [
   {
     toma: 'aterrizan',
     nombre: 'chirrido-duke',
+    fuente: 'duke',
     nivel: 'fuerte',
     cuadro: 3.6,
     segundos: 2.5,
@@ -69,6 +72,7 @@ export const SONIDOS = [
   {
     toma: 'aterrizan',
     nombre: 'chirrido-moby',
+    fuente: 'moby',
     nivel: 'fuerte',
     cuadro: 16.8,
     segundos: 3,
@@ -76,18 +80,19 @@ export const SONIDOS = [
     texto: 'Starting right away with the impact: the heavy landing gear of a big attack jet slams onto an aircraft carrier deck, a deep heavy thump and a long loud squeal of burning rubber tires skidding, then a rolling rumble fading out, no clack',
   },
   { toma: 'saltito', nivel: 'suave', texto: 'A light cartoon hop and a soft tap landing on the rough surface of an aircraft carrier deck' },
-  { toma: 'saltito', nombre: 'motor-duke', lejos: 0.1, tono: 0.8, entra: 0.3 },
-  { toma: 'saltito', nombre: 'motor-moby', lejos: [[0, 0.4], [24, 0.85]], tono: [[0, 0.82], [24, 0.45]], entra: 0.3 },
-  { toma: 'fuselaje', nombre: 'motor-duke', lejos: 0.05, tono: 0.8, entra: 0.3 },
+  { toma: 'saltito', nombre: 'motor-duke', fuente: 'duke', lejos: 0.1, tono: 0.8, entra: 0.3 },
+  { toma: 'saltito', nombre: 'motor-moby', fuente: 'moby', lejos: [[0, 0.4], [24, 0.85]], tono: [[0, 0.82], [24, 0.45]], entra: 0.3 },
+  { toma: 'fuselaje', nombre: 'motor-duke', fuente: 'duke', lejos: 0.05, tono: 0.8, entra: 0.3 },
   {
     toma: 'saltito',
     nombre: 'alas',
+    fuente: 'duke',
     nivel: 'medio',
     cuadro: 8.4,
     segundos: 2.6,
     texto: 'Starting right away: hydraulic actuators whirring steadily for two seconds as a parked fighter jet folds its wingtips up, then a soft solid clunk as they lock, and silence',
   },
-  { toma: 'abolladura', nombre: 'motor-duke', lejos: [[0, 0.3], [31, 1]], tono: [[0, 0.8], [31, 0.35]], entra: 0.3 },
+  { toma: 'abolladura', nombre: 'motor-duke', fuente: 'duke', lejos: [[0, 0.3], [31, 1]], tono: [[0, 0.8], [31, 0.35]], entra: 0.3 },
   {
     toma: 'abolladura',
     nombre: 'punetazo',

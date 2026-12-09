@@ -32,16 +32,16 @@ export const SONIDOS = [
   // La pelea en la pantalla (tomas.mjs), en tres planos: el motor del F-22 de
   // fondo, que sigue sin corte de `vuela` a `ataca`, como la imagen, y lo que
   // se ve, cuando se ve.
-  { tomas: ['vuela', 'ataca', 'esquiva'], nombre: 'motor-duky', lejos: 0.15 },
+  { tomas: ['vuela', 'ataca', 'esquiva'], nombre: 'motor-duky', fuente: 'duky', lejos: 0.15 },
   // En `ataca`, los misiles se encienden al terminar de caer de su riel: el
   // derecho, del otro lado, más lejos. Después, el railgun se carga lo que
   // dura `rayo-carga` y dispara.
-  { toma: 'ataca', nombre: 'misil', cuadro: enSegundos('ataca', SALEN[0] + SUELTA), lejos: 0.3 },
-  { toma: 'ataca', nombre: 'misil', cuadro: enSegundos('ataca', SALEN[1] + SUELTA) },
-  { toma: 'ataca', nombre: 'rayo-carga', cuadro: enU('ataca', CORTE) + enSegundos('ataca', DISPARA - CARGA) },
-  { toma: 'ataca', nombre: 'rayo', cuadro: enU('ataca', CORTE) + enSegundos('ataca', DISPARA) },
+  { toma: 'ataca', nombre: 'misil', fuente: 'duky', cuadro: enSegundos('ataca', SALEN[0] + SUELTA), lejos: 0.3 },
+  { toma: 'ataca', nombre: 'misil', fuente: 'duky', cuadro: enSegundos('ataca', SALEN[1] + SUELTA) },
+  { toma: 'ataca', nombre: 'rayo-carga', fuente: 'duky', cuadro: enU('ataca', CORTE) + enSegundos('ataca', DISPARA - CARGA) },
+  { toma: 'ataca', nombre: 'rayo', fuente: 'duky', cuadro: enU('ataca', CORTE) + enSegundos('ataca', DISPARA) },
   // El tonel, desde afuera: el aire sobre las alas sube y baja.
-  { toma: 'esquiva', nombre: 'alabeo', cuadro: enU('esquiva', TONEL[0]) },
+  { toma: 'esquiva', nombre: 'alabeo', fuente: 'duky', cuadro: enU('esquiva', TONEL[0]) },
   paso('reflejo', 'moby', 'paso-moby'),
   { toma: 'reflejo', nombre: 'apagado', nivel: 'suave', texto: 'A CRT monitor switching off with a soft electric pop and a fading whine' },
 ]

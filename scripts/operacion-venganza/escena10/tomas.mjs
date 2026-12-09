@@ -205,6 +205,8 @@ const afuera = ({ maniobra, objetivo, dispara, camara, disparo }) => {
     },
     camara: cam,
     encima: marcar(cam, objetivo),
+    // Dónde suenan su motor y sus armas (sonidos.mjs).
+    fuentes: { duky: (u) => enManiobra(maniobra(u)).punto([0, 0, 0]) },
   }
 }
 
@@ -404,6 +406,7 @@ export const TOMAS_3D = {
   retirada: {
     escena: (u) => [MAR, ...nubes(0.4 + 0.2 * u), ...PORTAAVIONES, ...enManiobra(S_PARTIDA(u)).formas(DE_HULE)],
     camara: (u) => [sum(ALTURA, [40, 4, -40]), lerp(sum(ALTURA, S_PARTIDA(u).en), sum(ALTURA, [-400, -40, 60]), tramo(u, 0.65, 1)), 50],
+    fuentes: { duky: (u) => sum(ALTURA, S_PARTIDA(u).en) },
   },
   respira: { abre: EN_CABINA, escena: respira, camara: aBordo(NIVELADO, CAMARAS.tablero), hule: (u) => -exhalado(u) },
   // Donde estaba duky, solo quien juega y las nubes, quietas.

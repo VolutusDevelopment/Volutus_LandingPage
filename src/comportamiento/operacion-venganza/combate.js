@@ -29,15 +29,16 @@
  * cazas vuelan alrededor como en una exhibición, con la física de un avión
  * de verdad.
  *
- * Con sonido (src/lib/audio.js), cada caza suena con su motor mientras se lo
- * ve: más fuerte y más claro mientras más cerca, del lado de la pantalla en
- * que va y más agudo mientras se acerca (el Doppler: así se oye venir una
- * embestida). En la portada suena como de verdad: con el retraso del sonido,
- * y también cuando no se lo ve. Cada pasada junto a la cámara suena con lo más
- * fuerte justo cuando pasa. Cada arma suena al disparar (los cañones, con el
- * retraso del sonido: primero restallan las balas que pasan rozando y después
- * llega el estampido) y mientras un misil te sigue suena la alarma de blanco
- * fijado. Cada nivel tiene su música.
+ * Con sonido (src/lib/audio.js), todo lo de un caza llega con el retraso del
+ * sonido, a 340 m/s: se oye desde donde estaba cuando sonó. Su motor suena
+ * mientras se lo ve (en la portada, también cuando no): más fuerte y más claro
+ * mientras más cerca, del lado de la cámara en que estaba (a cada oído, como
+ * llega de verdad) y más agudo mientras se acerca (el Doppler: así se oye
+ * venir una embestida). Cada pasada junto a la cámara suena con lo más fuerte
+ * cuando llega el sonido de cuando pasó. Cada arma suena al disparar, cuando
+ * llega (en los cañones, primero restallan las balas que pasan rozando y
+ * después llega el estampido), y mientras un misil te sigue suena la alarma
+ * de blanco fijado. Cada nivel tiene su música.
  */
 
 import { NIVELES } from '../../lib/operacion-venganza/juego.js'
@@ -447,6 +448,8 @@ function saltar(c, x, y, a, vx = 0) {
   c.meta = [x, y, a]
   c.P = null
   c.d = null
+  // Lo que sonó donde estaba antes ya no llega desde ahí.
+  c.ecos = []
 }
 
 // A un punto del mundo, a `d` metros de la cámara (x adelante, y arriba).
@@ -497,7 +500,7 @@ function pasada(c, t, periodo, desde, y, a) {
 // Un tonel: `vueltas` vueltas enteras sobre su eje en `dur` s, hacia `lado`.
 // El que está dando va en `tonelActual`: `tonel` es el método del guion.
 function tonel(c, lado = 1, dur = 0.9, vueltas = 1) {
-  if (!c.tonelActual) tocar('tonel', { ...desdeElCaza(c), entra: 0.15, sale: 0.3 })
+  if (!c.tonelActual) tocarDesde(c, 'tonel', { entra: 0.15, sale: 0.3 })
   c.tonelActual ??= { t: 0, dur, lado, vueltas }
 }
 
@@ -590,7 +593,7 @@ function torpe(c, dt) {
   if ((c.tiron -= dt) > 0) return
   c.tiron = 0.8 + Math.random() * 1.6
   // En la portada vuela callado: ahí suena solo como un avión de verdad.
-  if (estado !== 'portada') tocar('torpe', { pan: panDe(c.sx, w), minimo: 1 })
+  if (estado !== 'portada') tocarDesde(c, 'torpe', { minimo: 1 })
   c.x.v += (Math.random() - 0.5) * w * 1.3 * c.torpeza
   c.y.v += (Math.random() - 0.5) * h * 1.1 * c.torpeza
 }
@@ -1053,7 +1056,7 @@ function misil(c, opciones = {}) {
   if (guia ? atras(c, haciaQuienJuega(c)) : esperar(c, () => misil(c, opciones))) return
   const ang = alFrente(c, (guia ? c.rumbo : haciaQuienJuega(c)) + (Math.random() - 0.5) * abre)
   balas.push({ tipo: 'misil', x: c.boca[0], y: c.boca[1], ang, v: 28 * unidad, rapidez: rapidez * RAPIDEZ_DE_MISIL * unidad, giro, guia, t: 0, humo: 0 })
-  tocar(guia ? 'misil' : 'cohete', { ...desdeElCaza(c), minimo: 0.1 })
+  tocarDesde(c, guia ? 'misil' : 'cohete', { minimo: 0.1 })
   c.fogonazo = 0.07
 }
 
@@ -1067,7 +1070,7 @@ function racimo(c, opciones = {}) {
   const a = alFrente(c, ang)
   const v = rapidez * RAPIDEZ * unidad
   balas.push({ tipo: 'racimo', x: c.boca[0], y: c.boca[1], vx: Math.cos(a) * v, vy: Math.sin(a) * v, revienta, n, veces, cada, giro, esquirlas, forma, base: Math.random() * Math.PI, t: 0, sueltas: 0 })
-  tocar('bomba', { ...desdeElCaza(c), minimo: 0.2 })
+  tocarDesde(c, 'bomba', { minimo: 0.2 })
   c.fogonazo = 0.07
 }
 
@@ -1079,7 +1082,7 @@ function bengalas(c, n = 4) {
     const v = (40 + Math.random() * 30) * unidad
     balas.push({ tipo: 'bengala', x: c.sx, y: c.sy, vx: Math.cos(ang) * v + c.svx * 0.3, vy: Math.sin(ang) * v - 15 * unidad, t: 0, vida: 1.4 + Math.random() * 0.6, humo: 0 })
   }
-  tocar('bengalas', { ...desdeElCaza(c), minimo: 0.3 })
+  tocarDesde(c, 'bengalas', { minimo: 0.3 })
 }
 
 // Desde el caza `c` hacia (tx, ty); si barre, cruza ese punto a media quemada.
@@ -1091,7 +1094,7 @@ function rayo(c, tx, ty, opciones = {}) {
   const b = { tipo: 'rayo', c, tx, ty, carga, dura, barre, ancho, dano, t: 0 }
   apuntar(b)
   balas.push(b)
-  tocar('rayo-carga', { ...desdeElCaza(c), minimo: 0.2 })
+  tocarDesde(c, 'rayo-carga', { minimo: 0.2 })
   tocar('alerta', { minimo: 0.6 })
 }
 
@@ -1214,7 +1217,7 @@ const MOVER = {
     if (b.t <= b.carga) return false
     // Al disparar, la pantalla tiembla y salta un fogonazo en la boca.
     if (antes <= b.carga) {
-      tocar('rayo', desdeElCaza(b.c))
+      tocarDesde(b.c, 'rayo')
       camara.sacudida = Math.max(camara.sacudida, 0.7)
       chispas.push({ x: b.x, y: b.y, t: 0.18 })
     }
@@ -1404,12 +1407,31 @@ let fijado = null
 const gananciaA = (d) => Math.min(1, (CERCA / d) ** 1.5)
 const lejosA = (d) => limitar(1 - 160 / d, 0, 0.8)
 
-// Cómo se oye lo que hace `c` (sus disparos, sus bombas, sus bengalas, sus
-// toneles): como su motor, más bajo y más opaco mientras más lejos está, y
-// del lado de la pantalla en que va.
+// De qué lado de la cámara queda `P`: de -1 (a la izquierda) a 1 (a la
+// derecha), el seno del ángulo con que llega. Una pasada va de adelante al
+// costado y vuelve al medio cuando queda atrás. Sin lugar todavía (recién
+// aparece), al medio.
+const ladoDe = (P) => {
+  if (!P) return 0
+  const desde = res(P, ojo())
+  return limitar(pto(desde, estable.R) / largo(desde), -1, 1)
+}
+
+// Cómo se oye lo que `c` hace ahora (un disparo, una bomba, una bengala, un
+// tonel): llega a la cámara cuando el sonido cruza hasta ella (`en`), desde
+// donde está; más bajo y más opaco mientras más lejos, como su motor.
 const desdeElCaza = (c) => {
-  const d = c.d ?? CERCA
-  return { pan: panDe(c.sx, w), ganancia: gananciaA(d), lejos: lejosA(d) }
+  const d = c.P ? largo(res(c.P, ojo())) : CERCA
+  return { en: d / SONIDO, pan: ladoDe(c.P), ganancia: gananciaA(d), lejos: lejosA(d) }
+}
+// Suena `nombre`, que `c` hace ahora, cuando llega. Lo que todavía no llega
+// se calla con el nivel (`callar`): no se cuela en lo que venga.
+const porLlegar = new Set()
+function tocarDesde(c, nombre, opciones = {}) {
+  const voz = tocar(nombre, { ...desdeElCaza(c), ...opciones })
+  for (const otra of porLlegar) if (!otra.pendiente) porLlegar.delete(otra)
+  if (voz?.pendiente) porLlegar.add(voz)
+  return voz
 }
 
 // La pasada de `c` junto a la cámara, a `cerca` metros: suena una versión de
@@ -1417,45 +1439,56 @@ const desdeElCaza = (c) => {
 // mientras tanto su motor le cede el lugar. La anterior, si todavía suena, se
 // va apagando sola, como el caza que se aleja.
 function pasar(c, en, cerca = CERCA) {
-  c.rugido = tocar(`pasada-${c.nombre}`, { pico: en, pan: panDe(c.sx, w), ganancia: Math.min(1, CERCA / cerca) })
+  c.rugido = tocar(`pasada-${c.nombre}`, { pico: en, pan: ladoDe(c.P), ganancia: Math.min(1, CERCA / cerca) })
   c.cede = reloj + en + 1.2
 }
 
-// Como se oye jugando: desde donde está ahora, del lado de la pantalla en que
-// va, y solo mientras está en la pelea y se lo ve.
+// Lo que se oye ahora de `c`: salió de él hace lo que tarda el sonido en
+// cruzar hasta la cámara desde donde estaba entonces. Sale de `c.ecos`, lo
+// que hizo en los últimos segundos, entre los dos instantes que lo rodean:
+// así se mueve parejo. `oye` es si entonces sonaba.
+function oidoDe(c, oye) {
+  const o = ojo()
+  c.ecos.push({ t: reloj, P: c.P, vel: c.vel, oye })
+  const falta = (e) => reloj - e.t - largo(res(e.P, o)) / SONIDO
+  let i = c.ecos.length - 1
+  while (i > 0 && falta(c.ecos[i]) < 0) i--
+  c.ecos.splice(0, i)
+  const [a, b = a] = c.ecos
+  const k = a === b || falta(a) <= 0 ? 0 : falta(a) / (falta(a) - falta(b))
+  return { P: sum(a.P, esc(res(b.P, a.P), k)), vel: a.vel, oye: a.oye }
+}
+
+// Como se oye jugando: lo que llega ahora (`oidoDe`), desde donde estaba,
+// y solo si entonces estaba en la pelea y se lo veía. Sube de tono mientras
+// lo que se oye se acerca y baja mientras se aleja (el Doppler).
 function oirEnVivo(c, dt) {
-  const d = largo(res(c.P, ojo()))
+  const { P, oye } = oidoDe(c, c.presente && c.visible)
+  const d = largo(res(P, ojo()))
   const aleja = c.d !== null && dt > 0 ? (d - c.d) / dt : 0
   c.d = d
   const doppler = DOPPLER[c.nombre] ?? 0.15
-  return { d, oye: c.presente && c.visible, ganancia: gananciaA(d), tono: limitar(SONIDO / (SONIDO + aleja), 1 - doppler, 1 + doppler), pan: panDe(c.sx, w) }
+  return { d, oye, ganancia: gananciaA(d), tono: limitar(SONIDO / (SONIDO + aleja), 1 - doppler, 1 + doppler), pan: ladoDe(P) }
 }
 
-// Como se oye de verdad, en la portada, donde la cámara está quieta: lo que
-// llega ahora salió del caza hace lo que tarda el sonido en cruzar la
-// distancia, desde donde estaba entonces (`c.ecos`, lo que hizo en los
-// últimos segundos), y se oye aunque no se lo vea. El volumen cae como 1/d, el
-// tono es el del Doppler de quien escucha quieto y el paneo sale de hacia
-// dónde está.
+// Como se oye en la portada, donde la cámara está quieta: lo que llega ahora
+// (`oidoDe`), aunque no se lo vea. El volumen cae como 1/d, el tono es el del
+// Doppler de quien escucha quieto y el paneo sale de hacia dónde estaba.
 function oirDeVerdad(c) {
-  const o = ojo()
-  c.ecos.push({ t: reloj, P: c.P, vel: c.vel })
-  let i = c.ecos.length - 1
-  while (i > 0 && reloj - c.ecos[i].t < largo(res(c.ecos[i].P, o)) / SONIDO) i--
-  c.ecos.splice(0, i)
-  const { P, vel } = c.ecos[0]
-  const desde = res(P, o)
+  const { P, vel } = oidoDe(c, true)
+  const desde = res(P, ojo())
   const d = largo(desde)
   c.d = d
-  return { d, oye: true, ganancia: Math.min(1, CERCA / d), tono: limitar(SONIDO / (SONIDO + pto(vel, desde) / d), 0.6, 1.7), pan: limitar(pto(desde, estable.R) / d, -1, 1) * 0.8 }
+  return { d, oye: true, ganancia: Math.min(1, CERCA / d), tono: limitar(SONIDO / (SONIDO + pto(vel, desde) / d), 0.6, 1.7), pan: ladoDe(P) }
 }
 
-// Cada cuadro, el motor de cada caza como se oye desde la cámara (en la
-// portada, `oirDeVerdad`; jugando, `oirEnVivo`): su volumen cae con la
-// distancia y se opaca de lejos; sube de tono al acercarse y baja al alejarse
-// (Doppler), y un poco con lo rápido que va; y suena del lado en que está.
-// Sube y se apaga despacio, y le cede el lugar a su pasada. Después, las
-// ráfagas del cuadro, y la alarma mientras un misil te sigue.
+// Cada cuadro, el motor de cada caza como se oye desde la cámara, con el
+// retraso del sonido (en la portada, `oirDeVerdad`; jugando, `oirEnVivo`):
+// su volumen cae con la distancia y se opaca de lejos; sube de tono al
+// acercarse y baja al alejarse (Doppler), y un poco con lo rápido que va; y
+// suena del lado en que estaba. Sube y se apaga despacio, y le cede el lugar
+// a su pasada. Después, las ráfagas del cuadro, y la alarma mientras un misil
+// te sigue.
 function sonarCazas(dt) {
   for (const c of Object.values(cazas)) {
     if (!c.P) continue
@@ -1463,14 +1496,14 @@ function sonarCazas(dt) {
     const objetivo = oye ? ganancia * (reloj < c.cede ? 0.25 : 1) : 0
     c.oido += (objetivo - c.oido) * (1 - Math.exp(-dt / FUNDE))
     c.rugido?.ajustar({ pan })
-    c.motor ??= tocar(`motor-${c.nombre}`, { ganancia: 0, entra: 0.01 })
+    c.motor ??= tocar(`motor-${c.nombre}`, { ganancia: 0, entra: 0.01, pan })
     c.motor?.ajustar({
       ganancia: c.oido,
       lejos: lejosA(d),
       tono: tono * (0.96 + limitar(largo(c.vel) / 250, 0, 1) * 0.08),
       pan,
     })
-    disparar(c)
+    disparar(c, { pan, ganancia: gananciaA(d), lejos: lejosA(d) })
   }
   const sigue = balas.some((b) => b.tipo === 'misil' && b.t < b.guia)
   if (sigue && !fijado) fijado = tocar('fijado')
@@ -1480,35 +1513,36 @@ function sonarCazas(dt) {
   }
 }
 
-// Las ráfagas del cuadro de `c`, con su cañón, desde donde va. Su estampido
-// llega cuando el sonido cruza la distancia: después de las balas, que van
-// tres veces más rápido.
-function disparar(c) {
+// Las ráfagas del cuadro de `c`, con su cañón. Su estampido llega cuando el
+// sonido cruza la distancia (`desdeElCaza`): después de las balas, que van
+// tres veces más rápido. La ráfaga que ya suena, desde donde se la oye
+// (`oido`, como su motor).
+function disparar(c, oido) {
   const arma = ARMAS[c.nombre]
   if (!arma) {
     c.tiros = 0
     return
   }
-  const oido = desdeElCaza(c)
-  const llega = (c.d ?? CERCA) / SONIDO
+  const ahora = desdeElCaza(c)
   const sigue = c.tiros || reloj - c.ultimoTiro < SUELTA || reloj - c.desdeElFuego < RAFAGA
   if (c.fuego && sigue) c.fuego.ajustar(oido)
   else if (c.fuego) {
-    c.fuego.parar(0.08, llega)
+    c.fuego.parar(0.08, ahora.en)
     c.fuego = null
-    tocar(arma, { ...oido, bucle: false, desde: 'cola', en: llega })
+    tocarDesde(c, arma, { bucle: false, desde: 'cola' })
   }
   if (!c.tiros) return
   c.tiros = 0
   c.ultimoTiro = reloj
   if (c.fuego) return
-  c.fuego = tocar(arma, { ...oido, desde: 'inicio', en: llega })
+  c.fuego = tocar(arma, { ...ahora, desde: 'inicio' })
   c.desdeElFuego = reloj
 }
 
 // Todo lo que suena en el nivel se apaga: al salir, o al empezarlo de nuevo.
 function callar() {
-  for (const voz of [aire, fijado, ...Object.values(cazas).flatMap((c) => [c.motor, c.fuego, c.rugido])]) voz?.parar(0.6)
+  for (const voz of [aire, fijado, ...porLlegar, ...Object.values(cazas).flatMap((c) => [c.motor, c.fuego, c.rugido])]) voz?.parar(0.6)
+  porLlegar.clear()
   aire = fijado = null
   tocarMusica(null)
   pausarSonido(false)
@@ -1541,11 +1575,11 @@ const prestar = {
   // caza.
   disparo(x, y, vx, vy, extra = {}, c) {
     disparo(x, y, vx, vy, extra)
-    if (extra.ay) tocar('bomba', { ...desdeElCaza(c), minimo: 0.3 })
+    if (extra.ay) tocarDesde(c, 'bomba', { minimo: 0.3 })
     else c.tiros += 1
   },
   // Un sonido de la pelea por su nombre, desde donde va `c`.
-  sonar: (nombre, c) => tocar(nombre, { pan: c ? panDe(c.sx, w) : 0 }),
+  sonar: (nombre, c) => (c ? tocarDesde(c, nombre) : tocar(nombre)),
   pasar,
   // Una línea de los `GRITOS` del guion en plena pelea, sin pausarla: a lo
   // más una cada 8 s, y nunca encima de otra.

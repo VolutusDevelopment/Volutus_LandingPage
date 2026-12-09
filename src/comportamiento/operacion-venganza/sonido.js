@@ -16,7 +16,11 @@
  *   azar.
  * - La música de la toma, si la tiene; si no, se apaga.
  *
- * `lejos` y `tono` pueden ser una curva, [[cuadro, valor], …].
+ * `lejos`, `tono` y `pan` (el lado de la cámara en que suena, de -1 a 1; sin
+ * él, suena alrededor) pueden ser una curva, [[cuadro, valor], …]: lo que
+ * suena empieza con lo que vale en su cuadro y la sigue desde ahí. Un fondo
+ * que pasa de sonar alrededor a sonar desde un lugar, o al revés, se funde
+ * con otra voz.
  *
  * Sin sonido todavía (el navegador lo deja tras un gesto), no se baja ni el
  * manifiesto, y la toma que corre suena desde que suene, si sigue.
@@ -31,6 +35,16 @@ const FUNDIDO = 0.6
 // curva, sus otros puntos, en segundos desde la toma.
 const inicial = (valor) => (Array.isArray(valor) ? valor[0][1] : valor)
 const tramosDe = (valor, segundo) => (Array.isArray(valor) ? valor.slice(1).map(([cuadro, v]) => [cuadro * segundo, v]) : [])
+// Lo que vale `valor` en `cuadro`: en una curva, entre sus dos puntos; antes
+// del primero, lo que vale en él, y después del último, también.
+const valorEn = (valor, cuadro) => {
+  if (!Array.isArray(valor)) return valor
+  const i = valor.findIndex(([c]) => c > cuadro)
+  if (i === 0) return valor[0][1]
+  if (i < 0) return valor.at(-1)[1]
+  const [[c0, v0], [c1, v1]] = [valor[i - 1], valor[i]]
+  return v0 + ((v1 - v0) * (cuadro - c0)) / (c1 - c0)
+}
 
 export function bandaSonora() {
   let escenas = null
@@ -43,15 +57,18 @@ export function bandaSonora() {
 
   const clavesDe = (numero) => Object.values(escenas[numero] ?? {}).flatMap(({ s = [], m }) => [...s.map((x) => x.s), ...(m ? [m] : [])])
 
-  // Las curvas de una voz: cada punto, a su hora.
-  const seguir = (voz, x, segundo) => {
+  // Las curvas de una voz que empieza `en` segundos después que la toma: cada
+  // punto que viene, a su hora.
+  const seguir = (voz, x, segundo, en) => {
+    if (!voz) return
     for (const [nombre, valor] of [
       ['lejos', x.lejos],
       ['tono', x.tono],
+      ['pan', x.pan],
     ])
-      for (const [cuando, v] of tramosDe(valor, segundo)) relojes.push(setTimeout(() => voz.ajustar({ [nombre]: v }, 0.3), cuando * 1000))
+      for (const [cuando, v] of tramosDe(valor, segundo)) if (cuando > en) relojes.push(setTimeout(() => voz.ajustar({ [nombre]: v }, 0.3), cuando * 1000))
   }
-  const opcionesDe = (x) => ({ lejos: inicial(x.lejos) ?? 0, tono: inicial(x.tono) ?? 1, adentro: x.adentro })
+  const opcionesDe = (x, cuadro = x.c ?? 0) => ({ lejos: inicial(x.lejos) ?? 0, tono: inicial(x.tono) ?? 1, adentro: x.adentro, ...(x.pan !== undefined && { pan: valorEn(x.pan, cuadro) }) })
 
   // Lo de la toma anterior que no sigue: los efectos por empezar y los que
   // se repiten, y los relojes de las curvas y las repeticiones.
@@ -96,11 +113,14 @@ export function bandaSonora() {
         const en = (x.c ?? 0) * segundo
         if (x.f) {
           const voz = fondos.get(x.s)
-          if (voz) voz.ajustar(opciones, x.entra ?? 1)
-          nuevos.set(x.s, voz ?? sonar(x.s, { bus: 'fondo', bucle: true, desde: 'azar', en, entra: x.entra ?? FUNDIDO, ...opciones }))
-          seguir(nuevos.get(x.s), x, segundo)
+          const conLugar = 'pan' in opciones
+          const sigue = voz?.conLugar === conLugar
+          if (sigue) voz.ajustar(opciones, x.entra ?? 1)
+          else voz?.parar(FUNDIDO)
+          nuevos.set(x.s, sigue ? voz : sonar(x.s, { bus: 'fondo', bucle: true, desde: 'azar', en, entra: x.entra ?? FUNDIDO, ...opciones }))
+          seguir(nuevos.get(x.s), x, segundo, en)
         } else if (x.a) azar.set(x.s, x)
-        else if (x.cs) for (const cuadro of x.cs) efecto(x, cuadro * segundo, opciones)
+        else if (x.cs) for (const cuadro of x.cs) efecto(x, cuadro * segundo, opcionesDe(x, cuadro))
         else if (x.cada) {
           const hasta = x.hasta === undefined ? Infinity : x.hasta * segundo
           const repetir = (t) => {
@@ -112,7 +132,7 @@ export function bandaSonora() {
         } else {
           const voz = efecto(x, en, opciones)
           if (voz && x.b && x.hasta !== undefined) voz.parar(0.15, x.hasta * segundo)
-          if (voz) seguir(voz, x, segundo)
+          seguir(voz, x, segundo, en)
         }
       }
       for (const [clave, voz] of fondos) if (!nuevos.has(clave)) voz?.parar(FUNDIDO)

@@ -33,6 +33,8 @@ const VUELO = transformar([0, 180 - grados(Math.atan2(SOL[2], SOL[0])), 0])
 const EN = { moby: ALTURA, duke: sum(ALTURA, [-22, 1.5, -12]) }
 const enVuelo = (quien, p, en = EN[quien]) => VUELO.punto(sum(CAZAS[quien].enCabina(p), en))
 const fija = (ojo, mira, campo) => () => [VUELO.punto(ojo), VUELO.punto(mira), campo]
+// Dónde suena cada uno (sonidos.mjs): en la formación, si no lo mueve la toma.
+const fuentes = (en = {}) => Object.fromEntries(Object.keys(EN).map((q) => [q, (u) => VUELO.punto(en[q]?.(u) ?? EN[q])]))
 
 // ── Los cazas ────────────────────────────────────────────────────────────
 
@@ -127,9 +129,9 @@ const loSigue = (u) => {
 // a la marca y moby sube hacia ella, achicándose.
 const MARCA = sum(ALTURA, [600, 60, 0])
 const SUBIDA = grados(Math.atan2(MARCA[1] - ALTURA[1], MARCA[0]))
+const subiendo = (u) => lerp(ALTURA, MARCA, 0.35 * u * u)
 const seLanza = (u) => {
-  const en = lerp(ALTURA, MARCA, 0.35 * u * u)
-  const moby = transformar([0, 0, SUBIDA], [0, 0, 0], en).formas(caza('moby', QUIETOS.moby, u))
+  const moby = transformar([0, 0, SUBIDA], [0, 0, 0], subiendo(u)).formas(caza('moby', QUIETOS.moby, u))
   return [MAR, ...VUELO.formas([...nubes(u), ...moby])]
 }
 
@@ -138,34 +140,38 @@ const seLanza = (u) => {
 // Desde muy lejos, a cada lado del sol, hasta su lugar en la formación,
 // virando hacia donde van. La cámara está adelante y mira al sol.
 const DESDE = { moby: sum(ALTURA, [-1200, 12, 240]), duke: sum(ALTURA, [-1200, 24, -260]) }
+const llegada = (u) => 1 - (1 - u) ** 2
+const LLEGANDO = Object.fromEntries(Object.keys(EN).map((q) => [q, (u) => lerp(DESDE[q], EN[q], llegada(u))]))
 const llegan = (u) => {
-  const k = 1 - (1 - u) ** 2
   const cazas = Object.keys(CAZAS).flatMap((q) => {
     const [dx, , dz] = sum(EN[q], DESDE[q].map((v) => -v))
-    return transformar([0, -grados(Math.atan2(dz, dx)) * (1 - k), 0], [0, 0, 0], lerp(DESDE[q], EN[q], k)).formas(caza(q, QUIETOS[q], u))
+    return transformar([0, -grados(Math.atan2(dz, dx)) * (1 - llegada(u)), 0], [0, 0, 0], LLEGANDO[q](u)).formas(caza(q, QUIETOS[q], u))
   })
   return [MAR, ...VUELO.formas([...nubes(u), ...cazas])]
 }
 
 export const TOMAS_3D = {
-  horizonte: { escena: llegan, camara: fija(sum(ALTURA, [55, 2, -6]), sum(ALTURA, [-200, 0, -6]), 40) },
+  horizonte: { escena: llegan, camara: fija(sum(ALTURA, [55, 2, -6]), sum(ALTURA, [-200, 0, -6]), 40), fuentes: fuentes(LLEGANDO) },
   // De costado y desde abajo, la cámara se adelanta junto a moby hasta verlo
   // de tres cuartos, con sus marcas. Las nubes van a su paso: la toma dura
   // 1,25 de antes.
   moby: {
     escena: (u) => volando()(1.25 * u),
     camara: (u) => [VUELO.punto(sum(EN.moby, lerp([-18, -3, 22], [17, -1.75, 22], suave(u)))), VUELO.punto(EN.moby), 48],
+    fuentes: fuentes(),
   },
   // De costado, un poco desde abajo, duke brillando contra el cielo, hasta
   // quedar de perfil.
   duke: {
     escena: (u) => volando()(1.25 * u),
     camara: (u) => [VUELO.punto(sum(EN.duke, lerp([22, -2, -22], [4.5, -1.4, -27], suave(u)))), VUELO.punto(EN.duke), 42],
+    fuentes: fuentes(),
   },
   // Los dos de frente, con el sol detrás.
   juntos: {
     escena: volando(),
     camara: (u) => [VUELO.punto(sum(ALTURA, lerp([34, -2, -20], [27, -1, -14], suave(u)))), VUELO.punto(sum(ALTURA, [-11, 1, -6])), 46],
+    fuentes: fuentes(),
   },
 
   monstruo: { abre: EN_CABINA, escena: hablando('moby', { humea: false }), camara: DEL_TABLERO('moby') },
@@ -205,6 +211,7 @@ export const TOMAS_3D = {
     escena: volando({ pilotos: { duke: (u) => sentadoCon(dukeAbierto, loSigue(u)) }, en: { moby: PASA } }),
     abre: EN_CABINA,
     camara: DEL_TABLERO('duke'),
+    fuentes: fuentes({ moby: PASA }),
   },
-  objetivo: { escena: seLanza, camara: fija(sum(ALTURA, [-22, 3, 0]), MARCA, 50), encima: (celdas, u, modo) => objetivo(celdas, u, modo) },
+  objetivo: { escena: seLanza, camara: fija(sum(ALTURA, [-22, 3, 0]), MARCA, 50), encima: (celdas, u, modo) => objetivo(celdas, u, modo), fuentes: fuentes({ moby: subiendo }) },
 }

@@ -39,6 +39,8 @@ const MANDOS = { 1: PALANCA, [-1]: ACELERADOR }
 // Las nubes pasan alrededor de los dos (escena8/tomas.mjs).
 const EN = { duke: ALTURA, moby: sum(ALTURA, [-10, 7, 18]) }
 const enVuelo = (quien, p) => sum((quien === 'duke' ? DUKE : MOBY).enCabina(p), EN[quien])
+// Dónde suena cada uno (sonidos.mjs) mientras vuelan juntos.
+const EN_FORMACION = { duke: () => EN.duke, moby: () => EN.moby }
 
 // Cada piloto sentado en su cabina, con las manos en los mandos o donde las
 // lleve su pose; `pilotos` cambia a quien se mueva.
@@ -116,9 +118,15 @@ const aterriza = (quien, k) => {
   const { aire, en } = enPista(k, PARADA[quien])
   return [...transformar([0, 0, 7 * Math.min(1, aire * 3)], [-1.4, c.suelo, 0], en).formas(c.caza({ motor: aire > 0 || k < 0.5, tren: true })), ...humoDeRuedas(k, PARADA[quien], PRINCIPALES[quien])]
 }
+// En `aterrizan`, cuánto lleva cada uno de su pista: primero duke y, detrás,
+// moby, que viene de más lejos.
+const ATERRIZAN = { duke: (u) => Math.min(1, u / 0.5), moby: (u) => (u - 0.4) / 0.55 }
+// En `regresan` bajan juntos hacia la popa, moby detrás y un poco más alto.
+const REGRESAN = { duke: (u) => lerp([-560, 110, -6], [-330, 60, -6], u), moby: (u) => sum(REGRESAN.duke(u), [-18, 6, -12]) }
 
 // Los dos cazas detenidos, duke ya sin su piloto; `duke`, sus opciones.
 const estacionados = (u, duke = {}) => [...barco(u), ...poner(DUKE.caza({ cupula: CUPULA_ABIERTA, alas: PLEGADAS, ...duke }), 0, PARADA.duke), ...poner(MOBY.caza(), 0, PARADA.moby)]
+const EN_SU_PARADA = { duke: () => PARADA.duke, moby: () => PARADA.moby }
 
 // ── duke sale de un saltito ──────────────────────────────────────────────
 
@@ -204,7 +212,7 @@ const abolladura = (k) => (k > 0 ? [M.disco(GOLPE, [0, 0, -1], 0.2 * k, 0.02, C.
 
 export const TOMAS_3D = {
   // Los dos de frente, por babor; la alarma prende y apaga la cúpula.
-  alarma: { escena: volando({ alarma: (u) => Math.floor(u * 6) % 2 === 0 }), camara: fija(sum(ALTURA, [24, -1, -26]), sum(ALTURA, [-5, 3, 9]), 42) },
+  alarma: { escena: volando({ alarma: (u) => Math.floor(u * 6) % 2 === 0 }), camara: fija(sum(ALTURA, [24, -1, -26]), sum(ALTURA, [-5, 3, 9]), 42), fuentes: EN_FORMACION },
   // Desde la consola, entre sus dos pantallas, de frente al oficial.
   regresen: { escena: RADIO, camara: fija([-27.45, PISO + 1.12, 24.2], [-27.6, PISO + 1.0, 25.75], 50) },
   tengo: { abre: EN_CABINA, escena: hablando('moby'), camara: DEL_TABLERO('moby') },
@@ -218,30 +226,27 @@ export const TOMAS_3D = {
 
   // Desde atrás y arriba, los dos bajan hacia la popa del barco.
   regresan: {
-    escena: (u) => {
-      const en = lerp([-560, 110, -6], [-330, 60, -6], u)
-      return [...barco(u), ...poner(DUKE.caza({ motor: true }), 0, en), ...poner(MOBY.caza({ motor: true }), 0, sum(en, [-18, 6, -12]))]
-    },
-    camara: (u) => {
-      const en = lerp([-560, 110, -6], [-330, 60, -6], u)
-      return [sum(en, [-80, 18, 0]), [-150, CUBIERTA, 0], 36]
-    },
+    escena: (u) => [...barco(u), ...poner(DUKE.caza({ motor: true }), 0, REGRESAN.duke(u)), ...poner(MOBY.caza({ motor: true }), 0, REGRESAN.moby(u))],
+    camara: (u) => [sum(REGRESAN.duke(u), [-80, 18, 0]), [-150, CUBIERTA, 0], 36],
+    fuentes: REGRESAN,
   },
   // Desde la cubierta, a babor y hacia proa de donde tocan, mirando a popa:
   // los dos vienen llegando por el aire, primero duke y detrás moby, que se
   // acerca desde lejos por la misma senda; tocan la cubierta con el humo de
   // las ruedas y pasan rodando junto a la cámara.
   aterrizan: {
-    escena: (u) => [...barco(u), ...aterriza('duke', Math.min(1, u / 0.5)), ...aterriza('moby', (u - 0.4) / 0.55)],
+    escena: (u) => [...barco(u), ...Object.entries(ATERRIZAN).flatMap(([quien, k]) => aterriza(quien, k(u)))],
     camara: fija([-50, 25, -24], [-160, 28, -6], 38),
+    fuentes: Object.fromEntries(Object.entries(ATERRIZAN).map(([quien, k]) => [quien, (u) => enPista(k(u), PARADA[quien]).en])),
   },
   // De frente y desde abajo, a la altura de la rueda de proa.
-  saltito: { escena: (u) => [...estacionados(u, { alas: PLEGADAS * tramo(u, 0.35, 0.9) }), ...saltito(u)], camara: fija([13, 21.3, -8], [0, 23.2, -6], 50) },
-  fuselaje: { escena: fuselaje, camara: fija([FRENTE + 2.3, 21.6, PLANO - 3.8], [FRENTE, 22.0, PLANO - 0.3], 52) },
+  saltito: { escena: (u) => [...estacionados(u, { alas: PLEGADAS * tramo(u, 0.35, 0.9) }), ...saltito(u)], camara: fija([13, 21.3, -8], [0, 23.2, -6], 50), fuentes: EN_SU_PARADA },
+  fuselaje: { escena: fuselaje, camara: fija([FRENTE + 2.3, 21.6, PLANO - 3.8], [FRENTE, 22.0, PLANO - 0.3], 52), fuentes: EN_SU_PARADA },
   abolladura: alargar(
     {
       escena: (u) => [...estacionados(u), ...colocar(pegando(u), dondePega(u)), ...abolladura(tramo(u, 0.25, 0.65))],
       camara: fija([GOLPE[0] + 2.4, 21.4, GOLPE[2] - 3.0], [GOLPE[0] - 0.2, 21.6, GOLPE[2] - 0.3], 50),
+      fuentes: EN_SU_PARADA,
     },
     0,
     31 / 24,
