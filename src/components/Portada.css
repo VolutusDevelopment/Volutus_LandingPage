@@ -448,8 +448,7 @@
 }
 
 /* La tarjeta de PonleNota se da vuelta y su vitrina queda abierta al cielo,
-   arriba y a todo el ancho: vertical en el teléfono, 4:3 en la tablet y
-   16:9 desde L, con la nube vista como en la portada (ver `abrir` en
+   arriba y a todo el ancho: 4:3 hasta M y 16:9 desde L, con la nube vista como en la portada (ver `abrir` en
    lib/volutus.js). El producto se ordena dentro de ella en Proyectos.css,
    con medidas en porcentajes de estas mismas proporciones. El fondo oscuro
    queda solo detrás del texto, que va abajo, en dos columnas desde L. No
@@ -466,16 +465,10 @@
 
 .proyectos .obra-con-vitrina .vitrina {
   order: -1;
-  aspect-ratio: 4 / 5;
+  aspect-ratio: 4 / 3;
   overflow: hidden;
   background: none;
   border-radius: var(--radio-panel) var(--radio-panel) 0 0;
-}
-
-@container (min-width: 36rem) {
-  .proyectos .obra-con-vitrina .vitrina {
-    aspect-ratio: 4 / 3;
-  }
 }
 
 @container (min-width: 52rem) {

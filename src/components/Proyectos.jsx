@@ -36,12 +36,12 @@ function Captura({ imagen, sizes, className }) {
   )
 }
 
-const TAMANO_TELEFONO = '(min-width: 1024px) 17rem, (min-width: 650px) 23vw, 41vw'
+const TAMANO_TELEFONO = '(min-width: 1024px) 17rem, 23vw'
 
 /**
  * El producto en la portada de la lámina: el sitio en su ventana, que es lo
- * que manda, y la app del negocio en un teléfono entero, girado hacia quien
- * mira: la imagen ya trae su teléfono y su sombra. El sitio puede llevar un video encima de su imagen, que
+ * que manda, y desde M la app del negocio en un teléfono entero, girado hacia
+ * quien mira: la imagen ya trae su teléfono y su sombra. El sitio puede llevar un video encima de su imagen, que
  * vitrina.js reproduce mientras se ve.
  *
  * Un producto puede ir en cambio de fondo (`fondo`): el video de la app en

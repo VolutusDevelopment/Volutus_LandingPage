@@ -143,10 +143,9 @@
 /* ---- la portada ----
  *
  * El producto entero, sobre el texto: el sitio en su ventana, que es lo que
- * manda, y el teléfono con la app, entero, a su izquierda. Desde M va al
- * lado del sitio y centrado con él; en S, donde no cabe al lado, va encima de
- * su borde de abajo. El teléfono monta solo el borde del sitio, donde su captura
- * no tiene texto. Va primero aunque en el HTML venga después del texto: quien no
+ * manda, y desde M el teléfono con la app, entero, a su izquierda, al lado del
+ * sitio y centrado con él. En S no va: no cabe al lado, y debajo del sitio
+ * ocupaba media pantalla. Va primero aunque en el HTML venga después del texto: quien no
  * ve la pantalla oye antes el nombre del proyecto. Las medidas van en porcentajes
  * de la portada, que tiene proporción fija: la composición es la misma a
  * cualquier ancho y nada se mueve al llegar las imágenes. */
@@ -174,7 +173,7 @@
    proporción de la ventana. */
 .vitrina-ventana {
   left: 6%;
-  top: 7%;
+  top: 17%;
   width: 88%;
   overflow: hidden;
   border-radius: 10px;
@@ -237,10 +236,9 @@
   box-shadow: 0 0 0 1px rgb(255 255 255 / 0.14), 0 10px 24px -10px rgb(0 0 0 / 0.6);
 }
 
+/* Oculta y con `loading="lazy"`, en S ni se descarga. */
 .vitrina-app {
-  top: 41%;
-  left: 5%;
-  width: 40.5%;
+  display: none;
 }
 
 /* ---- la llegada y el cursor ----
@@ -315,6 +313,7 @@
   }
 
   .vitrina-app {
+    display: block;
     top: 26%;
     left: 2%;
     width: 22.5%;
