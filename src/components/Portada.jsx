@@ -29,11 +29,11 @@ import { SERVICIOS } from '../lib/servicios.js'
 // y no «sistemas de gestión», y «automatización» y no «automatizaciones».
 const ROTATIVO = [
   ['páginas web', 'web'],
-  ['tiendas online', 'tienda'],
-  ['apps', 'app'],
-  ['sistemas', 'gestion'],
   ['agentes de IA', 'agente'],
   ['automatización', 'automatizacion'],
+  ['sistemas', 'gestion'],
+  ['tiendas online', 'tienda'],
+  ['apps', 'app'],
 ].map(([palabra, id]) => ({ palabra, color: SERVICIOS.find((servicio) => servicio.id === id).color }))
 
 /**
@@ -81,8 +81,8 @@ export default function Portada() {
               <h1>
                 Creamos{' '}
                 <span className="solo-lectores">
-                  páginas web, tiendas online, aplicaciones, sistemas de gestión, agentes de inteligencia artificial y
-                  automatizaciones{' '}
+                  páginas web, agentes de inteligencia artificial, automatizaciones, sistemas de gestión, tiendas online
+                  y aplicaciones{' '}
                 </span>
                 <span
                   className="rotativo"

@@ -1,7 +1,7 @@
 # Volutus
 
-> Empresa de desarrollo de software en Chile. Creamos páginas web, tiendas
-> online, apps, agentes de IA y automatizaciones para negocios. Cada afirmación
+> Empresa de desarrollo de software en Chile. Creamos páginas web, agentes de
+> IA, automatizaciones, tiendas online y apps para negocios. Cada afirmación
 > de este sitio va con su enlace o su código: si no se puede comprobar, no se
 > dice.
 
@@ -64,10 +64,10 @@ final sale de la cotización, cuando entendemos lo que necesita. La primera
 respuesta llega pronto, pero no es la cotización.
 
 - [Desarrollo web](https://volutus.cl/servicios/desarrollo-web): páginas web rápidas en el celular, legibles para Google y para asistentes de IA
-- [Sistemas de gestión](https://volutus.cl/servicios/sistemas-de-gestion): inventario, clientes, agenda o cotizaciones en un solo lugar
-- [Automatización de procesos](https://volutus.cl/servicios/automatizacion-procesos): traspaso de datos, formularios y documentos, avisos y tareas programadas
-- [Tiendas online](https://volutus.cl/servicios/tiendas-online): catálogo, carrito, pagos en línea y pedidos, administrados por el propio negocio
 - [Agentes de IA](https://volutus.cl/servicios/agentes-ia): agentes que responden con la información del negocio, atienden solicitudes y hacen tareas, con una persona de respaldo
+- [Automatización de procesos](https://volutus.cl/servicios/automatizacion-procesos): traspaso de datos, formularios y documentos, avisos y tareas programadas
+- [Sistemas de gestión](https://volutus.cl/servicios/sistemas-de-gestion): inventario, clientes, agenda o cotizaciones en un solo lugar
+- [Tiendas online](https://volutus.cl/servicios/tiendas-online): catálogo, carrito, pagos en línea y pedidos, administrados por el propio negocio
 - [Desarrollo de software a medida](https://volutus.cl/servicios/desarrollo-software-a-medida): apps para iOS y Android, aplicaciones web y paneles conectados a los datos del negocio
 - [Prospección de clientes](https://volutus.cl/servicios/prospeccion-de-clientes): los negocios de un rubro y una zona marcada en el mapa, con su correo, su valoración en Google y su sitio web, en Google Sheets y Excel. Solo datos públicos: lo que cada negocio publica en Google Maps y en su propio sitio
 - Adaptación técnica a la Ley 21.719 de protección de datos

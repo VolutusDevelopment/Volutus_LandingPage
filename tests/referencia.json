@@ -2,7 +2,7 @@
   "rutas": {
     "/": {
       "S": {
-        "alto": 12059,
+        "alto": 8991,
         "desborda": false,
         "h1": 102.609375,
         "bloquesQueEntran": 7,
@@ -10,7 +10,7 @@
         "ocultosAlImprimir": 0
       },
       "S webkit": {
-        "alto": 12059,
+        "alto": 8991,
         "desborda": false,
         "h1": 102.5625,
         "bloquesQueEntran": 7,
@@ -18,7 +18,7 @@
         "ocultosAlImprimir": 0
       },
       "M": {
-        "alto": 15684,
+        "alto": 11364,
         "desborda": false,
         "h1": 158.0625,
         "bloquesQueEntran": 7,
@@ -26,7 +26,7 @@
         "ocultosAlImprimir": 0
       },
       "M webkit": {
-        "alto": 15684,
+        "alto": 11364,
         "desborda": false,
         "h1": 158.015625,
         "bloquesQueEntran": 7,
@@ -34,7 +34,7 @@
         "ocultosAlImprimir": 0
       },
       "L": {
-        "alto": 12021,
+        "alto": 9141,
         "desborda": false,
         "h1": 209.25,
         "bloquesQueEntran": 7,
@@ -42,7 +42,7 @@
         "ocultosAlImprimir": 0
       },
       "L webkit": {
-        "alto": 12021,
+        "alto": 9141,
         "desborda": false,
         "h1": 209.25,
         "bloquesQueEntran": 7,
@@ -50,7 +50,7 @@
         "ocultosAlImprimir": 0
       },
       "XL": {
-        "alto": 12850,
+        "alto": 9650,
         "desborda": false,
         "h1": 209.25,
         "bloquesQueEntran": 7,
@@ -118,7 +118,7 @@
     },
     "/servicios": {
       "S": {
-        "alto": 5815,
+        "alto": 5803,
         "desborda": false,
         "h1": 86.375,
         "bloquesQueEntran": 14,
@@ -126,7 +126,7 @@
         "ocultosAlImprimir": 0
       },
       "S webkit": {
-        "alto": 5938,
+        "alto": 5926,
         "desborda": false,
         "h1": 86.375,
         "bloquesQueEntran": 14,
@@ -150,7 +150,7 @@
         "ocultosAlImprimir": 0
       },
       "L": {
-        "alto": 4258,
+        "alto": 4241,
         "desborda": false,
         "h1": 82.078125,
         "bloquesQueEntran": 14,
@@ -158,7 +158,7 @@
         "ocultosAlImprimir": 0
       },
       "L webkit": {
-        "alto": 4335,
+        "alto": 4318,
         "desborda": false,
         "h1": 82.078125,
         "bloquesQueEntran": 14,
@@ -166,7 +166,7 @@
         "ocultosAlImprimir": 0
       },
       "XL": {
-        "alto": 4345,
+        "alto": 4328,
         "desborda": false,
         "h1": 82.078125,
         "bloquesQueEntran": 14,
@@ -234,7 +234,7 @@
     },
     "/servicios/tiendas-online": {
       "S": {
-        "alto": 10672,
+        "alto": 10732,
         "desborda": false,
         "h1": 129.5625,
         "bloquesQueEntran": 32,
@@ -242,7 +242,7 @@
         "ocultosAlImprimir": 0
       },
       "S webkit": {
-        "alto": 10690,
+        "alto": 10750,
         "desborda": false,
         "h1": 129.5625,
         "bloquesQueEntran": 32,
@@ -250,7 +250,7 @@
         "ocultosAlImprimir": 0
       },
       "M": {
-        "alto": 11029,
+        "alto": 11133,
         "desborda": false,
         "h1": 123.96875,
         "bloquesQueEntran": 32,
@@ -258,7 +258,7 @@
         "ocultosAlImprimir": 0
       },
       "M webkit": {
-        "alto": 11073,
+        "alto": 11177,
         "desborda": false,
         "h1": 123.9375,
         "bloquesQueEntran": 32,
@@ -266,7 +266,7 @@
         "ocultosAlImprimir": 0
       },
       "L": {
-        "alto": 8817,
+        "alto": 8877,
         "desborda": false,
         "h1": 246.234375,
         "bloquesQueEntran": 32,
@@ -274,7 +274,7 @@
         "ocultosAlImprimir": 0
       },
       "L webkit": {
-        "alto": 8821,
+        "alto": 8881,
         "desborda": false,
         "h1": 246.234375,
         "bloquesQueEntran": 32,
@@ -282,7 +282,7 @@
         "ocultosAlImprimir": 0
       },
       "XL": {
-        "alto": 9287,
+        "alto": 9347,
         "desborda": false,
         "h1": 246.234375,
         "bloquesQueEntran": 32,
@@ -1336,7 +1336,7 @@
     },
     "/articulos/boleta-factura-y-sii": {
       "S": {
-        "alto": 4905,
+        "alto": 4765,
         "desborda": false,
         "h1": 106.078125,
         "bloquesQueEntran": 5,
@@ -1344,7 +1344,7 @@
         "ocultosAlImprimir": 0
       },
       "S webkit": {
-        "alto": 4905,
+        "alto": 4765,
         "desborda": false,
         "h1": 106.078125,
         "bloquesQueEntran": 5,
@@ -1352,7 +1352,7 @@
         "ocultosAlImprimir": 0
       },
       "M": {
-        "alto": 3797,
+        "alto": 3701,
         "desborda": false,
         "h1": 92.09375,
         "bloquesQueEntran": 5,
@@ -1360,7 +1360,7 @@
         "ocultosAlImprimir": 0
       },
       "M webkit": {
-        "alto": 3797,
+        "alto": 3701,
         "desborda": false,
         "h1": 92.0625,
         "bloquesQueEntran": 5,
@@ -1368,7 +1368,7 @@
         "ocultosAlImprimir": 0
       },
       "L": {
-        "alto": 3560,
+        "alto": 3520,
         "desborda": false,
         "h1": 124.78125,
         "bloquesQueEntran": 5,
@@ -1376,7 +1376,7 @@
         "ocultosAlImprimir": 0
       },
       "L webkit": {
-        "alto": 3560,
+        "alto": 3520,
         "desborda": false,
         "h1": 124.78125,
         "bloquesQueEntran": 5,
@@ -1384,7 +1384,7 @@
         "ocultosAlImprimir": 0
       },
       "XL": {
-        "alto": 3643,
+        "alto": 3603,
         "desborda": false,
         "h1": 124.78125,
         "bloquesQueEntran": 5,
@@ -1394,7 +1394,7 @@
     },
     "/articulos/como-se-paga-en-linea": {
       "S": {
-        "alto": 5086,
+        "alto": 4946,
         "desborda": false,
         "h1": 141.4375,
         "bloquesQueEntran": 5,
@@ -1402,7 +1402,7 @@
         "ocultosAlImprimir": 0
       },
       "S webkit": {
-        "alto": 5086,
+        "alto": 4946,
         "desborda": false,
         "h1": 141.4375,
         "bloquesQueEntran": 5,
@@ -1410,7 +1410,7 @@
         "ocultosAlImprimir": 0
       },
       "M": {
-        "alto": 3943,
+        "alto": 3847,
         "desborda": false,
         "h1": 92.09375,
         "bloquesQueEntran": 5,
@@ -1418,7 +1418,7 @@
         "ocultosAlImprimir": 0
       },
       "M webkit": {
-        "alto": 3943,
+        "alto": 3847,
         "desborda": false,
         "h1": 92.0625,
         "bloquesQueEntran": 5,
@@ -1426,7 +1426,7 @@
         "ocultosAlImprimir": 0
       },
       "L": {
-        "alto": 3673,
+        "alto": 3633,
         "desborda": false,
         "h1": 124.78125,
         "bloquesQueEntran": 5,
@@ -1434,7 +1434,7 @@
         "ocultosAlImprimir": 0
       },
       "L webkit": {
-        "alto": 3673,
+        "alto": 3633,
         "desborda": false,
         "h1": 124.78125,
         "bloquesQueEntran": 5,
@@ -1442,7 +1442,7 @@
         "ocultosAlImprimir": 0
       },
       "XL": {
-        "alto": 3757,
+        "alto": 3717,
         "desborda": false,
         "h1": 124.78125,
         "bloquesQueEntran": 5,
@@ -2745,7 +2745,7 @@
       "sinAnillo": 0
     },
     "/servicios/tiendas-online": {
-      "paradas": 58,
+      "paradas": 59,
       "sinAnillo": 0
     },
     "/servicios/desarrollo-software-a-medida": {

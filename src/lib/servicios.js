@@ -10,10 +10,11 @@ const PALETA = ['#007192', '#405f74', '#b8342c', '#af4000', '#905500', '#005d37'
 /**
  * Lo que ofrecemos. Una sola lista para todo el sitio.
  *
- * Van en orden de necesidad (DESIGN-BRIEF, decisión 46): la página web
- * primero, como puerta de entrada, después lo que más piden las fichas de
- * clientes y la ley de datos al final, que el índice (/servicios) pone en una
- * franja a todo el ancho.
+ * Primero los tres en los que nos enfocamos, que en la portada van de a uno
+ * (Servicios.jsx): la página web, los agentes de IA y las automatizaciones.
+ * Los demás siguen en orden de necesidad, con la ley de datos al final, que el
+ * índice (/servicios) pone en una franja a todo el ancho (DESIGN-BRIEF,
+ * decisión 70).
  *
  * Cada servicio es independiente: el cliente puede contratar una prestación
  * sin necesitar contratar otra previamente. Los puntos describen capacidades
@@ -42,16 +43,16 @@ export const SERVICIOS = [
   },
 
   {
-    id: 'gestion',
-    ruta: '/servicios/sistemas-de-gestion',
-    nombre: 'Sistemas de gestión',
-    opcion: 'Un sistema de gestión',
-    texto: 'Un sistema a la medida para ordenar la operación de tu negocio en un solo lugar.',
+    id: 'agente',
+    ruta: '/servicios/agentes-ia',
+    nombre: 'Agentes de IA',
+    opcion: 'Un agente de IA',
+    texto: 'Un agente de IA que entiende tu información y se encarga de tareas por ti.',
     puntos: [
-      'Inventario, clientes, agenda o cotizaciones',
-      'Paneles con los números de tu negocio',
-      'Usuarios y permisos según su rol',
-      'Acceso desde cualquier dispositivo',
+      'Responde preguntas y solicitudes',
+      'Trabaja con la información de tu negocio',
+      'Disponible cuando tus clientes lo necesiten',
+      'Enfoque en la consistencia y resiliencia del modelo',
     ],
     enlace: null,
   },
@@ -71,6 +72,21 @@ export const SERVICIOS = [
   },
 
   {
+    id: 'gestion',
+    ruta: '/servicios/sistemas-de-gestion',
+    nombre: 'Sistemas de gestión',
+    opcion: 'Un sistema de gestión',
+    texto: 'Un sistema a la medida para ordenar la operación de tu negocio en un solo lugar.',
+    puntos: [
+      'Inventario, clientes, agenda o cotizaciones',
+      'Paneles con los números de tu negocio',
+      'Usuarios y permisos según su rol',
+      'Acceso desde cualquier dispositivo',
+    ],
+    enlace: null,
+  },
+
+  {
     id: 'tienda',
     ruta: '/servicios/tiendas-online',
     nombre: 'Tiendas online',
@@ -81,21 +97,6 @@ export const SERVICIOS = [
       'Carrito y proceso de compra',
       'Pagos y gestión de pedidos',
       'Seguimiento de tus estadísticas',
-    ],
-    enlace: null,
-  },
-
-  {
-    id: 'agente',
-    ruta: '/servicios/agentes-ia',
-    nombre: 'Agentes de IA',
-    opcion: 'Un agente de IA',
-    texto: 'Un agente de IA que entiende tu información y se encarga de tareas por ti.',
-    puntos: [
-      'Responde preguntas y solicitudes',
-      'Trabaja con la información de tu negocio',
-      'Disponible cuando tus clientes lo necesiten',
-      'Enfoque en la consistencia y resiliencia del modelo',
     ],
     enlace: null,
   },

@@ -1,7 +1,7 @@
-/* Los servicios suben sobre la nube fija (Portada.css), sin fondo propio, de
-   a uno: cada scroll cae en uno, al centro de la pantalla, con la nube detrás.
-   La página encaja (`scroll-snap`): arriba, en la portada; luego, en cada
-   servicio, sin saltarse ninguno, y abajo, en Proyectos (Portada.css), de
+/* Los servicios suben sobre la nube fija (Portada.css), sin fondo propio, en
+   cuatro paradas: cada scroll cae en una, al centro de la pantalla, con la nube
+   detrás. La página encaja (`scroll-snap`): arriba, en la portada; luego, en
+   cada parada, sin saltarse ninguna, y abajo, en Proyectos (Portada.css), de
    donde se baja libre. Con movimiento reducido no encaja: el encaje mueve la
    página solo. */
 @media (prefers-reduced-motion: no-preference) {
@@ -20,7 +20,7 @@
 }
 
 /* El título y el índice van al pie de la pantalla, donde llega el pulgar,
-   mientras pasan los ocho. La cabeza mide lo que se ve bajo la barra, se queda
+   mientras pasan los servicios. La cabeza mide lo que se ve bajo la barra, se queda
    pegada y se va con el último; la lista sube bajo ella. Lo de la cabeza no
    tapa los enlaces de los servicios: solo el índice recibe el toque.
 
@@ -44,9 +44,9 @@
   font-size: clamp(20px, 1rem + 1vw, 28px);
 }
 
-/* El índice: los ocho glifos en calcomanía, chicos. El de la pantalla
-   (servicios.js) va en su color y un poco más arriba, y los demás en gris;
-   tocar uno lleva a él. Las columnas se achican antes de que la fila se salga
+/* El índice: una marca por parada, los glifos en calcomanía, chicos, y cuántos
+   más van juntos en la última. La de la pantalla (servicios.js) va en su color
+   y un poco más arriba, y las demás en gris; tocar una lleva a ella. Las columnas se achican antes de que la fila se salga
    de la pantalla. */
 .servicios-indice {
   display: grid;
@@ -75,6 +75,16 @@
     opacity 200ms var(--ease-out),
     filter 200ms var(--ease-out),
     transform 200ms var(--ease-out);
+}
+
+/* La cifra va en la letra del logotipo y sobre papel, como los glifos. */
+.servicios-indice-mas {
+  font: italic 800 15px 'Archivo', 'Archivo respaldo', sans-serif;
+  fill: var(--texto);
+  stroke: var(--superficie);
+  stroke-width: 3.5;
+  stroke-linejoin: round;
+  paint-order: stroke;
 }
 
 .servicios-indice .actual .servicios-indice-icono {
@@ -113,8 +123,8 @@
   padding: 0;
 }
 
-/* Cada uno mide lo que se ve bajo la barra (el `scroll-padding-top` de html,
-   `--bajo-barra`), así que encaja justo y los vecinos quedan fuera. Lo suyo
+/* Cada parada mide lo que se ve bajo la barra (el `scroll-padding-top` de html,
+   `--bajo-barra`), así que encaja justo y las vecinas quedan fuera. Lo suyo
    sube ese mismo alto con el relleno de abajo: queda al centro de la pantalla
    entera, no de lo que queda bajo la barra. */
 .servicio {
@@ -175,9 +185,84 @@
   text-decoration: underline;
 }
 
+/* En negrita: la tinta sobre el azul del cielo da 3.8:1, que solo alcanza para
+   texto grande, y con 19 px o más en negrita lo es. */
 .servicio-texto {
   max-width: 30rem;
   margin: 0;
   color: var(--texto);
   font-size: var(--texto-lg);
+  font-weight: 700;
+  text-wrap: balance;
+}
+
+/* ---- los demás ----
+   Juntos en la última parada, que nunca pasa de una pantalla. En el teléfono,
+   y donde la pantalla es baja, una lista de glifo y nombre; con lugar, cada uno
+   con su frase, de a dos en M y de a tres desde L. */
+.servicios-resto {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--e-2) var(--e-6);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.servicios-resto li {
+  flex: 0 1 20rem;
+  display: flex;
+  align-items: center;
+  gap: var(--e-4);
+  text-align: left;
+}
+
+.servicios-resto .servicio-icono {
+  flex: none;
+  width: 36px;
+  height: 36px;
+}
+
+.servicios-resto .servicio-nombre {
+  margin: 0;
+  font-size: var(--texto-lg);
+}
+
+/* 44 px de alto para el dedo. */
+.servicios-resto .servicio-nombre a {
+  display: block;
+  padding-block: 10px;
+}
+
+.servicios-resto .servicio-texto {
+  display: none;
+}
+
+@media (min-width: 1024px) {
+  .servicios-resto li {
+    flex-basis: 30%;
+  }
+}
+
+@media (min-width: 768px) and (min-height: 700px) {
+  .servicios-resto {
+    gap: var(--e-8) var(--e-6);
+  }
+
+  .servicios-resto li {
+    flex-direction: column;
+    gap: 0;
+    text-align: center;
+  }
+
+  .servicios-resto .servicio-nombre {
+    font-size: 26px;
+  }
+
+  .servicios-resto .servicio-texto {
+    display: block;
+    font-size: 19px;
+    line-height: 1.35;
+  }
 }
