@@ -5,7 +5,9 @@ import Podio from './Podio.jsx'
 
 /**
  * Índice de obra (DESIGN-BRIEF §4, bloque 2). La página sigue en blanco y el
- * color vive en las tarjetas: los logros con jurado externo suben a un podio
+ * color vive en las tarjetas: cada proyecto va entero en el estilo de su marca
+ * (`obra-<id>` en Proyectos.css), como las direcciones de estilo del brief, y
+ * los logros con jurado externo suben a un podio
  * en pixel art (Podio.jsx): es lo único validado por un tercero.
  *
  * Cada proyecto pinta solo los enlaces que tiene. Un proyecto sin ninguno no
@@ -46,7 +48,7 @@ const TAMANO_TELEFONO = '(min-width: 1024px) 17rem, 23vw'
  *
  * Un producto puede ir en cambio de fondo (`fondo`): el video de la app en
  * marcha llena la portada, sobre su primer cuadro, con el logo del proyecto
- * en una esquina.
+ * en una esquina si el video no lo muestra.
  *
  * Pasan bajo la barra con su luz propia, clara y oscura a trozos: la barra la
  * lee en cada punto (`data-fondo`, ver `initLectura` en barra.js).
@@ -62,7 +64,9 @@ function Vitrina({ vistas, sitio }) {
         <>
           <Captura imagen={fondo.imagen} className="vitrina-fondo" />
           <video className="vitrina-video vitrina-fondo" src={fondo.video} data-fondo="" muted loop playsInline preload="none" aria-hidden="true" />
-          <img className="vitrina-logo" src={fondo.logo.src} width={fondo.logo.ancho} height={fondo.logo.alto} alt="" loading="lazy" decoding="async" />
+          {fondo.logo && (
+            <img className="vitrina-logo" src={fondo.logo.src} width={fondo.logo.ancho} height={fondo.logo.alto} alt="" loading="lazy" decoding="async" />
+          )}
         </>
       )}
       {pantalla && (
@@ -140,8 +144,9 @@ function Pruebas({ proyecto }) {
 }
 
 function Obra({ proyecto }) {
+  const { id, zona = 'plano', vistas } = proyecto
   return (
-    <li className={`obra zona-plano entra${proyecto.vistas ? ' obra-con-vitrina' : ''}`} id={proyecto.id}>
+    <li className={`obra obra-${id} zona-${zona} entra${vistas ? ' obra-con-vitrina' : ''}`} id={id}>
       <div className="obra-lamina">
         <div className="obra-texto">
           <div className="obra-nombre">
@@ -151,7 +156,7 @@ function Obra({ proyecto }) {
           <p className="obra-resumen">{proyecto.resumen}</p>
           <Pruebas proyecto={proyecto} />
         </div>
-        {proyecto.vistas && <Vitrina vistas={proyecto.vistas} sitio={proyecto.sitio} />}
+        {vistas && <Vitrina vistas={vistas} sitio={proyecto.sitio} />}
       </div>
     </li>
   )

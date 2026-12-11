@@ -87,6 +87,12 @@ const GLIFOS = {
 }
 
 const TRAZOS = {
+  calendario: (
+    <>
+      <rect x="3" y="5" width="18" height="16" rx="2" />
+      <path d="M3 10h18M8 3v4M16 3v4M12 13v5M9.5 15.5h5" />
+    </>
+  ),
   escudo: (
     <>
       <path d="M12 3l7 3v5c0 4.5-3 8.2-7 9.5-4-1.3-7-5-7-9.5V6z" />

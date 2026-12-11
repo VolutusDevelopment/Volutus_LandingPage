@@ -6,7 +6,11 @@ export default function DatosDeTusClientesYLaLey({ ruta }) {
       <p>
         Muchos negocios creen que los datos personales son una base de datos grande, de esas que tiene un banco. En
         realidad, cualquier formulario, chat o planilla que identifique a una persona ya cuenta. Es bueno saberlo antes
-        de que la Ley 21.719 empiece a regir el 1 de diciembre de 2026.
+        de que empiece a regir la Ley 21.719.
+      </p>
+      <p>
+        Iba a partir el 1 de diciembre de 2026 y se postergó: ahora rige desde el 15 de octubre de 2027. Cambió la
+        fecha, no lo que te va a exigir, así que este plazo sirve para ordenarse sin apuro.
       </p>
 
       <h2>Qué es un dato personal</h2>
@@ -24,9 +28,9 @@ export default function DatosDeTusClientesYLaLey({ ruta }) {
 
       <h2>Qué exige la ley</h2>
       <p>
-        La ley te pide responder en un plazo de 30 días a quien pida sus datos, y pedir un consentimiento libre e
-        informado para cada finalidad, que la persona puede retirar cuando quiera. Una agencia fiscaliza que se cumpla,
-        y cada infracción puede costar hasta 20.000 UTM.
+        La ley te pedirá responder en un plazo de 30 días a quien pida sus datos, y pedir un consentimiento libre e
+        informado para cada finalidad, que la persona puede retirar cuando quiera. Una agencia fiscalizará que se
+        cumpla, y cada infracción podrá costar hasta 20.000 UTM.
       </p>
       <p>
         El detalle completo está en nuestra <a href="/ley21719">página sobre la Ley 21.719</a>, con los artículos que
