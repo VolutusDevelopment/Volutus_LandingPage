@@ -186,8 +186,11 @@
 }
 
 /* En negrita: la tinta sobre el azul del cielo da 3.8:1, que solo alcanza para
-   texto grande, y con 19 px o más en negrita lo es. */
+   texto grande, y con 19 px o más en negrita lo es. Solo en XL: abajo, la
+   frase no cabía junto a las demás (en la tablet se salía de la pantalla) y
+   quedan el glifo, el nombre y el índice. Sigue en el HTML. */
 .servicio-texto {
+  display: none;
   max-width: 30rem;
   margin: 0;
   color: var(--texto);
@@ -198,8 +201,9 @@
 
 /* ---- los demás ----
    Juntos en la última parada, que nunca pasa de una pantalla. En el teléfono,
-   y donde la pantalla es baja, una lista de glifo y nombre; con lugar, cada uno
-   con su frase, de a dos en M y de a tres desde L. */
+   y donde la pantalla es baja, una lista de glifo y nombre; con lugar, el
+   glifo sobre el nombre, de a dos en M y de a tres desde L, y en XL con su
+   frase. */
 .servicios-resto {
   display: flex;
   flex-wrap: wrap;
@@ -235,10 +239,6 @@
   padding-block: 10px;
 }
 
-.servicios-resto .servicio-texto {
-  display: none;
-}
-
 @media (min-width: 1024px) {
   .servicios-resto li {
     flex-basis: 30%;
@@ -259,9 +259,14 @@
   .servicios-resto .servicio-nombre {
     font-size: 26px;
   }
+}
+
+@media (min-width: 1280px) {
+  .servicio-texto {
+    display: block;
+  }
 
   .servicios-resto .servicio-texto {
-    display: block;
     font-size: 19px;
     line-height: 1.35;
   }

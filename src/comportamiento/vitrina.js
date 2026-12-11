@@ -1,67 +1,75 @@
 /**
- * Las vitrinas de Proyectos reproducen su video mientras se ven. La primera,
- * además, sigue al ratón: sus piezas se corren hacia el puntero a distintas
- * profundidades y se alzan mientras está encima (ver «la llegada y el cursor»
- * en Proyectos.css).
+ * Las tarjetas de Proyectos y su cuadro completo.
  *
- * Cada eje es un resorte con amortiguación crítica (lib/resorte.js): arranca y
- * frena sin golpes y no se pasa de largo. Solo corre mientras se mueve.
+ * Tocar una tarjeta abre su detalle (`dialog`): la tarjeta crece hasta él con
+ * una View Transition y, al cerrar, vuelve a su lugar. Donde no la hay
+ * (Safari antes de la 18), el cuadro entra con su animación de CSS
+ * (Proyectos.css); con movimiento reducido, sin animar.
+ *
+ * Los videos corren solo mientras se miran: en la tarjeta, con el ratón o el
+ * foco encima, y en el detalle, mientras está abierto; nunca con movimiento
+ * reducido. Hasta entonces se ve su primer cuadro, la imagen de abajo, y nada
+ * se descarga (`preload="none"`). El video se muestra cuando ya corre, así
+ * que el cambio no se nota; si el navegador no lo deja, sigue la imagen.
  */
 import { quieto } from '../lib/movimiento.js'
-import { arrastrar } from '../lib/resorte.js'
 
-const EJES = ['mx', 'my', 'encima']
+function correr(video) {
+  if (video && !quieto()) video.play().catch(() => {})
+}
 
-// El video corre solo a la vista, y se muestra cuando ya corre: hasta entonces,
-// con movimiento reducido o si el navegador no lo deja (el ahorro de batería de
-// iOS), se ve su primer cuadro, la imagen de abajo. `preload="none"`: nada se
-// descarga antes de que la vitrina asome.
-function reproducirMientrasSeVe(video) {
-  if (quieto()) return
-  video.muted = true
-  video.addEventListener('playing', () => video.classList.add('vivo'), { once: true })
-  new IntersectionObserver(([{ isIntersecting }]) => {
-    if (isIntersecting) video.play().catch(() => {})
-    else video.pause()
-  }).observe(video)
+// La tarjeta y su cuadro comparten el nombre de la transición, uno antes del
+// cambio y el otro después: el navegador anima de una caja a la otra.
+function crecer(desde, hasta, cambio) {
+  if (!document.startViewTransition || quieto()) return cambio()
+  desde.style.viewTransitionName = 'obra'
+  const transicion = document.startViewTransition(() => {
+    desde.style.viewTransitionName = ''
+    hasta.style.viewTransitionName = 'obra'
+    cambio()
+  })
+  transicion.finished.finally(() => {
+    hasta.style.viewTransitionName = ''
+  })
+}
+
+function initDetalle(boton) {
+  const tarjeta = boton.closest('.obra')
+  const dialogo = document.getElementById(boton.dataset.detalle)
+  const video = dialogo.querySelector('.obra-video')
+  const cerrar = () => {
+    video?.pause()
+    crecer(dialogo, tarjeta, () => dialogo.close())
+  }
+  boton.addEventListener('click', () => {
+    crecer(tarjeta, dialogo, () => dialogo.showModal())
+    correr(video)
+  })
+  dialogo.querySelector('.obra-cerrar').addEventListener('click', cerrar)
+  // Escape y el toque fuera del cuadro (en el velo, que es del `dialog`).
+  dialogo.addEventListener('cancel', (evento) => {
+    evento.preventDefault()
+    cerrar()
+  })
+  dialogo.addEventListener('click', (evento) => {
+    if (evento.target === dialogo) cerrar()
+  })
 }
 
 export default function initVitrina() {
-  document.querySelectorAll('.vitrina-video').forEach(reproducirMientrasSeVe)
-  const vitrina = document.querySelector('.obra-con-vitrina .vitrina')
-  if (!vitrina || !matchMedia('(hover: hover)').matches || quieto()) return
-  const obra = vitrina.closest('.obra')
-
-  const estado = Object.fromEntries(EJES.map((eje) => [eje, { x: 0, v: 0 }]))
-  let meta = { mx: 0, my: 0, encima: 0 }
-  let cuando
-  let pendiente = null
-
-  const seguir = (ahora) => {
-    const dt = Math.min((ahora - (cuando ?? ahora)) / 1000, 0.1)
-    cuando = ahora
-    let quieta = true
-    for (const eje of EJES) {
-      estado[eje] = arrastrar(estado[eje], meta[eje], dt)
-      if (Math.abs(estado[eje].x - meta[eje]) > 1e-3 || Math.abs(estado[eje].v) > 1e-3) quieta = false
-      vitrina.style.setProperty(`--${eje}`, estado[eje].x.toFixed(4))
-    }
-    if (quieta) {
-      cuando = undefined
-      pendiente = null
-    } else pendiente = requestAnimationFrame(seguir)
-  }
-
-  const apuntar = (nueva) => {
-    meta = nueva
-    pendiente ??= requestAnimationFrame(seguir)
-  }
-
-  // De -1 a 1 en cada eje, desde el centro de la caja.
-  const eje = (valor, desde, largo) => Math.max(-1, Math.min(1, ((valor - desde) / largo) * 2 - 1))
-  obra.addEventListener('pointermove', ({ clientX, clientY }) => {
-    const caja = vitrina.getBoundingClientRect()
-    apuntar({ mx: eje(clientX, caja.left, caja.width), my: eje(clientY, caja.top, caja.height), encima: 1 })
+  document.querySelectorAll('.obra-video').forEach((video) => {
+    video.muted = true
+    video.addEventListener('playing', () => video.classList.add('vivo'), { once: true })
   })
-  obra.addEventListener('pointerleave', () => apuntar({ mx: 0, my: 0, encima: 0 }))
+  document.querySelectorAll('[data-detalle]').forEach(initDetalle)
+
+  if (!matchMedia('(hover: hover)').matches) return
+  document.querySelectorAll('.obras > .obra').forEach((tarjeta) => {
+    const video = tarjeta.querySelector('.obra-video')
+    if (!video) return
+    tarjeta.addEventListener('pointerenter', () => correr(video))
+    tarjeta.addEventListener('pointerleave', () => video.pause())
+    tarjeta.addEventListener('focusin', () => correr(video))
+    tarjeta.addEventListener('focusout', () => video.pause())
+  })
 }

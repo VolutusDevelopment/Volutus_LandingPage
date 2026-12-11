@@ -368,9 +368,9 @@
      abajo se pasaba del final de la página: al rebotar, bajo el mar asomaba un
      cuadro de cielo. `main` no pinta más abajo de su final, como el telón de
      /nosotros (Nosotros.css); arriba deja una pantalla para el reflejo de la
-     nube bajo la hora, y abajo, el blanco que sigue al relevo. */
+     nube bajo la hora. */
   .viaje {
-    clip-path: inset(-100lvh 0 calc(-1 * var(--relevo-extra)));
+    clip-path: inset(-100lvh 0 0);
   }
 }
 
@@ -389,26 +389,14 @@
    alrededor de la nube cuando se recorta.
 
    Del último servicio a Proyectos hay un solo salto, y en él la nube no se
-   tapa: cae en la vitrina de PonleNota (`recortarPortada` en nubes.js). El
+   tapa: cae en el encuadre de las obras (`recortarPortada` en nubes.js). El
    relevo alarga el viaje el alto del cielo, y Proyectos se monta sobre él:
-   así el cielo se suelta cuando Proyectos toca arriba, ya recortado en la
-   vitrina, y desde ahí se va con ella.
-
-   En una ventana baja la vitrina no cabe en esa pantalla (en Brave, con sus
-   barras, desde unos 800 px de alto), y el blanco de Proyectos tapaba el pie
-   de la nube. Proyectos sigue transparente hasta donde llega la vitrina a lo
-   más, 52rem bajo su borde con el 16:9 a su ancho mayor, y el blanco del
-   viaje sigue ese tramo detrás de la nube con una sombra, sin alargar el
-   viaje: el cielo se suelta donde siempre. */
-.viaje,
-.viaje + .seccion {
-  --relevo-extra: max(0px, 52rem - 100lvh);
-}
-
+   así el cielo se suelta cuando Proyectos toca arriba, ya recortado en el
+   encuadre, y desde ahí se va con él. El encuadre cabe siempre en esa
+   pantalla (Proyectos.css). */
 .viaje {
   position: relative;
   isolation: isolate;
-  box-shadow: 0 var(--relevo-extra) var(--fondo);
 }
 
 /* El fondo blanco va solo con la nube recortada (`recortar` en nubes.js).
@@ -426,7 +414,7 @@
 
 
 .viaje + .seccion {
-  --fondo-hora: linear-gradient(transparent calc(100lvh + var(--relevo-extra)), var(--fondo) 0);
+  --fondo-hora: linear-gradient(transparent 100lvh, var(--fondo) 0);
   position: relative;
   z-index: 1;
   margin-top: -100lvh;
@@ -447,61 +435,40 @@
   -webkit-box-reflect: none;
 }
 
-/* La tarjeta de PonleNota se da vuelta y su vitrina queda abierta al cielo,
-   arriba y a todo el ancho: 4:3 hasta M y 16:9 desde L, con la nube vista como en la portada (ver `abrir` en
-   lib/volutus.js). El producto se ordena dentro de ella en Proyectos.css,
-   con medidas en porcentajes de estas mismas proporciones. El fondo oscuro
-   queda solo detrás del texto, que va abajo, en dos columnas desde L. No
-   entra con el scroll: la nube la busca mientras sube, y tiene que estar
-   donde va a quedar. */
-.proyectos .obra-con-vitrina {
-  background: none;
-  animation: none;
-}
-
-.proyectos .obra-con-vitrina .obra-texto {
-  background: var(--fondo);
-}
-
-.proyectos .obra-con-vitrina .vitrina {
-  order: -1;
-  aspect-ratio: 4 / 3;
-  overflow: hidden;
-  background: none;
-  border-radius: var(--radio-panel) var(--radio-panel) 0 0;
-}
-
-@container (min-width: 52rem) {
-  .proyectos .obra-con-vitrina .obra-lamina {
-    grid-template-columns: minmax(0, 1fr);
+/* En el teléfono la nube cae en la captura de la primera tarjeta, como antes
+   en la vitrina de PonleNota (desde M cae detrás de la grilla entera,
+   Proyectos.css). La tarjeta ocupa la fila, su captura queda abierta al cielo
+   en 4:3 y el sitio flota en su ventana encima, y sube con la nube
+   (`--asiento`, nubes.js). El fondo de la marca queda solo detrás del pie. */
+@media (max-width: 639px) {
+  .proyectos .obra:first-child {
+    flex-basis: 100%;
+    background: none;
   }
 
-  .proyectos .obra-con-vitrina .vitrina {
-    align-self: auto;
-    aspect-ratio: 16 / 9;
+  .proyectos .obra:first-child > :not(.obra-captura) {
+    background: var(--fondo);
   }
 
-  .proyectos .obra-con-vitrina .obra-texto {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
-    grid-template-areas:
-      'nombre pruebas'
-      'resumen pruebas';
-    column-gap: var(--e-12);
-    align-items: start;
+  .proyectos .obra:first-child .obra-captura {
+    aspect-ratio: 4 / 3;
+    background: none;
+    border-radius: 18px 18px 0 0;
   }
 
-  .proyectos .obra-con-vitrina .obra-nombre {
-    grid-area: nombre;
+  .proyectos .obra:first-child .obra-ventana {
+    position: absolute;
+    left: 6%;
+    top: 17%;
+    width: 88%;
+    border-radius: 10px;
+    box-shadow: 0 0 0 1px rgb(255 255 255 / 0.08), 0 28px 48px -20px rgb(0 0 0 / 0.7);
   }
 
-  .proyectos .obra-con-vitrina .obra-resumen {
-    grid-area: resumen;
-  }
-
-  .proyectos .obra-con-vitrina .obra-pruebas {
-    grid-area: pruebas;
-    margin: 0;
-    padding: 0;
+  @media (prefers-reduced-motion: no-preference) {
+    .proyectos .obra:first-child .obra-ventana {
+      --llegada: clamp(0, var(--asiento, 1) / 0.8, 1);
+      transform: translateY(calc((1 - var(--llegada) * var(--llegada) * (3 - 2 * var(--llegada))) * 120%));
+    }
   }
 }

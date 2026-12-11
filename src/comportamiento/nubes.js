@@ -201,23 +201,26 @@ function montar(pintor, lienzo, id) {
     enviar()
   }
 
-  // La portada: la nube no se tapa, cae en la vitrina de la primera obra de
-  // Proyectos, la sección que sigue al viaje (Inicio.jsx), y el producto sube
-  // sobre ella. Se recorta en el último 70 % de pantalla antes de que la
-  // sección toque arriba, y se queda con la franja del medio del cielo, donde
-  // la cámara deja el rollo al abrirse (`abrir` en lib/volutus.js). Si la
-  // vitrina queda más arriba que el medio (en el teléfono y la tablet), con
-  // la franja de su propia altura: así el telón nunca sube, y su borde de
-  // abajo no deja una raya del fondo bajo la vitrina mientras llega. La
-  // cámara se encuadra en esa franja, así que en la vitrina se ve lo mismo.
+  // La portada: la nube no se tapa, cae en el encuadre de las obras de
+  // Proyectos, la sección que sigue al viaje (Inicio.jsx), y las tarjetas
+  // suben sobre ella. Desde M el encuadre es la grilla entera; en el teléfono,
+  // la captura de la primera tarjeta (Proyectos.css y Portada.css). Se recorta
+  // en el último 70 % de pantalla antes de que la sección toque arriba, y se
+  // queda con la franja del medio del cielo, donde la cámara deja el rollo al
+  // abrirse (`abrir` en lib/volutus.js). Si el encuadre queda más arriba que
+  // el medio, con la franja de su propia altura: así el telón nunca sube, y su
+  // borde de abajo no deja una raya del fondo bajo él mientras llega. La
+  // cámara se encuadra en esa franja, así que en el encuadre se ve lo mismo.
   function recortarPortada() {
-    const hueco = tapa.querySelector('.obra-con-vitrina .vitrina')
+    const grilla = matchMedia('(min-width: 640px)')
+    const huecoDe = () => tapa.querySelector(grilla.matches ? '.obras-marco' : '.obra:first-child .obra-captura')
+    let hueco = huecoDe()
     if (!hueco) return
     const franja = (alto, lugar) => Math.min((alto - lugar.height) / 2, lugar.top - tapa.getBoundingClientRect().top)
     const tramo = () => 0.7 * innerHeight
     const delScroll = () => Math.min(1, Math.max(0, 1 - tapa.getBoundingClientRect().top / tramo()))
     // El recorte sigue al scroll con un resorte, como un imán: cuando el
-    // encaje se detiene, la nube todavía cae y se asienta en la vitrina un
+    // encaje se detiene, la nube todavía cae y se asienta en el encuadre un
     // poco después, sin frenazo.
     let iman = { x: delScroll(), v: 0 }
     let meta = iman.x
@@ -235,19 +238,20 @@ function montar(pintor, lienzo, id) {
       // Lo que el imán cree que le falta a la sección para tocar arriba: el
       // tope de lo que la franja la alcanza (ver `recortar`).
       recortar(tapa, hueco, iman.x, franja, { tope: (1 - iman.x) * tramo(), ligado: true })
-      // El producto sube con ella (ver «la llegada» en Proyectos.css).
+      // Las tarjetas suben con ella (ver «la llegada» en Proyectos.css).
       hueco.style.setProperty('--asiento', iman.x.toFixed(4))
     }
     const enviar = () => {
       meta = delScroll()
       pendiente ??= requestAnimationFrame(asentar)
     }
-    // Dónde queda la vitrina en el lienzo, en px del pintor: no depende del
+    // Dónde queda el encuadre en el lienzo, en px del pintor: no depende del
     // scroll, solo de la medida de la pantalla.
     const enmarcar = () => {
-      const lugar = hueco.getBoundingClientRect()
+      const alto = lienzo.parentElement.offsetHeight
+      const lugar = acotado(hueco.getBoundingClientRect(), alto)
       const izquierda = lugar.left - lienzo.getBoundingClientRect().left
-      const arriba = franja(lienzo.parentElement.offsetHeight, lugar)
+      const arriba = franja(alto, lugar)
       pintor.postMessage({
         tipo: 'marco',
         id,
@@ -261,14 +265,25 @@ function montar(pintor, lienzo, id) {
       enviar()
       enmarcar()
     }
-    addEventListener('scroll', enviar, { passive: true, signal })
-    addEventListener('resize', medir, { signal })
-    // La vitrina también cambia de medida sin que cambie la ventana: cuando
-    // aparece o se va una barra de scroll, el ancho cambia unos 15 px, y en
-    // 16:9 la vitrina crece o se achica unos 8. Con el recorte de antes,
-    // debajo de la nube quedaba una franja del fondo.
+    // El encuadre también cambia de medida sin que cambie la ventana: cuando
+    // aparece o se va una barra de scroll, el ancho cambia unos 15 px, y la
+    // grilla crece o se achica con él. Con el recorte de antes, debajo de la
+    // nube quedaba una franja del fondo.
     const observador = new ResizeObserver(medir)
     observador.observe(hueco)
+    // Al pasar del teléfono a M, o al revés, el encuadre es otro.
+    grilla.addEventListener(
+      'change',
+      () => {
+        hueco.style.removeProperty('--asiento')
+        observador.unobserve(hueco)
+        hueco = huecoDe()
+        observador.observe(hueco)
+      },
+      { signal },
+    )
+    addEventListener('scroll', enviar, { passive: true, signal })
+    addEventListener('resize', medir, { signal })
     signal.addEventListener('abort', () => observador.disconnect())
     medir()
   }
@@ -297,14 +312,21 @@ function montar(pintor, lienzo, id) {
   // más rápido de lo que esto alcanza a medirlo, y en el fotograma que llega
   // tarde asomaba el fondo: la franja baja de más lo que el hueco bajó desde
   // la vez anterior (`ventaja`), que queda tapado.
+  // Un hueco más alto que el telón (una grilla de más de tres filas) se
+  // recorta a su alto: la nube cubre lo de arriba y el resto sigue en blanco.
+  const acotado = (lugar, alto) =>
+    lugar.height <= alto
+      ? lugar
+      : { top: lugar.top, left: lugar.left, right: lugar.right, width: lugar.width, height: alto, bottom: lugar.top + alto }
+
   let recorte
   let corrido = 0
   let abajoAntes
   function recortar(hoja, hueco, k, franjaDe, { tope = 0, ligado = false } = {}) {
     const telon = lienzo.parentElement
     const caja = telon.getBoundingClientRect()
-    const lugar = hueco.getBoundingClientRect()
     const alto = telon.offsetHeight
+    const lugar = acotado(hueco.getBoundingClientRect(), alto)
     const arriba = hoja.getBoundingClientRect().top
     // Dónde estaría el telón sin correrlo.
     const sinCorrer = caja.top - corrido
