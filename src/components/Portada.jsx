@@ -17,7 +17,7 @@
  * (DESIGN-BRIEF A.8).
  *
  * **Ninguna afirmación de aquí cuenta obra.** Es deliberado: contarla era lo
- * que obligaba a andar corrigiendo el plural cada vez que `carflip.cl` se cae.
+ * que obligaba a andar corrigiendo el plural cada vez que un sitio se caía.
  * La obra la enseña el índice que viene debajo, con sus enlaces, que es donde
  * §3 quiere que esté — cada afirmación con lo que la sostiene al lado.
  */

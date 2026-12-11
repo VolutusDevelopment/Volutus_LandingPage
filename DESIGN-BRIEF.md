@@ -172,13 +172,12 @@ Responderla es una ventaja competitiva barata.
 
 **Hecho declarado por el equipo (2026-09-13), y es el dato que condiciona toda
 la página:** a esta fecha **no hay clientes que hayan pagado**. Lo que existe
-son tres trabajos propios:
+son dos trabajos propios:
 
 | Trabajo | Qué es | Quién lo valida |
 | --- | --- | --- |
 | `ponlenota.cl` | Producto propio, en línea | Nadie externo, todavía |
 | Agente de IA para *incident response* | **Segundo lugar en una hackathon de IA agéntica**, con repositorio | Un jurado externo. Es la única prueba validada por un tercero |
-| `carflip.cl` | Indexador de automotores con scraping de múltiples sitios | Nadie externo, todavía |
 
 **La promesa, en una frase que pueda ir de titular** `[~]` *(propuesta del
 asesor, pendiente de validación):*
@@ -187,7 +186,7 @@ asesor, pendiente de validación):*
 
 Entradilla que la acompaña:
 
-> Dos productos en línea y un agente de IA premiado en una hackathon. Todo con
+> Un producto en línea y un agente de IA premiado en una hackathon. Todo con
 > su enlace y su código a la vista. Cuéntanos qué necesitas y te respondemos en
 > menos de 48 horas hábiles.
 
@@ -201,7 +200,7 @@ sostener sin un solo cliente que lo demuestre.
 
 | Afirmación | Con qué se sostiene | ¿La tenemos ya? |
 | --- | --- | --- |
-| Llevamos productos propios a producción | `ponlenota.cl` y `carflip.cl` en línea, con capturas y enlaces | Sí |
+| Llevamos un producto propio a producción | `ponlenota.cl` en línea, con capturas y enlaces | Sí |
 | Sabemos construir agentes de IA que funcionan | Segundo lugar en hackathon de IA agéntica, con repositorio público y jurado externo | Sí, y es la prueba más fuerte que existe hoy |
 | Medimos el rendimiento de lo que hacemos | Lighthouse público de los sitios propios, con la fecha de la medición | Sí, si se publican los números |
 | "Calidad de nivel empresarial" | Nada. No hay ningún cliente empresarial | **No. Se elimina de la página.** |
@@ -280,7 +279,6 @@ que tiene.
 | Proyecto | En línea | Repositorio | ¿Entra? |
 | --- | --- | --- | --- |
 | PonleNota | `ponlenota.cl` | `VolutusDevelopment/PonleNota-WEB` | Sí |
-| CarFlip | `carflip.cl` | `DiegoPyLL/CarFlip` | Sí |
 | Agente de *incident response* (2.º lugar hackathon) | No | `DiegoPyLL/Hackathon-Huawei-Cloud-MaaS` | Sí, y va destacado |
 | LapMaster | Sin dato | Sin dato | No, mientras no haya enlace |
 | beatrizberger.cl | Por confirmar | Sin dato | Pendiente de confirmar |
@@ -288,21 +286,20 @@ que tiene.
 | RepoBase BPL | Sin dato | Sin dato | No, mientras no haya enlace |
 | Agente IA HelpDesk | Sin dato | Sin dato | No, salvo que sea el mismo de la hackathon |
 
-La lista pasa de seis tarjetas no verificables a **tres proyectos abiertos**.
-Es una mejora: tres cosas que se pueden abrir valen más que seis que nadie
+La lista pasa de seis tarjetas no verificables a **dos proyectos abiertos**.
+Es una mejora: dos cosas que se pueden abrir valen más que seis que nadie
 puede comprobar.
 
 **Titularidad de los repositorios** `[x]`: **se transfieren todos a la
-organización `VolutusDevelopment`.** Decisión del equipo. `CarFlip` y el
-repositorio de la hackathon salen de la cuenta personal `DiegoPyLL` antes de
-publicar la página. GitHub mantiene las redirecciones, así que no se rompe
-ningún enlace existente.
+organización `VolutusDevelopment`.** Decisión del equipo. El repositorio de la
+hackathon sale de la cuenta personal `DiegoPyLL` antes de publicar la página.
+GitHub mantiene las redirecciones, así que no se rompe ningún enlace existente.
 
-Motivo: la página afirma que Volutus es una empresa, y hasta ahora dos tercios
-de su obra figuraban a nombre de un particular. Una organización con la obra
+Motivo: la página afirma que Volutus es una empresa, y hasta ahora la mitad de
+su obra figuraba a nombre de un particular. Una organización con la obra
 dentro es, por sí sola, parte de la validación que esta página busca.
 
-**Antes de publicar hay que verificar que los tres repositorios son públicos.**
+**Antes de publicar hay que verificar que los dos repositorios son públicos.**
 Un enlace a un repositorio privado devuelve un 404 y produce el efecto
 contrario al buscado.
 
@@ -784,7 +781,7 @@ tener dueño ni fecha.
 
 | # | Pregunta | Qué hace falta para cerrarla | Bloquea a |
 | --- | --- | --- | --- |
-| 1 | ¿Qué se muestra exactamente en el demo del bloque 2? | Decidir si son capturas de `ponlenota.cl` y `carflip.cl` o algo interactivo | El bloque de mayor riesgo del rediseño |
+| 1 | ¿Qué se muestra exactamente en el demo del bloque 2? | Decidir si son capturas de `ponlenota.cl` o algo interactivo | El bloque de mayor riesgo del rediseño |
 | 2 | ¿Está registrado `volutus.cl`? | Comprobarlo en NIC Chile | Metadatos, correo y publicación |
 | 3 | ¿Se valida el titular propuesto en la sección 3? | Respuesta del equipo | La portada entera |
 | 4 | ¿Se validan los números de éxito de la sección 1? | Respuesta del equipo | La medición |

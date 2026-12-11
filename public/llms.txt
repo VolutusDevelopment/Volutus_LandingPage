@@ -50,8 +50,6 @@ Los proyectos tienen un sitio o repositorio público. Los logros individuales se
 - Hackathon Huawei Cloud: segundo lugar en el hackathon de Huawei Cloud y
   Kostra AI, con jurado externo. Código en
   https://github.com/DiegoPyLL/Hackathon-Huawei-Cloud-MaaS
-- CarFlip: portal chileno de autos usados donde publican particulares y
-  automotoras. Código en https://github.com/DiegoPyLL/CarFlip
 
 ## Servicios
 
