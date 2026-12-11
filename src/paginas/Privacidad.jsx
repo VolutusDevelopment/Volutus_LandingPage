@@ -43,10 +43,11 @@ import { ORIGEN, PAGINAS, canonicalDe, fechaDe, tituloCorto } from '../lib/meta.
  * política).
  *
  * **Cubre lo que la ley pide publicar.** Es el art. 14 ter de la Ley 19.628,
- * en la redacción que le da la 21.719 desde el 1 de diciembre de 2026:
- * responsable, canal de contacto, qué datos y de quién, para qué y con qué
- * base legal, a quién llegan y si salen del país, cuánto se guardan, cómo se
- * protegen, los derechos y el reclamo ante la Agencia, con su fecha.
+ * en la redacción que le da la 21.719 desde el 15 de octubre de 2027 (la
+ * política la sigue desde antes): responsable, canal de contacto, qué datos y
+ * de quién, para qué y con qué base legal, a quién llegan y si salen del país,
+ * cuánto se guardan, cómo se protegen, los derechos y el reclamo, con su fecha.
+ * Hasta ese día no hay Agencia ante la cual reclamar: se va a un juzgado civil.
  */
 
 const ACTUALIZADO = fechaDe('/privacidad')
@@ -72,7 +73,7 @@ const APARTADOS = [
     titulo: 'Quién responde por tus datos',
     cuerpo: [
       `El responsable es **${RAZON_SOCIAL}**, RUT ${RUT}, empresa de desarrollo de software con domicilio en Santiago, Chile. Para cualquier asunto sobre tus datos, incluido ejercer tus derechos, escríbenos a ${CORREO}.`,
-      'Esta política sigue la **Ley 19.628**, con las modificaciones de la **Ley 21.719** que rigen desde el 1 de diciembre de 2026. Qué cambia con ellas, [lo explicamos en simple](/ley21719).',
+      'Esta política sigue la **Ley 19.628** y ya está escrita según las modificaciones de la **Ley 21.719**, que rigen desde el 15 de octubre de 2027. Qué cambia con ellas, [lo explicamos en simple](/ley21719).',
     ],
   },
   {
@@ -186,7 +187,7 @@ const APARTADOS = [
     id: 'seguridad',
     titulo: 'Cómo los protegemos',
     cuerpo: [
-      'Viajan cifrados del formulario a nuestro correo, y aplicamos medidas acordes a lo poco y poco sensible que tratamos. Si alguna vez una filtración afectara tus datos, la reportaríamos a la Agencia de Protección de Datos Personales y te avisaríamos.',
+      'Viajan cifrados del formulario a nuestro correo, y aplicamos medidas acordes a lo poco y poco sensible que tratamos. Si alguna vez una filtración afectara tus datos, te avisaríamos y, desde que rija la Ley 21.719, la reportaríamos también a la Agencia de Protección de Datos Personales.',
     ],
   },
   {
@@ -202,7 +203,7 @@ const APARTADOS = [
         '**Portabilidad:** recibirlo en un formato que puedas llevarte.',
         '**Bloqueo:** que suspendamos su tratamiento mientras resolvemos tu solicitud.',
       ],
-      `Escríbenos a ${CORREO}. Te respondemos en **48 horas hábiles** y no cobramos nada. Si no te respondemos o no estás de acuerdo con la respuesta, puedes reclamar ante la **Agencia de Protección de Datos Personales**.`,
+      `Escríbenos a ${CORREO}. Te respondemos en **48 horas hábiles** y no cobramos nada. Si no te respondemos o no estás de acuerdo con la respuesta, puedes reclamar ante los **tribunales civiles** y, desde el 15 de octubre de 2027, ante la **Agencia de Protección de Datos Personales**.`,
     ],
   },
   {

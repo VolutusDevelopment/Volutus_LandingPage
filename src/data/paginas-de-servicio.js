@@ -356,7 +356,7 @@ export const PAGINAS_DE_SERVICIO = {
       {
         pregunta: 'Si el dato es público, ¿puedo usarlo para cualquier cosa?',
         respuesta:
-          'No. Desde el 1 de diciembre de 2026, la Ley 21.719 también rige los datos que vienen de fuentes públicas. Úsalos para lo que el negocio los publicó, que lo contacten, y saca de tu lista a quien te pida que no le escribas más.',
+          'No. Desde el 15 de octubre de 2027, la Ley 21.719 también regirá los datos que vienen de fuentes públicas. Úsalos para lo que el negocio los publicó, que lo contacten, y saca de tu lista a quien te pida que no le escribas más.',
       },
       {
         pregunta: '¿De dónde salen los datos?',

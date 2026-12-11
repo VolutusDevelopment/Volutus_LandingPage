@@ -40,7 +40,7 @@
 
 /* ---- lo básico ---- */
 
-.ley-basico {
+.ley-puntos {
   list-style: none;
   display: grid;
   gap: var(--e-8);
@@ -49,22 +49,22 @@
 }
 
 @media (min-width: 1024px) {
-  .ley-basico {
+  .ley-puntos {
     grid-template-columns: repeat(3, 1fr);
   }
 }
 
-.ley-basico h3 {
+.ley-puntos h3 {
   margin: var(--e-3) 0 var(--e-2);
 }
 
-.ley-basico p {
+.ley-puntos p {
   color: var(--texto-suave);
 }
 
 /* ---- qué cambia ----
-   Cada tema en su fila: el antes apagado, en gris, más chico y solo con su
-   contorno; el ahora sobre un velo del celeste de la marca, que es donde mira
+   Cada tema en su fila: lo de hoy apagado, en gris, más chico y solo con su
+   contorno; la nueva ley sobre un velo del celeste de la marca, que es donde mira
    el ojo. En S van uno sobre otro; desde M, lado a lado, y desde L, con el
    tema a la izquierda. */
 .ley-cambios {
@@ -108,21 +108,21 @@
   }
 }
 
-.ley-antes,
-.ley-ahora {
+.ley-hoy,
+.ley-nueva {
   max-width: none;
   padding: var(--e-3) var(--e-4);
   border: 1px solid transparent;
   border-radius: var(--radio);
 }
 
-.ley-antes {
+.ley-hoy {
   border-color: var(--linea);
   font-size: var(--texto-sm);
   color: var(--texto-suave);
 }
 
-.ley-ahora {
+.ley-nueva {
   background: color-mix(in oklab, var(--marca) 14%, var(--superficie));
 }
 
@@ -135,7 +135,7 @@
   text-transform: uppercase;
 }
 
-.ley-ahora .ley-etiqueta {
+.ley-nueva .ley-etiqueta {
   color: var(--accion);
 }
 
@@ -200,7 +200,7 @@
   color: var(--texto-suave);
 }
 
-.ley-multa-antes {
+.ley-multa-hoy {
   --tono: var(--texto-suave);
 }
 

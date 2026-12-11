@@ -79,7 +79,8 @@ export default function PaginaWebOTiendaOnline({ ruta }) {
       </p>
       <p>
         Además, tiene que ser tuya: el dominio, el código y los accesos a tu nombre. Y si pides datos de tus clientes,
-        aunque sea con un formulario de contacto, tiene que cumplir la <a href="/ley21719">Ley 21.719</a>.
+        aunque sea con un formulario de contacto, conviene que nazca cumpliendo la{' '}
+        <a href="/ley21719">Ley 21.719</a>, que rige desde el 15 de octubre de 2027.
       </p>
       <p>
         Si ya sabes cuál necesitas, en <a href="/servicios/desarrollo-web">desarrollo web</a> y en{' '}

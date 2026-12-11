@@ -80,8 +80,8 @@ export default function QueEsUnAgenteDeIa({ ruta }) {
         preguntas reales, y cada respuesta queda registrada.
       </p>
       <p>
-        Están también los datos: si el agente atiende a tus clientes, trata datos personales, y desde el 1 de
-        diciembre de 2026 eso se rige por la <a href="/ley21719">Ley 21.719</a>.
+        Están también los datos: si el agente atiende a tus clientes, trata datos personales, y desde el 15 de
+        octubre de 2027 eso se regirá por la <a href="/ley21719">Ley 21.719</a>.
       </p>
 
       <h2>Cómo empezar</h2>
