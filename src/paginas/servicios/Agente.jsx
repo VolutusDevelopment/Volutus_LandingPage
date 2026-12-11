@@ -7,9 +7,8 @@ import { Incluye, ParaEmpezar } from './Bloques.jsx'
  * cualquier lista de preguntas. La hora de cada burbuja la pone chat.js. Lo
  * que incluye viene después.
  *
- * En S y M la respuesta llega en varias burbujas, como escribe una persona:
- * se parte en frases, juntando las cortas. Desde L las partes van en línea y
- * se lee el mismo párrafo de siempre.
+ * En todas las vistas la respuesta llega en varias burbujas, como escribe
+ * una persona: se parte en frases, juntando las cortas.
  */
 const LARGO_DE_BURBUJA = 120
 
