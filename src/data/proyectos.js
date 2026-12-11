@@ -14,6 +14,11 @@
  * Los logros sin obra que abrir (un premio individual) entran con
  * `publicacion`: el enlace al resultado publicado, que es su prueba.
  *
+ * Cada lámina va entera en el estilo de su marca: sus colores y la letra de su
+ * nombre están en Proyectos.css, bajo el `id` del proyecto. La de fondo claro
+ * lleva `zona: 'cielo'`, que es como la barra sabe escribir oscuro sobre ella
+ * (barra.js).
+ *
  * `credencial.corto` es el nombre en la tabla de honor del podio, en letra
  * pixel: cabe en una línea del teléfono con unos 18 caracteres.
  *
@@ -26,6 +31,8 @@
  *   por eso no lleva captura: no hay página que fotografiar.
  * - Barrioscopio (verificado el 2026-12-09) tiene las dos cosas: el sitio
  *   responde y el repositorio es público, ya en la organización.
+ * - Statfish (verificado el 2026-12-11) también: el sitio responde y el
+ *   repositorio es público, en la cuenta personal.
  * - El traspaso de repositorios a la organización (decisión 13 del registro)
  *   NO se ha hecho: CarFlip y el de la hackathon siguen en la cuenta personal.
  *
@@ -84,6 +91,7 @@ export const PROYECTOS = [
   {
     id: 'barrioscopio',
     nombre: 'Barrioscopio',
+    zona: 'cielo',
     // El fondo de su ícono de app: casi negro, con el rombo amarillo y el ojo
     // encima (ver LogoProyecto.jsx).
     fondoIcono: '#141414',
@@ -109,6 +117,33 @@ export const PROYECTOS = [
           alt: 'La portada de Barrioscopio en modo oscuro: AnIA pregunta «¿en qué te puedo ayudar?» sobre un mapa de Chile, con la caja para escribir y ejemplos de consultas.',
         },
         logo: { src: '/image/proyectos/barrioscopio-logo.svg', ancho: 367, alto: 88 },
+      },
+    ],
+  },
+
+  {
+    id: 'statfish',
+    nombre: 'Statfish',
+    // Óscar, el pez que investiga para Statfish, va sobre el negro de su
+    // estudio (ver LogoProyecto.jsx).
+    fondoIcono: '#000000',
+    resumen:
+      'Statfish es un plugin de Claude Code que lee el código de tu producto y simula a miles de personas usándolo: quién no logra qué, en qué paso y por qué, con la línea de código que lo causa. Con la misma semilla da siempre las mismas cifras.',
+    sitio: 'https://statfish.volutus.cl',
+    repositorio: 'https://github.com/DiegoPyLL/statfish',
+    // El recorrido de su sitio (11-12-2026): la portada con Óscar, las ocho
+    // etapas de una corrida, el informe de ejemplo y la comparación. La imagen
+    // es su primer cuadro. Termina antes del pie, que lleva una foto CC BY-SA.
+    vistas: [
+      {
+        forma: 'fondo',
+        video: '/image/proyectos/statfish-recorrido.mp4',
+        imagen: {
+          src: '/image/proyectos/statfish-1280.webp',
+          ancho: 1280,
+          alto: 720,
+          alt: 'La portada de Statfish: el titular «Simula miles de usuarios desde tu código, en una tanda.» junto a Óscar, un pez óscar naranja y perla, sobre negro.',
+        },
       },
     ],
   },

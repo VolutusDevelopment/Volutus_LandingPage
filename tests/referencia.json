@@ -2,58 +2,58 @@
   "rutas": {
     "/": {
       "S": {
-        "alto": 10585,
+        "alto": 12059,
         "desborda": false,
         "h1": 102.609375,
-        "bloquesQueEntran": 6,
+        "bloquesQueEntran": 7,
         "ocultosTrasRecorrer": 0,
         "ocultosAlImprimir": 0
       },
       "S webkit": {
-        "alto": 10585,
+        "alto": 12059,
         "desborda": false,
         "h1": 102.5625,
-        "bloquesQueEntran": 6,
+        "bloquesQueEntran": 7,
         "ocultosTrasRecorrer": 0,
         "ocultosAlImprimir": 0
       },
       "M": {
-        "alto": 13702,
+        "alto": 15684,
         "desborda": false,
         "h1": 158.0625,
-        "bloquesQueEntran": 6,
+        "bloquesQueEntran": 7,
         "ocultosTrasRecorrer": 0,
         "ocultosAlImprimir": 0
       },
       "M webkit": {
-        "alto": 13702,
+        "alto": 15684,
         "desborda": false,
         "h1": 158.015625,
-        "bloquesQueEntran": 6,
+        "bloquesQueEntran": 7,
         "ocultosTrasRecorrer": 0,
         "ocultosAlImprimir": 0
       },
       "L": {
-        "alto": 9743,
+        "alto": 12021,
         "desborda": false,
         "h1": 209.25,
-        "bloquesQueEntran": 6,
+        "bloquesQueEntran": 7,
         "ocultosTrasRecorrer": 0,
         "ocultosAlImprimir": 0
       },
       "L webkit": {
-        "alto": 9742,
+        "alto": 12021,
         "desborda": false,
         "h1": 209.25,
-        "bloquesQueEntran": 6,
+        "bloquesQueEntran": 7,
         "ocultosTrasRecorrer": 0,
         "ocultosAlImprimir": 0
       },
       "XL": {
-        "alto": 10547,
+        "alto": 12850,
         "desborda": false,
         "h1": 209.25,
-        "bloquesQueEntran": 6,
+        "bloquesQueEntran": 7,
         "ocultosTrasRecorrer": 0,
         "ocultosAlImprimir": 0
       }
@@ -2729,7 +2729,7 @@
   },
   "foco": {
     "/": {
-      "paradas": 42,
+      "paradas": 45,
       "sinAnillo": 0
     },
     "/nosotros": {
