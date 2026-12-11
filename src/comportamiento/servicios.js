@@ -1,6 +1,6 @@
-// El índice de los servicios de la portada (Servicios.jsx) marca el que cruza
-// el centro de la pantalla, que es donde cae cada scroll (Servicios.css). Sin
-// JavaScript queda marcado el primero.
+// El índice de los servicios de la portada (Servicios.jsx) marca la parada que
+// cruza el centro de la pantalla, que es donde cae cada scroll (Servicios.css).
+// Sin JavaScript queda marcada la primera.
 
 export default function initServicios() {
   const marcas = [...document.querySelectorAll('.servicios-indice a')]

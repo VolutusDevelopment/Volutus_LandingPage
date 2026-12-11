@@ -51,7 +51,7 @@ es de cada servicio, en [src/paginas/servicios/](src/paginas/servicios/), que
 cuenta lo que incluye con la forma de lo que entrega y ordena a su manera las
 piezas que comparten (`Bloques.jsx`). El contenido va en
 [src/data/paginas-de-servicio.js](src/data/paginas-de-servicio.js). Lleva el
-color de su card en la rueda y termina en el formulario, con el servicio ya
+color de su servicio y termina en el formulario, con el servicio ya
 marcado.
 
 Las guías viven en `/articulos/…`, las firma Volutus y tienen su índice en
@@ -74,7 +74,7 @@ asset; el texto y el cielo se ven igual, pero hay que comprobar que la nube y
 el juego arranquen, porque el juego se descarga con una ruta relativa.
 
 El JS del cliente engancha sobre el HTML prerenderizado: valida y envía el
-formulario, rota el titular, gira la rueda de servicios, abre las fichas de
+formulario, rota el titular, marca el servicio que se ve, abre las fichas de
 proyectos, actualiza la barra al desplazarse y mueve los lienzos de nube y mar.
 En las páginas de error, «Jugar» descarga el juego de los patos
 ([src/comportamiento/patos.js](src/comportamiento/patos.js)) al pulsarlo y deshace la volutus en cúmulos

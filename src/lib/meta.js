@@ -39,10 +39,10 @@ export const ORIGEN = 'https://volutus.cl'
 export const PAGINAS = {
   '/': {
     archivo: 'index.html',
-    actualizada: '2026-10-18',
+    actualizada: '2026-12-11',
     titulo: 'Páginas web, apps y agentes de IA en Chile — Volutus',
     descripcion:
-      'Creamos páginas web, tiendas online, apps, agentes de IA y automatizaciones para tu negocio. Una persona te responde pronto.',
+      'Creamos páginas web, agentes de IA, automatizaciones, tiendas online y apps para tu negocio. Una persona te responde pronto.',
   },
   '/nosotros': {
     archivo: 'nosotros.html',
@@ -58,10 +58,10 @@ export const PAGINAS = {
   // (data/paginas-de-servicio.js).
   '/servicios': {
     archivo: 'servicios.html',
-    actualizada: '2026-10-17',
+    actualizada: '2026-12-11',
     titulo: 'Servicios de desarrollo de software en Chile — Volutus',
     descripcion:
-      'Páginas web, tiendas online, apps, sistemas de gestión, agentes de IA, automatizaciones, prospección de clientes y adaptación a la Ley 21.719 para tu negocio.',
+      'Páginas web, agentes de IA, automatizaciones, sistemas de gestión, tiendas online, apps, prospección de clientes y adaptación a la Ley 21.719 para tu negocio.',
   },
   '/servicios/desarrollo-web': {
     archivo: 'servicios/desarrollo-web.html',
