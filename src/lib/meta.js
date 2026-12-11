@@ -39,7 +39,7 @@ export const ORIGEN = 'https://volutus.cl'
 export const PAGINAS = {
   '/': {
     archivo: 'index.html',
-    actualizada: '2026-10-18',
+    actualizada: '2026-12-11',
     titulo: 'Páginas web, apps y agentes de IA en Chile — Volutus',
     descripcion:
       'Creamos páginas web, tiendas online, apps, agentes de IA y automatizaciones para tu negocio. Una persona te responde pronto.',

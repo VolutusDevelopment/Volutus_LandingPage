@@ -5,7 +5,8 @@
  *
  * PonleNota lleva su símbolo tal como lo dibuja su propia web (PonleNota-WEB,
  * src/components/home/Logo.jsx): la burbuja en azul marino y los cinco puntos
- * de la nota en ámbar. Un proyecto sin símbolo propio lleva su inicial.
+ * de la nota en ámbar. El de Statfish es una foto, la de Óscar, y no un dibujo:
+ * su marca no lo redibuja. Un proyecto sin símbolo propio lleva su inicial.
  *
  * Es decorativo: el nombre del proyecto va siempre al lado, en texto.
  */
@@ -38,6 +39,8 @@ const SIMBOLOS = {
       <circle cx="32" cy="32" r="3.6" fill="#141414" />
     </svg>
   ),
+  // Óscar, del sitio de Statfish (foto de Daniel Franco, licencia de Pexels).
+  statfish: <img src="/image/proyectos/statfish-logo.webp" width="132" height="74" alt="" loading="lazy" decoding="async" />,
 }
 
 export default function LogoProyecto({ proyecto }) {

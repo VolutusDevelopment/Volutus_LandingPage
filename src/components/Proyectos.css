@@ -6,11 +6,24 @@
  * a dos o tres. Cada lámina toma su forma según su propio ancho (container
  * query) y no el de la pantalla: sola ocupa el ancho entero y pone su texto en
  * fila; tres juntas se quedan en columna.
+ *
+ * Cada proyecto con marca va entero en su estilo, como las direcciones de
+ * estilo del brief: sus colores, que son los de la zona con otro valor, y la
+ * letra de su nombre (ver «las marcas», abajo).
  * ========================================================================= */
+
+/* La letra de cada marca, recortada al español: los mismos archivos de las
+   muestras del brief (public/brief/muestras.css). */
+@font-face { font-family: 'Marca PonleNota'; src: url('/fonts/brief/jakarta-700.woff2') format('woff2'); font-weight: 700; font-display: swap; }
+@font-face { font-family: 'Marca Barrioscopio'; src: url('/fonts/brief/bricolage-800.woff2') format('woff2'); font-weight: 800; font-display: swap; }
+@font-face { font-family: 'Marca Statfish'; src: url('/fonts/brief/newsreader-500.woff2') format('woff2'); font-weight: 500; font-display: swap; }
 
 /* Cerca del titular, con un respiro: con mucho aire el titular quedaba suelto
    de lo suyo, y pegado a la caja de PonleNota no respiraba. */
 .obras {
+  /* El foco de la página: el anillo de una lámina cae fuera de ella, sobre el
+     blanco, donde el color de su marca no se vería. */
+  --foco-de-la-pagina: var(--foco);
   display: flex;
   flex-wrap: wrap;
   gap: var(--e-6);
@@ -19,8 +32,8 @@
   list-style: none;
 }
 
-/* La lámina es una zona de plano: lleva los colores oscuros de la obra sin
-   repetirlos aquí. */
+/* La lámina es una zona (index.css): toma sus colores de ahí sin repetirlos, y
+   cada marca cambia los suyos. */
 .obra {
   flex: 1 1 22rem;
   position: relative;
@@ -65,6 +78,57 @@
 
 .obra-resumen {
   color: var(--texto-suave);
+}
+
+/* ---- las marcas ----
+   Los de la marca de cada producto, medidos sobre su fondo: el texto da 13:1 o
+   más, el suave 8:1 y el enlace 5.9:1. Barrioscopio es claro, así que es una
+   zona de cielo (data/proyectos.js): la barra escribe oscuro sobre ella. */
+.obra-ponlenota {
+  --fondo: #172554;
+  --superficie: #22336b;
+  --texto: #ffffff;
+  --texto-suave: #c3cdea;
+  --linea: #2f4280;
+  --accion: #fbbf24;
+  --accion-hover: #fcd34d;
+  --foco: #fbbf24;
+}
+
+.obra-ponlenota h3 {
+  font-family: 'Marca PonleNota', var(--fuente-texto);
+  font-weight: 700;
+}
+
+.obra-barrioscopio {
+  --fondo: #ffd60a;
+  --texto: #141414;
+  --texto-suave: #3d3710;
+  --linea: #d9b400;
+  --accion: #141414;
+  --accion-hover: #000000;
+  --foco: #141414;
+  --primer-cuadro: #232626;
+}
+
+.obra-barrioscopio h3 {
+  font-family: 'Marca Barrioscopio', var(--fuente-texto);
+}
+
+.obra-statfish {
+  --fondo: #000000;
+  --texto: #eae1ca;
+  --texto-suave: #a9a395;
+  --linea: #3d3b40;
+  --accion: #d86925;
+  --accion-hover: #eae1ca;
+  --foco: #d86925;
+  --primer-cuadro: #000000;
+}
+
+.obra-statfish h3 {
+  font-family: 'Marca Statfish', Georgia, serif;
+  font-weight: 500;
 }
 
 /* Dónde se abre la obra, con lo que es: el producto en línea o su código. Es
@@ -136,7 +200,7 @@
 
 /* Con el teclado, además del anillo del enlace, se marca la lámina entera. */
 .obra:has(.obra-abrir:focus-visible) {
-  outline: 3px solid var(--foco);
+  outline: 3px solid var(--foco-de-la-pagina);
   outline-offset: 3px;
 }
 
@@ -219,7 +283,13 @@
   width: 100%;
   height: 100%;
   object-fit: cover;
-  background: #232626;
+  background: var(--primer-cuadro);
+}
+
+/* El sitio de Statfish llega de borde a borde: la portada va siempre en la
+   proporción de su video, para no cortarle los titulares en el teléfono. */
+.proyectos .obra-statfish .vitrina {
+  aspect-ratio: 16 / 9;
 }
 
 /* El logo del proyecto, como la mosca de un canal: abajo a la derecha, en
@@ -379,6 +449,11 @@
 
 .mancha svg {
   width: 62%;
+}
+
+/* El de Statfish es una foto apaisada: llega de lado a lado. */
+.mancha img {
+  height: auto;
 }
 
 .mancha-inicial {
