@@ -107,7 +107,7 @@ export const PAGINAS = {
   },
   '/servicios/prospeccion-de-clientes': {
     archivo: 'servicios/prospeccion-de-clientes.html',
-    actualizada: '2026-10-17',
+    actualizada: '2026-12-11',
     titulo: 'Prospección de clientes con datos públicos — Volutus',
     descripcion:
       'Encontramos los negocios del rubro y la zona que elijas, solo con datos públicos: nombre, correo, valoración en Google y sitio web, en una planilla lista para ofrecerles lo tuyo.',
@@ -147,7 +147,7 @@ export const PAGINAS = {
   '/articulos/que-es-un-agente-de-ia': {
     archivo: 'articulos/que-es-un-agente-de-ia.html',
     publicada: '2026-10-14',
-    actualizada: '2026-10-17',
+    actualizada: '2026-12-11',
     servicios: ['agente', 'automatizacion'],
     titulo: 'Qué es un agente de IA y cuándo le sirve a tu negocio — Volutus',
     descripcion:
@@ -156,7 +156,7 @@ export const PAGINAS = {
   '/articulos/pagina-web-o-tienda-online': {
     archivo: 'articulos/pagina-web-o-tienda-online.html',
     publicada: '2026-10-14',
-    actualizada: '2026-10-17',
+    actualizada: '2026-12-11',
     servicios: ['web', 'tienda'],
     titulo: 'Página web o tienda online: cuál necesita tu negocio — Volutus',
     descripcion:
@@ -209,11 +209,11 @@ export const PAGINAS = {
   '/articulos/datos-de-tus-clientes-y-la-ley': {
     archivo: 'articulos/datos-de-tus-clientes-y-la-ley.html',
     publicada: '2026-10-17',
-    actualizada: '2026-10-17',
+    actualizada: '2026-12-11',
     servicios: ['datos', 'gestion', 'agente', 'prospeccion'],
     titulo: 'Qué datos guardas sin saberlo, antes de la Ley 21.719 — Volutus',
     descripcion:
-      'Un formulario, un chat o una planilla ya son datos personales. Qué revisar en tu negocio antes de que la Ley 21.719 rija desde el 1 de diciembre de 2026.',
+      'Un formulario, un chat o una planilla ya son datos personales. Qué revisar en tu negocio antes de que la Ley 21.719 rija desde el 15 de octubre de 2027.',
   },
   '/articulos/por-que-no-te-sirvio-la-herramienta': {
     archivo: 'articulos/por-que-no-te-sirvio-la-herramienta.html',
@@ -271,7 +271,7 @@ export const PAGINAS = {
   },
   '/privacidad': {
     archivo: 'privacidad.html',
-    actualizada: '2026-11-18',
+    actualizada: '2026-12-11',
     titulo: 'Privacidad y protección de datos — Volutus',
     descripcion:
       'Qué datos trata Volutus cuando escribes por el formulario, con quién se comparten, cuánto se conservan y cómo ejercer tus derechos bajo la ley chilena.',
@@ -279,11 +279,11 @@ export const PAGINAS = {
   '/ley21719': {
     archivo: 'ley21719.html',
     publicada: '2026-10-03',
-    actualizada: '2026-10-17',
+    actualizada: '2026-12-11',
     servicios: ['datos'],
     titulo: 'Ley 21.719 de protección de datos: qué cambia — Volutus',
     descripcion:
-      'La nueva ley de datos personales rige desde el 1 de diciembre de 2026. Qué cambia, qué tiene que hacer tu negocio para cumplirla y cuánto arriesga si no.',
+      'La nueva ley de datos personales se postergó al 15 de octubre de 2027. Qué cambia, qué tiene que hacer tu negocio para cumplirla y cuánto arriesga si no.',
   },
   '/404': {
     archivo: '404.html',

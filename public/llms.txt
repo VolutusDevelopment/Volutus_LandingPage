@@ -26,7 +26,7 @@ Ubicación: residimos en Santiago de Chile. Las reuniones son preferentemente te
 - [Artículos](https://volutus.cl/articulos): guías cortas para decidir qué software necesita un negocio
 - [Opiniones](https://volutus.cl/opiniones): lo que pensamos sobre el software y la inteligencia artificial, cada una firmada por quien la escribe
 - [Privacidad](https://volutus.cl/privacidad): qué datos tratamos, con quién se comparten y cómo ejercer tus derechos
-- [Ley 21.719](https://volutus.cl/ley21719): qué cambia con la nueva ley de datos personales y qué tiene que hacer un negocio para cumplirla
+- [Ley 21.719](https://volutus.cl/ley21719): la nueva ley de datos personales, postergada por la Ley 21.855 hasta el 15 de octubre de 2027; qué cambia y qué tiene que hacer un negocio para cumplirla
 - [Caza de patos](https://volutus.cl/patos): un Duck Hunt hecho con la nube de Volutus, para jugar en el navegador
 - [Operación Venganza](https://volutus.cl/operacion-venganza): nuestro juego en pixel art para el navegador; más abajo, su sección
 

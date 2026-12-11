@@ -8,8 +8,8 @@ import { PAGINAS, fechaDe } from '../lib/meta.js'
  * arriesga y qué tiene que hacer. Se llega desde el servicio «Ley de datos».
  *
  * Se recorre de un vistazo, no se lee de corrido: cada sección es una pieza
- * visual con el texto justo. Los colores dicen algo. El antes va en gris y el
- * ahora sobre el celeste de la marca; las multas suben de tono con la
+ * visual con el texto justo. Los colores dicen algo. Lo que rige hoy va en gris
+ * y la nueva ley sobre el celeste de la marca; las multas suben de tono con la
  * gravedad, en una sola escala, la del rojo de error; cada frente de tareas
  * lleva el suyo (la tinta para lo que se ordena, la acción para lo que se
  * construye, que es lo que hacemos nosotros, y el aviso para lo que se
@@ -19,7 +19,8 @@ import { PAGINAS, fechaDe } from '../lib/meta.js'
  * **Cada punto lleva su artículo** (§3: lo que no se puede comprobar, no se
  * dice). Son artículos de la Ley 19.628 tal como queda con la 21.719, porque
  * así está escrita la reforma: su artículo primero reescribe la 19.628. El
- * «antes» sale de la 19.628 que rige hasta el 30 de noviembre de 2026.
+ * «hoy» sale de la 19.628 que rige hasta el 14 de octubre de 2027: la Ley
+ * 21.855 postergó la reforma, que iba a regir desde el 1 de diciembre de 2026.
  *
  * Empieza y termina en el cielo, como la portada: arriba, el celeste de su
  * mañana; abajo, la caída con el pie de día (ver `cierre` en Pagina.jsx).
@@ -29,10 +30,34 @@ const ACTUALIZADO = fechaDe('/ley21719')
 
 const FUENTE = 'https://www.bcn.cl/leychile/navegar?idNorma=1209272'
 
+// La Ley 21.855 en el Diario Oficial del 23 de noviembre de 2026.
+const FUENTE_POSTERGACION =
+  'https://www.diariooficial.interior.gob.cl/publicaciones/2026/11/23/44606/01/2907953.pdf'
+
 const CIFRAS = [
-  { valor: '1 dic 2026', texto: 'Empieza a regir' },
+  { valor: '15 oct 2027', texto: 'Empieza a regir' },
   { valor: '20.000 UTM', texto: 'Multa máxima por infracción' },
   { valor: '30 días', texto: 'Para responder a quien pide sus datos' },
+]
+
+const POSTERGACION = [
+  {
+    icono: 'calendario',
+    titulo: 'Qué cambió',
+    texto:
+      'La fecha: del 1 de diciembre de 2026 al 15 de octubre de 2027. Y el consejo que dirige la Agencia tendrá cinco integrantes, no tres.',
+  },
+  {
+    icono: 'escudo',
+    titulo: 'Qué sigue igual',
+    texto:
+      'Las multas, los derechos de las personas y lo que se te exige. Mientras tanto rige la Ley 19.628 de 1999, que ya protege los datos personales.',
+  },
+  {
+    icono: 'documento',
+    titulo: 'Qué hacer con este plazo',
+    texto: 'Ordenar tus datos y preparar tus sistemas con calma. Lo que ya avanzaste te sirve igual.',
+  },
 ]
 
 const BASICO = [
@@ -59,51 +84,51 @@ const BASICO = [
 const CAMBIOS = [
   {
     tema: 'Quién vigila',
-    antes: 'Ningún organismo: había que reclamar ante un juzgado civil.',
-    ahora: 'La Agencia de Protección de Datos Personales fiscaliza, resuelve reclamos y multa.',
+    hoy: 'Ningún organismo: hay que reclamar ante un juzgado civil.',
+    nueva: 'La Agencia de Protección de Datos Personales fiscaliza, resuelve reclamos y multa.',
     articulos: 'Arts. 30 y 30 bis',
   },
   {
     tema: 'Multas',
-    antes: 'De 1 a 50 UTM.',
-    ahora: 'Hasta 20.000 UTM por infracción.',
+    hoy: 'De 1 a 50 UTM.',
+    nueva: 'Hasta 20.000 UTM por infracción.',
     articulos: 'Art. 35',
   },
   {
     tema: 'Consentimiento',
-    antes: 'Por escrito, pero con muchas excepciones.',
-    ahora: 'Libre, informado y por cada finalidad. La persona lo retira cuando quiere.',
+    hoy: 'Por escrito, pero con muchas excepciones.',
+    nueva: 'Libre, informado y por cada finalidad. La persona lo retira cuando quiere.',
     articulos: 'Art. 12',
   },
   {
     tema: 'Derechos',
-    antes: 'Acceso, rectificación, cancelación y bloqueo.',
-    ahora: 'Se suman la oposición, la portabilidad y no quedar sujeto a decisiones automáticas.',
+    hoy: 'Acceso, rectificación, cancelación y bloqueo.',
+    nueva: 'Se suman la oposición, la portabilidad y no quedar sujeto a decisiones automáticas.',
     articulos: 'Arts. 4 a 9',
   },
   {
     tema: 'Datos sensibles',
-    antes: 'Salud, origen, ideas políticas, religión y vida sexual.',
-    ahora:
+    hoy: 'Salud, origen, ideas políticas, religión y vida sexual.',
+    nueva:
       'Se suman, entre otros, los biométricos, la situación socioeconómica, la orientación sexual y la identidad de género.',
     articulos: 'Art. 2',
   },
   {
     tema: 'Datos de fuentes públicas',
-    antes: 'Muchos se podían usar sin autorización.',
-    ahora: 'También se rigen por la ley.',
+    hoy: 'Muchos se pueden usar sin autorización.',
+    nueva: 'También se rigen por la ley.',
     articulos: 'Art. 2',
   },
   {
     tema: 'Filtraciones',
-    antes: 'Ninguna obligación de avisar.',
-    ahora: 'Se reportan a la Agencia y, si hay datos sensibles, de niños o financieros, a cada afectado.',
+    hoy: 'Ninguna obligación de avisar.',
+    nueva: 'Se reportan a la Agencia y, si hay datos sensibles, de niños o financieros, a cada afectado.',
     articulos: 'Art. 14 sexies',
   },
   {
     tema: 'Datos fuera de Chile',
-    antes: 'Sin reglas propias.',
-    ahora: 'Solo a países con protección adecuada o con garantías.',
+    hoy: 'Sin reglas propias.',
+    nueva: 'Solo a países con protección adecuada o con garantías.',
     articulos: 'Arts. 27 y 28',
   },
 ]
@@ -111,7 +136,7 @@ const CAMBIOS = [
 // Del techo de la ley de 1999 a los tres de la nueva. Cada barra mide su multa
 // sobre la mayor: la de 1999 casi no se ve, y ese es el dato.
 const MULTAS = [
-  { nivel: 'Ley de 1999', tono: 'antes', utm: 50, ejemplo: 'El techo de la ley anterior.' },
+  { nivel: 'Ley de 1999', tono: 'hoy', utm: 50, ejemplo: 'El techo de la ley que rige hoy.' },
   {
     nivel: 'Leve',
     tono: 'leve',
@@ -234,7 +259,7 @@ const FRENTES = [
 const PYME = [
   { texto: 'Lo que se te exige se ajusta a tu tamaño y a los datos que tratas.', articulos: 'Art. 14 septies' },
   {
-    texto: 'Hasta noviembre de 2027, la Agencia puede amonestarte por escrito en vez de multarte.',
+    texto: 'Hasta octubre de 2028, la Agencia puede amonestarte por escrito en vez de multarte.',
     articulos: 'Art. sexto transitorio',
   },
   { texto: 'Puedes asumir tú las tareas de delegado de protección de datos.', articulos: 'Art. 50' },
@@ -243,6 +268,23 @@ const PYME = [
 /** El artículo que respalda un punto, para buscarlo en el texto de la ley. */
 function Articulo({ children }) {
   return children ? <span className="ley-articulo">{children}</span> : null
+}
+
+/** Tres puntos lado a lado, cada uno con su icono. */
+function Puntos({ puntos }) {
+  return (
+    <ul className="ley-puntos">
+      {puntos.map(({ icono, titulo, texto, articulos }) => (
+        <li key={titulo} className="entra">
+          <Icono id={icono} className="ley-icono" />
+          <h3>{titulo}</h3>
+          <p>
+            {texto} <Articulo>{articulos}</Articulo>
+          </p>
+        </li>
+      ))}
+    </ul>
+  )
 }
 
 /**
@@ -305,20 +347,25 @@ export default function Ley21719() {
         </div>
       </section>
 
+      <section className="seccion zona-cielo" aria-labelledby="postergacion-titulo">
+        <div className="contenedor">
+          <h2 id="postergacion-titulo" className="titular">Se postergó hasta octubre de 2027</h2>
+          <p className="ley-bajada">
+            La Agencia que la hará cumplir todavía no estaba instalada, y empresas y organismos públicos necesitaban más
+            tiempo para prepararse. La nueva fecha la fijó la{' '}
+            <a href={FUENTE_POSTERGACION} target="_blank" rel="noopener">
+              {'Ley 21.855'}
+            </a>
+            , publicada el 23 de noviembre de 2026.
+          </p>
+          <Puntos puntos={POSTERGACION} />
+        </div>
+      </section>
+
       <section className="seccion zona-cielo" aria-labelledby="basico-titulo">
         <div className="contenedor">
           <h2 id="basico-titulo" className="titular">Lo básico</h2>
-          <ul className="ley-basico">
-            {BASICO.map(({ icono, titulo, texto, articulos }) => (
-              <li key={titulo} className="entra">
-                <Icono id={icono} className="ley-icono" />
-                <h3>{titulo}</h3>
-                <p>
-                  {texto} <Articulo>{articulos}</Articulo>
-                </p>
-              </li>
-            ))}
-          </ul>
+          <Puntos puntos={BASICO} />
         </div>
       </section>
 
@@ -327,14 +374,14 @@ export default function Ley21719() {
           <h2 id="cambios-titulo" className="titular">Qué cambia</h2>
           <p className="ley-bajada">La ley de 1999 al lado de la nueva, punto por punto.</p>
           <ul className="ley-cambios">
-            {CAMBIOS.map(({ tema, antes, ahora, articulos }) => (
+            {CAMBIOS.map(({ tema, hoy, nueva, articulos }) => (
               <li key={tema} className="ley-cambio entra">
                 <h3>{tema}</h3>
-                <p className="ley-antes">
-                  <span className="ley-etiqueta">Antes</span> {antes}
+                <p className="ley-hoy">
+                  <span className="ley-etiqueta">Hoy</span> {hoy}
                 </p>
-                <p className="ley-ahora">
-                  <span className="ley-etiqueta">Ahora</span> {ahora} <Articulo>{articulos}</Articulo>
+                <p className="ley-nueva">
+                  <span className="ley-etiqueta">Con la nueva ley</span> {nueva} <Articulo>{articulos}</Articulo>
                 </p>
               </li>
             ))}
@@ -345,7 +392,7 @@ export default function Ley21719() {
       <section className="seccion zona-cielo" aria-labelledby="multas-titulo">
         <div className="contenedor">
           <h2 id="multas-titulo" className="titular">Cuánto arriesgas</h2>
-          <p className="ley-bajada">La multa máxima de cada tipo de infracción, al lado de la que había.</p>
+          <p className="ley-bajada">La multa máxima de cada tipo de infracción, al lado de la que hay hoy.</p>
           <ul className="ley-multas">
             {MULTAS.map(({ nivel, tono, utm, ejemplo, articulos }) => (
               <li key={nivel} className={`ley-multa ley-multa-${tono}`} style={{ '--valor': utm / MULTA_MAXIMA }}>

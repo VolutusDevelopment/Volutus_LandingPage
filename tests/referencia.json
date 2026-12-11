@@ -814,7 +814,7 @@
     },
     "/articulos/pagina-web-o-tienda-online": {
       "S": {
-        "alto": 5603,
+        "alto": 5490,
         "desborda": false,
         "h1": 106.078125,
         "bloquesQueEntran": 5,
@@ -822,7 +822,7 @@
         "ocultosAlImprimir": 0
       },
       "S webkit": {
-        "alto": 5603,
+        "alto": 5490,
         "desborda": false,
         "h1": 106.078125,
         "bloquesQueEntran": 5,
@@ -830,7 +830,7 @@
         "ocultosAlImprimir": 0
       },
       "M": {
-        "alto": 4264,
+        "alto": 4151,
         "desborda": false,
         "h1": 92.09375,
         "bloquesQueEntran": 5,
@@ -838,7 +838,7 @@
         "ocultosAlImprimir": 0
       },
       "M webkit": {
-        "alto": 4264,
+        "alto": 4151,
         "desborda": false,
         "h1": 92.0625,
         "bloquesQueEntran": 5,
@@ -846,7 +846,7 @@
         "ocultosAlImprimir": 0
       },
       "L": {
-        "alto": 3996,
+        "alto": 3983,
         "desborda": false,
         "h1": 124.78125,
         "bloquesQueEntran": 5,
@@ -854,7 +854,7 @@
         "ocultosAlImprimir": 0
       },
       "L webkit": {
-        "alto": 3996,
+        "alto": 3983,
         "desborda": false,
         "h1": 124.78125,
         "bloquesQueEntran": 5,
@@ -862,7 +862,7 @@
         "ocultosAlImprimir": 0
       },
       "XL": {
-        "alto": 4084,
+        "alto": 4071,
         "desborda": false,
         "h1": 124.78125,
         "bloquesQueEntran": 5,
@@ -1162,7 +1162,7 @@
     },
     "/articulos/datos-de-tus-clientes-y-la-ley": {
       "S": {
-        "alto": 5321,
+        "alto": 5333,
         "desborda": false,
         "h1": 106.078125,
         "bloquesQueEntran": 5,
@@ -1170,7 +1170,7 @@
         "ocultosAlImprimir": 0
       },
       "S webkit": {
-        "alto": 5321,
+        "alto": 5333,
         "desborda": false,
         "h1": 106.078125,
         "bloquesQueEntran": 5,
@@ -1178,7 +1178,7 @@
         "ocultosAlImprimir": 0
       },
       "M": {
-        "alto": 4106,
+        "alto": 4036,
         "desborda": false,
         "h1": 92.09375,
         "bloquesQueEntran": 5,
@@ -1186,7 +1186,7 @@
         "ocultosAlImprimir": 0
       },
       "M webkit": {
-        "alto": 4106,
+        "alto": 4036,
         "desborda": false,
         "h1": 92.0625,
         "bloquesQueEntran": 5,
@@ -1194,7 +1194,7 @@
         "ocultosAlImprimir": 0
       },
       "L": {
-        "alto": 3838,
+        "alto": 3868,
         "desborda": false,
         "h1": 124.78125,
         "bloquesQueEntran": 5,
@@ -1202,7 +1202,7 @@
         "ocultosAlImprimir": 0
       },
       "L webkit": {
-        "alto": 3838,
+        "alto": 3868,
         "desborda": false,
         "h1": 124.78125,
         "bloquesQueEntran": 5,
@@ -1210,7 +1210,7 @@
         "ocultosAlImprimir": 0
       },
       "XL": {
-        "alto": 3926,
+        "alto": 3957,
         "desborda": false,
         "h1": 124.78125,
         "bloquesQueEntran": 5,
@@ -1568,116 +1568,116 @@
     },
     "/privacidad": {
       "S": {
-        "alto": 6850,
+        "alto": 13435,
         "desborda": false,
         "h1": 129.5625,
-        "bloquesQueEntran": 14,
+        "bloquesQueEntran": 16,
         "ocultosTrasRecorrer": 0,
         "ocultosAlImprimir": 0
       },
       "S webkit": {
-        "alto": 6850,
+        "alto": 13435,
         "desborda": false,
         "h1": 129.5625,
-        "bloquesQueEntran": 14,
+        "bloquesQueEntran": 16,
         "ocultosTrasRecorrer": 0,
         "ocultosAlImprimir": 0
       },
       "M": {
-        "alto": 4773,
+        "alto": 7946,
         "desborda": false,
         "h1": 123.96875,
-        "bloquesQueEntran": 14,
+        "bloquesQueEntran": 16,
         "ocultosTrasRecorrer": 0,
         "ocultosAlImprimir": 0
       },
       "M webkit": {
-        "alto": 4773,
+        "alto": 7946,
         "desborda": false,
         "h1": 123.9375,
-        "bloquesQueEntran": 14,
+        "bloquesQueEntran": 16,
         "ocultosTrasRecorrer": 0,
         "ocultosAlImprimir": 0
       },
       "L": {
-        "alto": 4785,
+        "alto": 8267,
         "desborda": false,
         "h1": 164.15625,
-        "bloquesQueEntran": 14,
+        "bloquesQueEntran": 16,
         "ocultosTrasRecorrer": 0,
         "ocultosAlImprimir": 0
       },
       "L webkit": {
-        "alto": 4785,
+        "alto": 8267,
         "desborda": false,
         "h1": 164.15625,
-        "bloquesQueEntran": 14,
+        "bloquesQueEntran": 16,
         "ocultosTrasRecorrer": 0,
         "ocultosAlImprimir": 0
       },
       "XL": {
-        "alto": 4822,
+        "alto": 8278,
         "desborda": false,
         "h1": 164.15625,
-        "bloquesQueEntran": 14,
+        "bloquesQueEntran": 16,
         "ocultosTrasRecorrer": 0,
         "ocultosAlImprimir": 0
       }
     },
     "/ley21719": {
       "S": {
-        "alto": 10496,
+        "alto": 11412,
         "desborda": false,
         "h1": 86.375,
-        "bloquesQueEntran": 23,
+        "bloquesQueEntran": 26,
         "ocultosTrasRecorrer": 0,
         "ocultosAlImprimir": 0
       },
       "S webkit": {
-        "alto": 10469,
+        "alto": 11385,
         "desborda": false,
         "h1": 86.375,
-        "bloquesQueEntran": 23,
+        "bloquesQueEntran": 26,
         "ocultosTrasRecorrer": 0,
         "ocultosAlImprimir": 0
       },
       "M": {
-        "alto": 7810,
+        "alto": 8465,
         "desborda": false,
         "h1": 123.96875,
-        "bloquesQueEntran": 23,
+        "bloquesQueEntran": 26,
         "ocultosTrasRecorrer": 0,
         "ocultosAlImprimir": 0
       },
       "M webkit": {
-        "alto": 7808,
+        "alto": 8463,
         "desborda": false,
         "h1": 123.9375,
-        "bloquesQueEntran": 23,
+        "bloquesQueEntran": 26,
         "ocultosTrasRecorrer": 0,
         "ocultosAlImprimir": 0
       },
       "L": {
-        "alto": 6714,
+        "alto": 7175,
         "desborda": false,
         "h1": 164.15625,
-        "bloquesQueEntran": 23,
+        "bloquesQueEntran": 26,
         "ocultosTrasRecorrer": 0,
         "ocultosAlImprimir": 0
       },
       "L webkit": {
-        "alto": 6660,
+        "alto": 7121,
         "desborda": false,
         "h1": 164.15625,
-        "bloquesQueEntran": 23,
+        "bloquesQueEntran": 26,
         "ocultosTrasRecorrer": 0,
         "ocultosAlImprimir": 0
       },
       "XL": {
-        "alto": 6619,
+        "alto": 7080,
         "desborda": false,
         "h1": 82.078125,
-        "bloquesQueEntran": 23,
+        "bloquesQueEntran": 26,
         "ocultosTrasRecorrer": 0,
         "ocultosAlImprimir": 0
       }
@@ -2837,11 +2837,11 @@
       "sinAnillo": 0
     },
     "/privacidad": {
-      "paradas": 21,
+      "paradas": 32,
       "sinAnillo": 0
     },
     "/ley21719": {
-      "paradas": 24,
+      "paradas": 25,
       "sinAnillo": 0
     },
     "/patos": {
