@@ -24,8 +24,8 @@ function Servicio({ servicio }) {
  * cae en una, al centro de la pantalla (Servicios.css): los tres del enfoque,
  * de a uno, y los demás en una sola pantalla. Sin tarjetas: su glifo, en el
  * color de su servicio (lib/servicios.js), el mismo de su página, va como una
- * calcomanía (Servicios.css), su nombre lleva a su página y su frase dice qué
- * es.
+ * calcomanía (Servicios.css), su nombre lleva a su página y, en XL, su frase dice
+ * qué es (en pantallas menores no cabía).
  *
  * El título y el índice quedan al pie de la pantalla mientras pasan, con una
  * marca por parada y la de la pantalla encendida (servicios.js). El índice es
