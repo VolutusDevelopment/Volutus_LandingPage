@@ -23,6 +23,7 @@ import BoletaFacturaYSii from './articulos/guias/BoletaFacturaYSii.jsx'
 import ComoSePagaEnLinea from './articulos/guias/ComoSePagaEnLinea.jsx'
 import CasosParaUnAgenteDeIa from './articulos/guias/CasosParaUnAgenteDeIa.jsx'
 import ComoTrabajamos from './articulos/guias/ComoTrabajamos.jsx'
+import PaginaWebResponsive from './articulos/guias/PaginaWebResponsive.jsx'
 import IaEnLaFormula1 from './opiniones/IaEnLaFormula1.jsx'
 import { CazaDePatos, ErrorDelServidor, NoEncontrada } from './PaginaDeError.jsx'
 import { SERVICIOS } from '../lib/servicios.js'
@@ -57,6 +58,7 @@ export const COMPONENTES = {
   '/articulos/como-se-paga-en-linea': ComoSePagaEnLinea,
   '/articulos/casos-para-un-agente-de-ia': CasosParaUnAgenteDeIa,
   '/articulos/como-trabajamos': ComoTrabajamos,
+  '/articulos/pagina-web-responsive': PaginaWebResponsive,
   '/nosotros': Nosotros,
   '/operacion-venganza': OperacionVenganza,
   '/operacion-venganza/patoon-4': OperacionVenganza,

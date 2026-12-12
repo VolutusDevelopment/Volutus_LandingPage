@@ -86,6 +86,7 @@ respuesta llega pronto, pero no es la cotización.
 - [Cómo se paga en línea: pasarelas, transferencias y comisiones](https://volutus.cl/articulos/como-se-paga-en-linea)
 - [Casos para un agente de IA: dónde sirve y dónde no](https://volutus.cl/articulos/casos-para-un-agente-de-ia)
 - [Cómo trabajamos: lo que conviene saber antes de escribirnos](https://volutus.cl/articulos/como-trabajamos)
+- [Por qué tu página web tiene que ser responsive y fácil de encontrar](https://volutus.cl/articulos/pagina-web-responsive)
 - [La Ley 21.719, en simple](https://volutus.cl/ley21719)
 
 ## Opiniones

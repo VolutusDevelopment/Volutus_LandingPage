@@ -176,76 +176,76 @@
     },
     "/servicios/desarrollo-web": {
       "S": {
-        "alto": 7499,
+        "alto": 7687,
         "desborda": false,
         "h1": 129.5625,
-        "bloquesQueEntran": 31,
+        "bloquesQueEntran": 32,
         "ocultosTrasRecorrer": 0,
         "ocultosAlImprimir": 0
       },
       "S webkit": {
-        "alto": 7517,
+        "alto": 7705,
         "desborda": false,
         "h1": 129.5625,
-        "bloquesQueEntran": 31,
+        "bloquesQueEntran": 32,
         "ocultosTrasRecorrer": 0,
         "ocultosAlImprimir": 0
       },
       "M": {
-        "alto": 6093,
+        "alto": 6153,
         "desborda": false,
         "h1": 123.96875,
-        "bloquesQueEntran": 31,
+        "bloquesQueEntran": 32,
         "ocultosTrasRecorrer": 0,
         "ocultosAlImprimir": 0
       },
       "M webkit": {
-        "alto": 6137,
+        "alto": 6197,
         "desborda": false,
         "h1": 123.9375,
-        "bloquesQueEntran": 31,
+        "bloquesQueEntran": 32,
         "ocultosTrasRecorrer": 0,
         "ocultosAlImprimir": 0
       },
       "L": {
-        "alto": 5728,
+        "alto": 5815,
         "desborda": false,
         "h1": 328.3125,
-        "bloquesQueEntran": 31,
+        "bloquesQueEntran": 32,
         "ocultosTrasRecorrer": 0,
         "ocultosAlImprimir": 0
       },
       "L webkit": {
-        "alto": 5730,
+        "alto": 5817,
         "desborda": false,
         "h1": 328.3125,
-        "bloquesQueEntran": 31,
+        "bloquesQueEntran": 32,
         "ocultosTrasRecorrer": 0,
         "ocultosAlImprimir": 0
       },
       "XL": {
-        "alto": 5797,
+        "alto": 5857,
         "desborda": false,
         "h1": 328.3125,
-        "bloquesQueEntran": 31,
+        "bloquesQueEntran": 32,
         "ocultosTrasRecorrer": 0,
         "ocultosAlImprimir": 0
       }
     },
     "/servicios/tiendas-online": {
       "S": {
-        "alto": 10732,
+        "alto": 10872,
         "desborda": false,
         "h1": 129.5625,
-        "bloquesQueEntran": 32,
+        "bloquesQueEntran": 33,
         "ocultosTrasRecorrer": 0,
         "ocultosAlImprimir": 0
       },
       "S webkit": {
-        "alto": 10750,
+        "alto": 10890,
         "desborda": false,
         "h1": 129.5625,
-        "bloquesQueEntran": 32,
+        "bloquesQueEntran": 33,
         "ocultosTrasRecorrer": 0,
         "ocultosAlImprimir": 0
       },
@@ -253,7 +253,7 @@
         "alto": 11133,
         "desborda": false,
         "h1": 123.96875,
-        "bloquesQueEntran": 32,
+        "bloquesQueEntran": 33,
         "ocultosTrasRecorrer": 0,
         "ocultosAlImprimir": 0
       },
@@ -261,23 +261,23 @@
         "alto": 11177,
         "desborda": false,
         "h1": 123.9375,
-        "bloquesQueEntran": 32,
+        "bloquesQueEntran": 33,
         "ocultosTrasRecorrer": 0,
         "ocultosAlImprimir": 0
       },
       "L": {
-        "alto": 8877,
+        "alto": 8904,
         "desborda": false,
         "h1": 246.234375,
-        "bloquesQueEntran": 32,
+        "bloquesQueEntran": 33,
         "ocultosTrasRecorrer": 0,
         "ocultosAlImprimir": 0
       },
       "L webkit": {
-        "alto": 8881,
+        "alto": 8908,
         "desborda": false,
         "h1": 246.234375,
-        "bloquesQueEntran": 32,
+        "bloquesQueEntran": 33,
         "ocultosTrasRecorrer": 0,
         "ocultosAlImprimir": 0
       },
@@ -285,7 +285,7 @@
         "alto": 9347,
         "desborda": false,
         "h1": 246.234375,
-        "bloquesQueEntran": 32,
+        "bloquesQueEntran": 33,
         "ocultosTrasRecorrer": 0,
         "ocultosAlImprimir": 0
       }
@@ -582,18 +582,18 @@
     },
     "/articulos": {
       "S": {
-        "alto": 5119,
+        "alto": 5326,
         "desborda": false,
         "h1": 86.375,
-        "bloquesQueEntran": 13,
+        "bloquesQueEntran": 14,
         "ocultosTrasRecorrer": 0,
         "ocultosAlImprimir": 0
       },
       "S webkit": {
-        "alto": 5119,
+        "alto": 5326,
         "desborda": false,
         "h1": 86.375,
-        "bloquesQueEntran": 13,
+        "bloquesQueEntran": 14,
         "ocultosTrasRecorrer": 0,
         "ocultosAlImprimir": 0
       },
@@ -601,7 +601,7 @@
         "alto": 3580,
         "desborda": false,
         "h1": 61.984375,
-        "bloquesQueEntran": 13,
+        "bloquesQueEntran": 14,
         "ocultosTrasRecorrer": 0,
         "ocultosAlImprimir": 0
       },
@@ -609,7 +609,7 @@
         "alto": 3580,
         "desborda": false,
         "h1": 61.96875,
-        "bloquesQueEntran": 13,
+        "bloquesQueEntran": 14,
         "ocultosTrasRecorrer": 0,
         "ocultosAlImprimir": 0
       },
@@ -617,7 +617,7 @@
         "alto": 3706,
         "desborda": false,
         "h1": 164.15625,
-        "bloquesQueEntran": 13,
+        "bloquesQueEntran": 14,
         "ocultosTrasRecorrer": 0,
         "ocultosAlImprimir": 0
       },
@@ -625,7 +625,7 @@
         "alto": 3706,
         "desborda": false,
         "h1": 164.15625,
-        "bloquesQueEntran": 13,
+        "bloquesQueEntran": 14,
         "ocultosTrasRecorrer": 0,
         "ocultosAlImprimir": 0
       },
@@ -633,7 +633,7 @@
         "alto": 3777,
         "desborda": false,
         "h1": 164.15625,
-        "bloquesQueEntran": 13,
+        "bloquesQueEntran": 14,
         "ocultosTrasRecorrer": 0,
         "ocultosAlImprimir": 0
       }
@@ -1510,7 +1510,7 @@
     },
     "/articulos/como-trabajamos": {
       "S": {
-        "alto": 5393,
+        "alto": 5241,
         "desborda": false,
         "h1": 141.4375,
         "bloquesQueEntran": 5,
@@ -1518,7 +1518,7 @@
         "ocultosAlImprimir": 0
       },
       "S webkit": {
-        "alto": 5393,
+        "alto": 5241,
         "desborda": false,
         "h1": 141.4375,
         "bloquesQueEntran": 5,
@@ -1526,7 +1526,7 @@
         "ocultosAlImprimir": 0
       },
       "M": {
-        "alto": 4225,
+        "alto": 4085,
         "desborda": false,
         "h1": 92.09375,
         "bloquesQueEntran": 5,
@@ -1534,7 +1534,7 @@
         "ocultosAlImprimir": 0
       },
       "M webkit": {
-        "alto": 4225,
+        "alto": 4085,
         "desborda": false,
         "h1": 92.0625,
         "bloquesQueEntran": 5,
@@ -1542,7 +1542,7 @@
         "ocultosAlImprimir": 0
       },
       "L": {
-        "alto": 3939,
+        "alto": 3899,
         "desborda": false,
         "h1": 124.78125,
         "bloquesQueEntran": 5,
@@ -1550,7 +1550,7 @@
         "ocultosAlImprimir": 0
       },
       "L webkit": {
-        "alto": 3938,
+        "alto": 3898,
         "desborda": false,
         "h1": 124.78125,
         "bloquesQueEntran": 5,
@@ -1558,7 +1558,65 @@
         "ocultosAlImprimir": 0
       },
       "XL": {
-        "alto": 4041,
+        "alto": 4001,
+        "desborda": false,
+        "h1": 124.78125,
+        "bloquesQueEntran": 5,
+        "ocultosTrasRecorrer": 0,
+        "ocultosAlImprimir": 0
+      }
+    },
+    "/articulos/pagina-web-responsive": {
+      "S": {
+        "alto": 8452,
+        "desborda": false,
+        "h1": 141.4375,
+        "bloquesQueEntran": 5,
+        "ocultosTrasRecorrer": 0,
+        "ocultosAlImprimir": 0
+      },
+      "S webkit": {
+        "alto": 8452,
+        "desborda": false,
+        "h1": 141.4375,
+        "bloquesQueEntran": 5,
+        "ocultosTrasRecorrer": 0,
+        "ocultosAlImprimir": 0
+      },
+      "M": {
+        "alto": 5721,
+        "desborda": false,
+        "h1": 92.09375,
+        "bloquesQueEntran": 5,
+        "ocultosTrasRecorrer": 0,
+        "ocultosAlImprimir": 0
+      },
+      "M webkit": {
+        "alto": 5721,
+        "desborda": false,
+        "h1": 92.0625,
+        "bloquesQueEntran": 5,
+        "ocultosTrasRecorrer": 0,
+        "ocultosAlImprimir": 0
+      },
+      "L": {
+        "alto": 5559,
+        "desborda": false,
+        "h1": 124.78125,
+        "bloquesQueEntran": 5,
+        "ocultosTrasRecorrer": 0,
+        "ocultosAlImprimir": 0
+      },
+      "L webkit": {
+        "alto": 5559,
+        "desborda": false,
+        "h1": 124.78125,
+        "bloquesQueEntran": 5,
+        "ocultosTrasRecorrer": 0,
+        "ocultosAlImprimir": 0
+      },
+      "XL": {
+        "alto": 5652,
         "desborda": false,
         "h1": 124.78125,
         "bloquesQueEntran": 5,
@@ -2741,11 +2799,11 @@
       "sinAnillo": 0
     },
     "/servicios/desarrollo-web": {
-      "paradas": 52,
+      "paradas": 54,
       "sinAnillo": 0
     },
     "/servicios/tiendas-online": {
-      "paradas": 59,
+      "paradas": 60,
       "sinAnillo": 0
     },
     "/servicios/desarrollo-software-a-medida": {
@@ -2769,7 +2827,7 @@
       "sinAnillo": 0
     },
     "/articulos": {
-      "paradas": 43,
+      "paradas": 44,
       "sinAnillo": 0
     },
     "/opiniones": {
@@ -2834,6 +2892,10 @@
     },
     "/articulos/como-trabajamos": {
       "paradas": 44,
+      "sinAnillo": 0
+    },
+    "/articulos/pagina-web-responsive": {
+      "paradas": 41,
       "sinAnillo": 0
     },
     "/privacidad": {

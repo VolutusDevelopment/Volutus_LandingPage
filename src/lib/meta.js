@@ -122,7 +122,7 @@ export const PAGINAS = {
   // del artículo y es la carátula de su fila en el índice de opiniones.
   '/articulos': {
     archivo: 'articulos.html',
-    actualizada: '2026-10-31',
+    actualizada: '2026-12-12',
     titulo: 'Artículos sobre software para negocios — Volutus',
     descripcion:
       'Guías cortas y sin jerga para decidir qué software necesita tu negocio: páginas web, tiendas online, agentes de IA, automatizaciones y sistemas de gestión.',
@@ -268,6 +268,15 @@ export const PAGINAS = {
     titulo: 'Cómo trabajamos: lo que conviene saber antes de escribirnos — Volutus',
     descripcion:
       'Presupuesto, factura, mockups, funcionamiento sin internet, tecnologías, documentación, confidencialidad y ubicación: cómo trabajamos en Volutus antes de que nos escribas.',
+  },
+  '/articulos/pagina-web-responsive': {
+    archivo: 'articulos/pagina-web-responsive.html',
+    publicada: '2026-12-12',
+    actualizada: '2026-12-12',
+    servicios: ['web', 'tienda'],
+    titulo: 'Por qué tu página web tiene que ser responsive y fácil de encontrar — Volutus',
+    descripcion:
+      'Tus clientes te abren desde el celular y te buscan en Google, en mapas y en asistentes de IA. Qué significa que una página sea responsive, cómo hace la web para encontrarla y cómo revisar la tuya.',
   },
   '/privacidad': {
     archivo: 'privacidad.html',
