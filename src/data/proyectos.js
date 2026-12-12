@@ -73,7 +73,7 @@ export const PROYECTOS = [
     // encima (ver LogoProyecto.jsx).
     fondoIcono: '#141414',
     resumen:
-      'Barrioscopio junta en un mapa 3D lo que el Estado reparte en una docena de sitios: qué proyectos vienen cerca de tu casa, si han cumplido y cómo cambia tu barrio, con la fuente oficial de cada dato. Funciona en 345 de las 346 comunas de Chile.',
+      'Barrioscopio es compilador de información pública para una zona específica con investigación agentica de noticias,      Barrioscopio junta en un mapa 3D lo que el Estado reparte en una docena de sitios: qué proyectos vienen cerca de tu casa, si han cumplido y cómo cambia tu barrio, con la fuente oficial de cada dato. Funciona en 345 de las 346 comunas de Chile.',
     sitio: 'https://barrioscopio.volutus.cl',
     repositorio: 'https://github.com/VolutusDevelopment/Barrioscopio',
     // La app en marcha y en modo oscuro (9-12-2026). En Mejillones: la
