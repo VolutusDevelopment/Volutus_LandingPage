@@ -83,6 +83,9 @@ const MENSAJES = {
   fallo: `No pudimos enviar tu brief. Vuelve a intentarlo en un momento o escríbenos a ${CORREO_DE_CONTACTO}.`,
   // El de la trampa y el del robot apurado: parece un éxito a propósito.
   silencio: 'Recibimos tu brief.',
+  // Sin JavaScript no se mide el tiempo ni hay token de Turnstile: no es un
+  // robot apurado, es una persona que tiene que saber que no llegó.
+  sinJavascript: `No pudimos recibir tu brief: se envió sin JavaScript. Vuelve atrás, actívalo y envíalo de nuevo, o escríbenos a ${CORREO_DE_CONTACTO}.`,
 }
 
 // Lo respondido en una pregunta, en una o varias líneas. Vacío si no tiene.
@@ -278,11 +281,12 @@ export async function manejarBrief(request, env) {
   if (!datos) return responder(request, MENSAJES.invalido, 400)
 
   // Trampa y apuro: se acepta en silencio y no se manda nada. Decirle al
-  // robot que falló solo le enseña a reintentar.
+  // robot que falló solo le enseña a reintentar. Sin el tiempo, en cambio, el
+  // brief se envió sin JavaScript (brief.js lo escribe), y se dice.
+  if (limpiar(datos.get('hp_campo'), 200)) return responder(request, MENSAJES.silencio, 200)
+  if (!limpiar(datos.get('transcurrido'), 20)) return responder(request, MENSAJES.sinJavascript, 400)
   const transcurrido = Number(datos.get('transcurrido'))
-  if (limpiar(datos.get('hp_campo'), 200) || !(transcurrido >= TIEMPO_MINIMO)) {
-    return responder(request, MENSAJES.silencio, 200)
-  }
+  if (!(transcurrido >= TIEMPO_MINIMO)) return responder(request, MENSAJES.silencio, 200)
 
   const nombre = normalizarNombre(limpiar(datos.get('nombre'), LIMITES_BRIEF.nombre))
   const correo = limpiar(datos.get('correo'), LIMITES_BRIEF.correo)
@@ -360,5 +364,6 @@ export async function manejarBrief(request, env) {
     : quiereCopia
       ? `Tu brief nos llegó, pero no pudimos mandarte la copia por correo. Tu número de referencia es ${referencia}.`
       : `Tu número de referencia es ${referencia}.`
-  return responder(request, mensaje, 200)
+  // La referencia también va aparte: brief.js borra lo guardado solo si llega.
+  return responder(request, mensaje, 200, { referencia })
 }

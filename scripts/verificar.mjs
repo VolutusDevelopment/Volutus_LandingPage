@@ -322,6 +322,26 @@ async function revisarBienvenida() {
   return problemas
 }
 
+// ---- El brief, enviado sin JavaScript ----
+//
+// Sin JavaScript el brief sale como formulario nativo, sin el tiempo de
+// llenado. El Worker lo tomaba por un robot apurado y respondía su silencio,
+// «Recibimos tu brief.», con un 200: quien lo llenó veía un éxito y a Volutus
+// no llegaba nada. Tiene que decir que no llegó.
+async function revisarBriefSinJavascript() {
+  const pagina = await (await chrome.newContext({ ...ESCRITORIO, javaScriptEnabled: false })).newPage()
+  await pagina.goto(BASE + '/brief-web#paso-1', { waitUntil: 'load' })
+  await pagina.fill('input[name="nombre"]', 'Prueba')
+  await pagina.fill('input[name="correo"]', 'prueba@volutus.cl')
+  await pagina.goto(BASE + '/brief-web#revisar')
+  const [respuesta] = await Promise.all([pagina.waitForResponse('**/api/brief'), pagina.click('.brief-enviar')])
+  const texto = await respuesta.text()
+  await pagina.context().close()
+  return respuesta.ok() || texto.includes('Recibimos tu brief.')
+    ? ['/brief-web sin JavaScript: el envío responde un éxito, pero no llega nada']
+    : []
+}
+
 // ---- Las nubes, en cualquier equipo ----
 //
 // La nube y el mar los dibuja un worker con WebGL
@@ -613,6 +633,7 @@ for (const ruta of RUTAS) {
   marcado.push(...(await revisarMarcado(ruta)))
 }
 marcado.push(...(await revisarBienvenida()))
+marcado.push(...(await revisarBriefSinJavascript()))
 
 await Promise.all([chrome.close(), safari.close()])
 

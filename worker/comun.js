@@ -1,3 +1,4 @@
+import { CORREO_DE_CONTACTO } from '../src/lib/contacto.js'
 import { CABECERAS } from '../src/lib/seguridad.js'
 
 /**
@@ -31,6 +32,8 @@ export const CONTROL_SALVO_SALTOS = /[\u0000-\u0008\u000b-\u001f\u007f]/g
  */
 function paginaDeRespuesta(mensaje, estado) {
   const color = estado === 200 ? '#12714b' : '#b3261e'
+  // Si falló, el correo va también como enlace: es la salida sin JavaScript.
+  const correo = estado === 200 ? '' : `<a href="mailto:${CORREO_DE_CONTACTO}">Escribir a ${CORREO_DE_CONTACTO}</a>`
   return new Response(
     `<!doctype html><html lang="es-CL"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -38,9 +41,10 @@ function paginaDeRespuesta(mensaje, estado) {
 <style>body{margin:0;min-height:100vh;display:grid;place-items:center;padding:24px;
 background:#f6f9fc;color:#0a1a2a;font:17px/1.6 system-ui,-apple-system,'Segoe UI',sans-serif}
 main{max-width:34rem;text-align:center}p{margin:0 0 24px;color:${color}}
+nav{display:flex;flex-wrap:wrap;justify-content:center;gap:12px}
 a{display:inline-flex;align-items:center;min-height:44px;padding:0 24px;border-radius:4px;
 background:#116492;color:#fff;text-decoration:none}</style></head>
-<body><main><p>${mensaje}</p><a href="/">Volver a la página</a></main></body></html>`,
+<body><main><p>${escaparHtml(mensaje)}</p><nav>${correo}<a href="/">Volver a la página</a></nav></main></body></html>`,
     { status: estado, headers: { ...CABECERAS, 'content-type': 'text/html; charset=utf-8' } }
   )
 }
@@ -48,10 +52,15 @@ background:#116492;color:#fff;text-decoration:none}</style></head>
 // El formulario con JavaScript pide JSON; el envío nativo, sin JavaScript, no.
 export const pideJson = (request) => (request.headers.get('accept') ?? '').includes('application/json')
 
-export function responder(request, mensaje, estado) {
+// El mensaje puede llevar lo que escribió quien envió (su correo, en el brief).
+const escaparHtml = (texto) =>
+  texto.replace(/[&<>"']/g, (caracter) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[caracter])
+
+// `extra` se suma al JSON: el brief manda ahí su número de referencia.
+export function responder(request, mensaje, estado, extra = {}) {
   if (!pideJson(request)) return paginaDeRespuesta(mensaje, estado)
 
-  return new Response(JSON.stringify({ mensaje }), {
+  return new Response(JSON.stringify({ mensaje, ...extra }), {
     status: estado,
     headers: { ...CABECERAS, 'content-type': 'application/json; charset=utf-8' },
   })

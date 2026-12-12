@@ -33,6 +33,7 @@ import {
   LIMITES_BRIEF,
   REACCIONES,
   TELEFONO_VALIDO,
+  TIEMPO_MINIMO,
   TURNSTILE_ACCION_BRIEF,
   campoBoceto,
   campoNotaBoceto,
@@ -658,7 +659,10 @@ export default function iniciarBrief(form) {
 
     try {
       // Si el token de Turnstile todavía no llega, se espera (lib/turnstile.js).
-      await turnstile.token()
+      // Y si no han pasado 8 s desde que se abrió (un agente de IA que lo llenó
+      // por WebMCP), también: antes, el Worker lo toma por un robot.
+      const falta = TIEMPO_MINIMO - (Date.now() - inicio)
+      await Promise.all([turnstile.token(), new Promise((listo) => setTimeout(listo, falta))])
       identificar()
       const respuesta = await fetch(form.action, {
         method: 'POST',
@@ -666,10 +670,13 @@ export default function iniciarBrief(form) {
         body: new FormData(form),
         signal: AbortSignal.timeout(20000),
       })
-      const { mensaje } = await respuesta.json().catch(() => ({}))
+      const { mensaje, referencia } = await respuesta.json().catch(() => ({}))
       // Con un 4xx la frase del Worker dice qué pasó; con un 5xx o sin
       // respuesta, el texto de siempre.
       if (!respuesta.ok) throw new Error((respuesta.status < 500 && mensaje) || FALLO)
+      // Un éxito sin referencia es el silencio de la trampa: no llegó nada, y
+      // lo guardado no se borra.
+      if (!referencia) throw new Error(FALLO)
 
       terminado = true
       almacen.borrar(clave)

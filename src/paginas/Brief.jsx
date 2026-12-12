@@ -242,6 +242,14 @@ export default function Brief() {
                   </h2>
                   <p className="brief-pantalla-entrada">{intro.texto}</p>
                 </header>
+                {/* Sin JavaScript no se guarda ni se envía: se avisa antes
+                    de empezar, no después de 40 minutos. */}
+                <noscript>
+                  <p className="brief-aviso">
+                    Este brief necesita JavaScript para guardarse y enviarse. Actívalo antes de empezar, o
+                    escríbenos a <a href={`mailto:${CORREO_DE_CONTACTO}`}>{CORREO_DE_CONTACTO}</a>.
+                  </p>
+                </noscript>
                 <dl className="brief-datos">
                   {intro.datos.map(([dato, detalle]) => (
                     <div key={dato}>
