@@ -391,3 +391,89 @@
   letter-spacing: -0.03em;
   color: #ffffff;
 }
+
+/* ---- el ojo de Barrioscopio ----
+ *
+ * Como en la pantalla de carga de su app: salta rápido a un lado, se queda un
+ * momento y salta a otro, y parpadea dos veces por vuelta. Las medidas son las
+ * de su símbolo, en porcentajes de su caja de 64: rombo 43, ojo 29, iris 17 y
+ * pupila 7,2. Solo `transform`, con movimiento reducido quieto. */
+.ojo-marca {
+  position: relative;
+  width: 62%;
+  aspect-ratio: 1;
+}
+
+.ojo-rombo,
+.ojo {
+  position: absolute;
+}
+
+.ojo-rombo {
+  inset: 16.4%;
+  border-radius: 21%;
+  background: #ffd60a;
+  transform: rotate(45deg);
+}
+
+.ojo,
+.ojo-iris {
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+}
+
+.ojo {
+  inset: 27.35%;
+  background: #141414;
+}
+
+.ojo-iris {
+  width: 58.6%;
+  aspect-ratio: 1;
+  background: #ffd60a;
+}
+
+.ojo-pupila {
+  width: 42.4%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: #141414;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .ojo {
+    animation: ojo-parpadeo 6s linear infinite;
+  }
+
+  .ojo-iris {
+    animation: ojo-mirar 6s cubic-bezier(0.5, 0, 0.2, 1) infinite;
+  }
+
+  .ojo-pupila {
+    animation: ojo-pupila 6s cubic-bezier(0.5, 0, 0.2, 1) infinite;
+  }
+}
+
+@keyframes ojo-mirar {
+  0%, 9% { transform: translate(0, 0); }
+  13%, 27% { transform: translate(26%, -6%); }
+  31%, 45% { transform: translate(-20%, -18%); }
+  50%, 64% { transform: translate(18%, 20%); }
+  68%, 82% { transform: translate(-27%, 4%); }
+  87%, 100% { transform: translate(0, 0); }
+}
+
+@keyframes ojo-pupila {
+  0%, 9% { transform: translate(0, 0); }
+  13%, 27% { transform: translate(30%, -8%); }
+  31%, 45% { transform: translate(-24%, -22%); }
+  50%, 64% { transform: translate(22%, 24%); }
+  68%, 82% { transform: translate(-32%, 5%); }
+  87%, 100% { transform: translate(0, 0); }
+}
+
+@keyframes ojo-parpadeo {
+  0%, 46.5%, 49.5%, 84%, 87%, 100% { transform: scaleY(1); }
+  48%, 85.5% { transform: scaleY(0.12); }
+}
