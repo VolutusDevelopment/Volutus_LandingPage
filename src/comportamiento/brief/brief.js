@@ -24,7 +24,7 @@
 // de cada control.
 
 import { almacen, sesion } from '../../lib/almacen.js'
-import { CORREO_VALIDO, NOMBRE_VALIDO } from '../../lib/contacto.js'
+import { CORREO_VALIDO, caracterInvalido } from '../../lib/contacto.js'
 import {
   CLAVE_BOCETOS,
   CLAVE_BRIEF,
@@ -347,7 +347,8 @@ export default function iniciarBrief(form) {
   function validarContacto() {
     const [nombre, correo, telefono] = ['nombre', 'correo', 'telefono'].map(campo)
     const [n, c, t] = [nombre, correo, telefono].map(({ value }) => value.trim())
-    marcar(nombre, !n ? ERRORES_BRIEF.nombre : !NOMBRE_VALIDO.test(n) && ERRORES_BRIEF.nombreInvalido)
+    const sobra = caracterInvalido(n)
+    marcar(nombre, !n ? ERRORES_BRIEF.nombre : sobra && ERRORES_BRIEF.nombreInvalido(sobra))
     marcar(correo, c ? !CORREO_VALIDO.test(c) && ERRORES_BRIEF.correoInvalido : !t && ERRORES_BRIEF.contacto)
     marcar(telefono, t && !TELEFONO_VALIDO.test(t) && ERRORES_BRIEF.telefonoInvalido)
     return [nombre, correo, telefono].find((control) => control.getAttribute('aria-invalid') === 'true')

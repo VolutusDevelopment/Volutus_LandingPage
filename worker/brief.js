@@ -20,7 +20,7 @@ import {
   textoDeEscala,
   tipoDeArchivo,
 } from '../src/lib/brief/reglas.js'
-import { CORREO_DE_CONTACTO, CORREO_VALIDO, NOMBRE_VALIDO } from '../src/lib/contacto.js'
+import { CORREO_DE_CONTACTO, CORREO_VALIDO, caracterInvalido, normalizarNombre } from '../src/lib/contacto.js'
 import {
   CONTROL_SALVO_SALTOS,
   dentroDelLimite,
@@ -284,12 +284,12 @@ export async function manejarBrief(request, env) {
     return responder(request, MENSAJES.silencio, 200)
   }
 
-  const nombre = limpiar(datos.get('nombre'), LIMITES_BRIEF.nombre)
+  const nombre = normalizarNombre(limpiar(datos.get('nombre'), LIMITES_BRIEF.nombre))
   const correo = limpiar(datos.get('correo'), LIMITES_BRIEF.correo)
   const telefono = limpiar(datos.get('telefono'), LIMITES_BRIEF.telefono)
   const correoValido = !correo || CORREO_VALIDO.test(correo)
   const telefonoValido = !telefono || TELEFONO_VALIDO.test(telefono)
-  if (!NOMBRE_VALIDO.test(nombre) || !(correo || telefono) || !correoValido || !telefonoValido) {
+  if (!nombre || caracterInvalido(nombre) || !(correo || telefono) || !correoValido || !telefonoValido) {
     return responder(request, MENSAJES.invalido, 400)
   }
 

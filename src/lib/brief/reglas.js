@@ -10,7 +10,7 @@
  * respuesta se perdería sin aviso.
  */
 
-import { LIMITES } from '../contacto.js'
+import { ERRORES, LIMITES } from '../contacto.js'
 
 // Una opción de una pregunta: su valor (lo que se envía), su nombre y, si hace
 // falta, la línea que la explica.
@@ -56,7 +56,7 @@ export const textoDeEscala = (n, [izquierda], [derecha]) =>
 // Los avisos de los campos obligatorios, cortos como los del contacto.
 export const ERRORES_BRIEF = {
   nombre: 'Falta tu nombre.',
-  nombreInvalido: 'Usa solo letras.',
+  nombreInvalido: ERRORES.nombreInvalido,
   contacto: 'Déjanos un correo o un WhatsApp.',
   correoInvalido: 'Revisa tu correo.',
   telefonoInvalido: 'Revisa el número.',

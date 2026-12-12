@@ -1,6 +1,6 @@
 import { OPCIONES_DE_CONTACTO } from '../src/lib/servicios.js'
 import { CABECERAS } from '../src/lib/seguridad.js'
-import { CORREO_DE_CONTACTO, LIMITES, CORREO_VALIDO, NOMBRE_VALIDO, TURNSTILE_ACCION } from '../src/lib/contacto.js'
+import { CORREO_DE_CONTACTO, LIMITES, CORREO_VALIDO, TURNSTILE_ACCION, caracterInvalido, normalizarNombre } from '../src/lib/contacto.js'
 import { manejarBrief } from './brief.js'
 import {
   CONTROL_SALVO_SALTOS,
@@ -84,7 +84,7 @@ async function manejarContacto(request, env) {
     return responder(request, MENSAJES.enviado, 200)
   }
 
-  const nombre = limpiar(datos.get('nombre'), LIMITES.nombre)
+  const nombre = normalizarNombre(limpiar(datos.get('nombre'), LIMITES.nombre))
   const correo = limpiar(datos.get('correo'), LIMITES.correo)
   const proyecto = limpiar(datos.get('proyecto'), LIMITES.proyecto, CONTROL_SALVO_SALTOS)
   // Opcional, y se puede marcar más de uno. Solo valen los de la lista: lo que
@@ -96,7 +96,7 @@ async function manejarContacto(request, env) {
     .map((valor) => limpiar(valor, 40))
   const servicio = OPCIONES_DE_CONTACTO.filter((opcion) => marcados.includes(opcion)).join(' · ') || null
 
-  if (!NOMBRE_VALIDO.test(nombre) || !proyecto || !CORREO_VALIDO.test(correo)) {
+  if (!nombre || caracterInvalido(nombre) || !proyecto || !CORREO_VALIDO.test(correo)) {
     return responder(request, MENSAJES.invalido, 400)
   }
 

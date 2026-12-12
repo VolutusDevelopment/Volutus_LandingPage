@@ -38,7 +38,7 @@ import {
   CORREO_VALIDO,
   ERRORES,
   LIMITES,
-  NOMBRE_VALIDO,
+  caracterInvalido,
   TURNSTILE_ACCION,
   enlaceDeWhatsapp,
   mensajeDeWhatsapp,
@@ -79,8 +79,9 @@ function validar(campo) {
     return !campo.required
   }
 
-  if (campo.name === 'nombre' && !NOMBRE_VALIDO.test(valor)) {
-    marcarError(campo, ERRORES.nombreInvalido)
+  const sobra = campo.name === 'nombre' && caracterInvalido(valor)
+  if (sobra) {
+    marcarError(campo, ERRORES.nombreInvalido(sobra))
     return false
   }
 

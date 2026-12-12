@@ -72,7 +72,8 @@ export const PLACEHOLDERS = {
 // nombre en L (158 px): ningún aviso pasa de unos 110 px.
 export const ERRORES = {
   nombre: 'Falta tu nombre.',
-  nombreInvalido: 'Usa solo letras.',
+  // Dice cuál sobra: «Usa solo letras» no se entendía con un guion o un punto.
+  nombreInvalido: (caracter) => `No uses «${caracter}».`,
   correo: 'Falta tu correo.',
   correoInvalido: 'Revisa tu correo.',
   proyecto: 'Falta el problema.',
@@ -86,9 +87,19 @@ export const LIMITES = { nombre: 60, correo: 100, proyecto: 2000 }
 // termina en `reply_to`, y una coma ahí lo convertiría en varios destinatarios.
 export const CORREO_VALIDO = /^[^\s@,;:<>"()[\]\\]+@[^\s@,;:<>"()[\]\\]+\.[^\s@,;:<>"()[\]\\]+$/
 
-// Letras de cualquier idioma, espacios y apóstrofo (O'Higgins): un dígito o
-// cualquier otro signo en el nombre es casi siempre un error de tipeo.
-export const NOMBRE_VALIDO = /^[\p{L}\p{M}' ]+$/u
+// El apóstrofo curvo vale lo mismo que el recto: iOS cambia uno por otro solo
+// (Smart Punctuation), y en un iPhone no pasaba ni «O'Higgins».
+export const normalizarNombre = (nombre) => nombre.replace(/[’‘ʼ]/g, "'")
+
+// Lo que vale en un nombre: letras de cualquier idioma, dígitos, espacios,
+// apóstrofo, punto, guion y «&» (Jean-Baptiste, Ma. José, Taller 2 Ruedas,
+// Pinturas & Más). Lo de más (`@`, `/`, `<`…) es casi siempre un correo o un
+// enlace en el campo equivocado. Los caracteres de control los quita el Worker
+// (`limpiar`).
+const LETRA_DE_NOMBRE = /[\p{L}\p{M}\p{N}' .&-]/u
+
+// El primer carácter que no vale en un nombre, o `undefined` si todos valen.
+export const caracterInvalido = (nombre) => [...normalizarNombre(nombre)].find((caracter) => !LETRA_DE_NOMBRE.test(caracter))
 
 // Clave pública del widget de Turnstile: va en el HTML de todas formas, no es
 // un secreto. El que sí lo es, `TURNSTILE_SECRET`, vive solo en el Worker.
