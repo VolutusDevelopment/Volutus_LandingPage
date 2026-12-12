@@ -1,7 +1,9 @@
 import Pagina from '../components/Pagina.jsx'
 import Icono from '../components/Icono.jsx'
+import Contacto from '../components/Contacto.jsx'
 import Estimado from '../components/Estimado.jsx'
 import { PAGINAS, fechaDe } from '../lib/meta.js'
+import { SERVICIOS } from '../lib/servicios.js'
 
 /**
  * La Ley 21.719 en simple, para quien tiene un negocio: qué cambia, cuánto
@@ -24,7 +26,13 @@ import { PAGINAS, fechaDe } from '../lib/meta.js'
  *
  * Empieza y termina en el cielo, como la portada: arriba, el celeste de su
  * mañana; abajo, la caída con el pie de día (ver `cierre` en Pagina.jsx).
+ *
+ * Es la página del servicio «Ley de datos», así que termina como las de
+ * servicio: con el formulario y el servicio ya marcado. El estimado escribe lo
+ * marcado en su mensaje.
  */
+
+const { opcion: OPCION_DE_LA_LEY } = SERVICIOS.find(({ id }) => id === 'datos')
 
 const ACTUALIZADO = fechaDe('/ley21719')
 
@@ -303,7 +311,7 @@ function Cierre() {
             datos protegidos. Lo legal, mejor con tu abogado.
           </p>
           <p className="ley-acciones">
-            <a className="boton boton-primario" href="/#contacto">
+            <a className="boton boton-primario" href="#contacto">
               Cuéntanos tu proyecto
             </a>
             <a className="boton boton-secundario" href="/privacidad">
@@ -330,7 +338,16 @@ export default function Ley21719() {
   const { descripcion } = PAGINAS['/ley21719']
 
   return (
-    <Pagina hora="dia" cierre={<Cierre />}>
+    <Pagina
+      hora="dia"
+      contactoAqui
+      cierre={
+        <>
+          <Cierre />
+          <Contacto marcado={OPCION_DE_LA_LEY} />
+        </>
+      }
+    >
       <section className="seccion zona-cielo hora-dia cabecera-cielo ley-portada">
         <div className="contenedor">
           <p className="antetitulo">Protección de datos</p>
@@ -473,7 +490,7 @@ export default function Ley21719() {
       </section>
 
       {/* Esta guía es la página del servicio «Ley de datos»: aquí va su estimado. */}
-      <Estimado servicio="datos" contacto="/#contacto" />
+      <Estimado servicio="datos" />
     </Pagina>
   )
 }

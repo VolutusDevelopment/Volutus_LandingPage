@@ -36,16 +36,14 @@ import { SERVICIOS } from '../lib/servicios.js'
  * nadie, se envía sin esperar a la persona (`toolautosubmit`). Las casillas se
  * describen con su etiqueta; los grupos de radios, con la de su `<fieldset>`.
  *
- * `contacto` es a dónde lleva «Pedir esta cotización». Si es el formulario de
- * la misma página, llega con lo marcado escrito en el mensaje; donde no hay
- * formulario, lleva al de la portada.
+ * «Pedir esta cotización» lleva al formulario de la misma página, con lo
+ * marcado escrito en el mensaje (estimado.js).
  */
-export default function Estimado({ servicio, contacto = '#contacto' }) {
+export default function Estimado({ servicio }) {
   const estimado = ESTIMADOS[servicio]
   const { bases, extras, cuotas, planes, terceros } = estimado
   const { nombre } = SERVICIOS.find((s) => s.id === servicio)
   const textos = textosDe(estimar(estimado, eleccionInicial(estimado)))
-  const escribeElMensaje = contacto === '#contacto'
   let paso = 0
 
   return (
@@ -201,10 +199,10 @@ export default function Estimado({ servicio, contacto = '#contacto' }) {
                 </span>
               </p>
 
-              <a className="boton boton-primario estimado-pedir" href={contacto} data-pedir={escribeElMensaje || undefined}>
+              <a className="boton boton-primario estimado-pedir" href="#contacto" data-pedir>
                 Pedir esta cotización
               </a>
-              {escribeElMensaje && <p className="estimado-nota">Llega al formulario con lo que marcaste.</p>}
+              <p className="estimado-nota">Llega al formulario con lo que marcaste.</p>
             </div>
           </aside>
         </form>
