@@ -33,7 +33,7 @@ export const SOCIOS = [
     },
     premios: ['hackathon', 'ctf-pdi'],
     descripcion:
-      'Me interesa entender las cosas, no solo usarlas. Esa necesidad me llevó a la programación, a la inteligencia artificial y a la filosofía, porque saber cómo funciona algo no sirve de mucho si no te preguntas para qué existe. La misma curiosidad me acompaña en los autos y en otros retos personales. Resuelvo problemas sin apuro por la primera respuesta: los desarmo, pruebo y ajusto hasta que la solución tiene sentido. Hoy construyo Volutus junto a Rodrigo, con la idea de hacer soluciones que resuelvan problemas de fondo.',
+      'Me gusta la vida simple, con mi computador, un buen problema y tiempo para pensarlo. Nunca me interesó hacerme rico ni conocido, pero sí que lo que hago le sirva a alguien. Veo mucho talento puesto en cosas que nos enganchan y nos dejan más solos, más ansiosos o con menos plata, y prefiero usar el mío en lo contrario. Volutus es eso para mí. Con Rodrigo queremos que la tecnología nueva llegue a las personas y les haga la vida un poco mejor.',
   },
   {
     id: 'rodrigo',

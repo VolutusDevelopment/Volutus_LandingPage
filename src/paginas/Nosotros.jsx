@@ -332,7 +332,7 @@ export default function Nosotros() {
         <div className="contenedor atardecer-cabecera">
           <h1>¿Quiénes somos?</h1>
           <p className="entradilla">
-            Somos un par de amigos que compartimos la misma pasión por el desarrollo, el enfrentamiento de nuevos desafíos y la ambición de hacer cosas por nuestra propia cuenta. 
+            Somos un par de amigos que compartimos la misma pasión por la programación, el enfrentamiento de nuevos desafíos y la ambición de hacer cosas por nuestra propia cuenta. 
           </p>
         </div>
 
