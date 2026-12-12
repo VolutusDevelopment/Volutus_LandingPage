@@ -388,7 +388,7 @@
    es negra como su tarjeta y el símbolo de PonleNota se dibuja sobre ella. */
 .obra-ponlenota .obra-nombre .mancha,
 .obra-statfish .obra-nombre .mancha {
-  width: 4rem;
+  width: 3.5rem;
   background: none;
   box-shadow: none;
 }
