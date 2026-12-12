@@ -368,9 +368,9 @@
      abajo se pasaba del final de la página: al rebotar, bajo el mar asomaba un
      cuadro de cielo. `main` no pinta más abajo de su final, como el telón de
      /nosotros (Nosotros.css); arriba deja una pantalla para el reflejo de la
-     nube bajo la hora, y abajo, el blanco que sigue al relevo. */
+     nube bajo la hora. */
   .viaje {
-    clip-path: inset(-100lvh 0 calc(-1 * var(--relevo-extra)));
+    clip-path: inset(-100lvh 0 0);
   }
 }
 
@@ -388,27 +388,12 @@
    dentro de él y se suelta donde termina. Su fondo blanco es lo que queda
    alrededor de la nube cuando se recorta.
 
-   Del último servicio a Proyectos hay un solo salto, y en él la nube no se
-   tapa: cae en la vitrina de PonleNota (`recortarPortada` en nubes.js). El
-   relevo alarga el viaje el alto del cielo, y Proyectos se monta sobre él:
-   así el cielo se suelta cuando Proyectos toca arriba, ya recortado en la
-   vitrina, y desde ahí se va con ella.
-
-   En una ventana baja la vitrina no cabe en esa pantalla (en Brave, con sus
-   barras, desde unos 800 px de alto), y el blanco de Proyectos tapaba el pie
-   de la nube. Proyectos sigue transparente hasta donde llega la vitrina a lo
-   más, 52rem bajo su borde con el 16:9 a su ancho mayor, y el blanco del
-   viaje sigue ese tramo detrás de la nube con una sombra, sin alargar el
-   viaje: el cielo se suelta donde siempre. */
-.viaje,
-.viaje + .seccion {
-  --relevo-extra: max(0px, 52rem - 100lvh);
-}
-
+   Del último servicio a Proyectos hay un solo salto. El relevo alarga el
+   viaje el alto del cielo, y Proyectos se monta sobre él: sube sobre la nube
+   quieta y la termina en blanco (ver `--fin-de-las-nubes`, abajo). */
 .viaje {
   position: relative;
   isolation: isolate;
-  box-shadow: 0 var(--relevo-extra) var(--fondo);
 }
 
 /* El fondo blanco va solo con la nube recortada (`recortar` en nubes.js).
@@ -424,13 +409,20 @@
   height: 100lvh;
 }
 
-
+/* Proyectos llega con su propia bruma: el cielo se funde en blanco en su
+   primer tramo, sobre el que todavía no hay nada, y el título ya va sobre
+   blanco. Al detenerse ahí el encaje, la bruma queda sobre la pantalla. */
 .viaje + .seccion {
-  --fondo-hora: linear-gradient(transparent calc(100lvh + var(--relevo-extra)), var(--fondo) 0);
+  --fin-de-las-nubes: 14rem;
+  --fondo-hora: linear-gradient(
+    transparent,
+    color-mix(in srgb, var(--fondo) 70%, transparent) calc(var(--fin-de-las-nubes) * 0.55),
+    var(--fondo) var(--fin-de-las-nubes)
+  );
   position: relative;
   z-index: 1;
   margin-top: -100lvh;
-  padding-top: var(--bajo-barra);
+  padding-top: calc(var(--fin-de-las-nubes) + var(--e-6));
 }
 
 /* El inicio de Proyectos es la última parada del encaje. Su zona llega al
@@ -445,63 +437,4 @@
 .portada-cielo.recortado,
 .portada-cielo.recortado .nubes {
   -webkit-box-reflect: none;
-}
-
-/* La tarjeta de PonleNota se da vuelta y su vitrina queda abierta al cielo,
-   arriba y a todo el ancho: 4:3 hasta M y 16:9 desde L, con la nube vista como en la portada (ver `abrir` en
-   lib/volutus.js). El producto se ordena dentro de ella en Proyectos.css,
-   con medidas en porcentajes de estas mismas proporciones. El fondo oscuro
-   queda solo detrás del texto, que va abajo, en dos columnas desde L. No
-   entra con el scroll: la nube la busca mientras sube, y tiene que estar
-   donde va a quedar. */
-.proyectos .obra-con-vitrina {
-  background: none;
-  animation: none;
-}
-
-.proyectos .obra-con-vitrina .obra-texto {
-  background: var(--fondo);
-}
-
-.proyectos .obra-con-vitrina .vitrina {
-  order: -1;
-  aspect-ratio: 4 / 3;
-  overflow: hidden;
-  background: none;
-  border-radius: var(--radio-panel) var(--radio-panel) 0 0;
-}
-
-@container (min-width: 52rem) {
-  .proyectos .obra-con-vitrina .obra-lamina {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .proyectos .obra-con-vitrina .vitrina {
-    align-self: auto;
-    aspect-ratio: 16 / 9;
-  }
-
-  .proyectos .obra-con-vitrina .obra-texto {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
-    grid-template-areas:
-      'nombre pruebas'
-      'resumen pruebas';
-    column-gap: var(--e-12);
-    align-items: start;
-  }
-
-  .proyectos .obra-con-vitrina .obra-nombre {
-    grid-area: nombre;
-  }
-
-  .proyectos .obra-con-vitrina .obra-resumen {
-    grid-area: resumen;
-  }
-
-  .proyectos .obra-con-vitrina .obra-pruebas {
-    grid-area: pruebas;
-    margin: 0;
-    padding: 0;
-  }
 }

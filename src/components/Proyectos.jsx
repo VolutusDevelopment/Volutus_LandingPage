@@ -1,4 +1,3 @@
-import { Fragment } from 'react'
 import { PROYECTOS } from '../data/proyectos.js'
 import LogoProyecto from './LogoProyecto.jsx'
 import Podio from './Podio.jsx'
@@ -6,157 +5,115 @@ import Podio from './Podio.jsx'
 /**
  * Índice de obra (DESIGN-BRIEF §4, bloque 2). La página sigue en blanco y el
  * color vive en las tarjetas: cada proyecto va entero en el estilo de su marca
- * (`obra-<id>` en Proyectos.css), como las direcciones de estilo del brief, y
- * los logros con jurado externo suben a un podio
- * en pixel art (Podio.jsx): es lo único validado por un tercero.
+ * (`obra-<id>` en Proyectos.css), con un escenario propio detrás de su
+ * captura, y los logros con jurado externo suben a un podio en pixel art
+ * (Podio.jsx): es lo único validado por un tercero.
  *
- * Cada proyecto pinta solo los enlaces que tiene. Un proyecto sin ninguno no
- * llega hasta aquí: lo filtra el propio archivo de datos, donde está explicada
- * la regla y el estado verificado de cada uno.
- *
- * Cada proyecto es una lámina que enseña la obra sin pedir nada: su resumen,
- * el producto en sus pantallas reales y la dirección donde abrirlo, etiquetada
- * por lo que es («En línea» o «Código público»), que es la regla para estar
- * aquí. Un proyecto sin capturas no tiene más que enseñar: su lámina es una
- * fila.
+ * Todas las tarjetas tienen la misma forma: el producto en su ventana, el
+ * nombre, qué es, el resumen y dónde abrirlo. Cada proyecto pinta solo los
+ * enlaces que tiene; uno sin ninguno no llega hasta aquí (lo filtra el
+ * archivo de datos, donde está la regla).
  */
 
-function Captura({ imagen, sizes, className }) {
-  return (
-    <img
-      className={className}
-      data-fondo=""
-      src={imagen.src}
-      srcSet={imagen.srcSet}
-      sizes={sizes}
-      width={imagen.ancho}
-      height={imagen.alto}
-      alt={imagen.alt}
-      loading="lazy"
-      decoding="async"
-    />
-  )
-}
-
-const TAMANO_TELEFONO = '(min-width: 1024px) 17rem, 23vw'
+const TAMANO_CAPTURA = '(min-width: 1680px) 460px, (min-width: 1280px) 28vw, (min-width: 640px) 45vw, 90vw'
 
 /**
- * El producto en la portada de la lámina: el sitio en su ventana, que es lo
- * que manda, y desde M la app del negocio en un teléfono entero, girado hacia
- * quien mira: la imagen ya trae su teléfono y su sombra. El sitio puede llevar un video encima de su imagen, que
- * vitrina.js reproduce mientras se ve.
- *
- * Un producto puede ir en cambio de fondo (`fondo`): el video de la app en
- * marcha llena la portada, sobre su primer cuadro, con el logo del proyecto
- * en una esquina si el video no lo muestra.
- *
- * Pasan bajo la barra con su luz propia, clara y oscura a trozos: la barra la
- * lee en cada punto (`data-fondo`, ver `initLectura` en barra.js).
+ * El producto en una ventana de navegador, con su dirección arriba. El video
+ * va encima de la captura, que es su primer cuadro, y corre mientras el ratón
+ * o el foco están en la tarjeta (vitrina.js). Pasan bajo la barra con su luz
+ * propia: la barra la lee en cada punto (`data-fondo`, ver barra.js).
  */
-function Vitrina({ vistas, sitio }) {
-  const vistaDe = (forma) => vistas.find((vista) => vista.forma === forma)
-  const fondo = vistaDe('fondo')
-  const pantalla = vistaDe('pantalla')
-  const app = vistaDe('app')?.imagen
+function Vitrina({ captura, video, sitio }) {
   return (
     <div className="vitrina">
-      {fondo && (
-        <>
-          <Captura imagen={fondo.imagen} className="vitrina-fondo" />
-          <video className="vitrina-video vitrina-fondo" src={fondo.video} data-fondo="" muted loop playsInline preload="none" aria-hidden="true" />
-          {fondo.logo && (
-            <img className="vitrina-logo" src={fondo.logo.src} width={fondo.logo.ancho} height={fondo.logo.alto} alt="" loading="lazy" decoding="async" />
-          )}
-        </>
-      )}
-      {pantalla && (
-        <div className="vitrina-ventana">
-          {sitio && (
-            <span className="vitrina-direccion" aria-hidden="true">
-              {new URL(sitio).host}
-            </span>
-          )}
-          <Captura imagen={pantalla.imagen} sizes="(min-width: 1024px) 46rem, (min-width: 650px) 70vw, 80vw" />
-          {pantalla.video && (
-            <video className="vitrina-video" src={pantalla.video} data-fondo="" muted loop playsInline preload="none" aria-hidden="true" />
+      <div className="vitrina-ventana">
+        <span className="vitrina-direccion" aria-hidden="true">
+          <i />
+          {sitio && new URL(sitio).host}
+        </span>
+        <div className="vitrina-pantalla">
+          <img
+            data-fondo=""
+            src={captura.src}
+            srcSet={captura.srcSet}
+            sizes={TAMANO_CAPTURA}
+            width={captura.ancho}
+            height={captura.alto}
+            alt={captura.alt}
+            loading="lazy"
+            decoding="async"
+          />
+          {video && (
+            <video className="vitrina-video" src={video} data-fondo="" muted loop playsInline preload="none" aria-hidden="true" />
           )}
         </div>
-      )}
-      {app && <Captura imagen={app} sizes={TAMANO_TELEFONO} className="vitrina-app" />}
+      </div>
     </div>
   )
 }
 
-// La dirección se lee sin el protocolo: `github.com/DiegoPyLL/CarFlip`. Si no
-// cabe en la línea, se corta después de una barra y no a mitad de un nombre, y
-// la flecha va pegada al último: nunca baja sola.
-function Direccion({ url }) {
-  const { host, pathname } = new URL(url)
-  const partes = (host + pathname).replace(/\/$/, '').split('/')
-  const ultima = partes.pop()
-  return (
+const ICONOS = {
+  sitio: (
     <>
-      {partes.map((parte, i) => (
-        <Fragment key={i}>
-          {parte}/<wbr />
-        </Fragment>
-      ))}
-      <span className="obra-direccion-fin">
-        {ultima}
-        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
-          <path d="M7 17 17 7M9 7h8v8" />
-        </svg>
-      </span>
+      <circle cx="12" cy="12" r="9" />
+      <path d="M3 12h18M12 3c2.5 2.7 3.8 5.7 3.8 9s-1.3 6.3-3.8 9c-2.5-2.7-3.8-5.7-3.8-9S9.5 5.7 12 3Z" />
     </>
-  )
+  ),
+  repositorio: <path d="m8 7-5 5 5 5M16 7l5 5-5 5" />,
 }
 
-const PRUEBAS = [
-  ['sitio', 'En línea'],
-  ['repositorio', 'Código público'],
-]
+const TEXTOS = {
+  sitio: 'Visitar sitio',
+  repositorio: 'Ver código',
+}
 
 /**
- * Dónde se abre la obra. El enlace al sitio es una línea de texto, pero su
- * `::after` se estira sobre la lámina entera (`obra-abrir`): tocarla en
- * cualquier punto abre el producto en otra pestaña.
+ * Dónde se abre la obra, con el mismo formato en todas las tarjetas: una
+ * píldora por enlace, con su ícono, en una sola línea y con el mismo texto
+ * (la dirección del sitio ya va en la barra de su ventana). El enlace al sitio,
+ * además, estira su `::after` sobre la tarjeta entera (`obra-abrir`):
+ * tocarla en cualquier punto abre el producto.
  */
-function Pruebas({ proyecto }) {
+function Enlaces({ proyecto }) {
   return (
-    <dl className="obra-pruebas">
-      {PRUEBAS.filter(([clave]) => proyecto[clave]).map(([clave, etiqueta]) => (
-        <div key={clave}>
-          <dt>{etiqueta}</dt>
-          <dd>
+    <ul className="obra-enlaces">
+      {['sitio', 'repositorio']
+        .filter((clave) => proyecto[clave])
+        .map((clave) => (
+          <li key={clave}>
             <a
               href={proyecto[clave]}
               target="_blank"
               rel="noopener"
-              className={`obra-direccion${clave === 'sitio' ? ' obra-abrir' : ''}`}
+              className={`obra-enlace${clave === 'sitio' ? ' obra-abrir' : ''}`}
             >
-              <Direccion url={proyecto[clave]} />
+              <svg viewBox="0 0 24 24" aria-hidden="true">{ICONOS[clave]}</svg>
+              {TEXTOS[clave]}
+              <svg className="obra-flecha" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M7 17 17 7M9 7h8v8" />
+              </svg>
             </a>
-          </dd>
-        </div>
-      ))}
-    </dl>
+          </li>
+        ))}
+    </ul>
   )
 }
 
 function Obra({ proyecto }) {
-  const { id, zona = 'plano', vistas } = proyecto
+  const { id, zona = 'plano', captura } = proyecto
   return (
-    <li className={`obra obra-${id} zona-${zona} entra${vistas ? ' obra-con-vitrina' : ''}`} id={id}>
-      <div className="obra-lamina">
-        <div className="obra-texto">
-          <div className="obra-nombre">
-            <LogoProyecto proyecto={proyecto} />
+    <li className={`obra obra-${id} zona-${zona} entra`} id={id}>
+      {captura && <Vitrina captura={captura} video={proyecto.video} sitio={proyecto.sitio} />}
+      <div className="obra-texto">
+        <div className="obra-nombre">
+          <LogoProyecto proyecto={proyecto} />
+          <div>
             <h3>{proyecto.nombre}</h3>
+            {proyecto.tipo && <p className="obra-tipo">{proyecto.tipo}</p>}
           </div>
-          <p className="obra-resumen">{proyecto.resumen}</p>
-          <Pruebas proyecto={proyecto} />
         </div>
-        {vistas && <Vitrina vistas={vistas} sitio={proyecto.sitio} />}
+        <p className="obra-resumen">{proyecto.resumen}</p>
+        <Enlaces proyecto={proyecto} />
       </div>
     </li>
   )

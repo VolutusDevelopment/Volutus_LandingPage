@@ -1,15 +1,14 @@
 /* ============================================================================
- * Las láminas de proyectos.
+ * Las tarjetas de proyectos.
  *
- * Una por proyecto. La que trae capturas va a todo el ancho, con el producto
- * de portada y el texto debajo; las que no, son solo el texto y se reparten de
- * a dos o tres. Cada lámina toma su forma según su propio ancho (container
- * query) y no el de la pantalla: sola ocupa el ancho entero y pone su texto en
- * fila; tres juntas se quedan en columna.
+ * Todas con la misma forma: el escenario con el producto en su ventana, el
+ * nombre, qué es, el resumen y los enlaces, que bajan al pie para quedar
+ * alineados entre tarjetas. En S van una bajo otra; en M y L, una por fila con
+ * el escenario a la izquierda; desde 1280 px, tres en fila.
  *
- * Cada proyecto con marca va entero en su estilo, como las direcciones de
- * estilo del brief: sus colores, que son los de la zona con otro valor, y la
- * letra de su nombre (ver «las marcas», abajo).
+ * Lo que las hace únicas es su marca: sus colores (los de la zona con otro
+ * valor), la letra de su nombre y el motivo de su escenario, dibujado solo con
+ * degradados (ver «las marcas», abajo).
  * ========================================================================= */
 
 /* La letra de cada marca, recortada al español: los mismos archivos de las
@@ -18,47 +17,42 @@
 @font-face { font-family: 'Marca Barrioscopio'; src: url('/fonts/brief/bricolage-800.woff2') format('woff2'); font-weight: 800; font-display: swap; }
 @font-face { font-family: 'Marca Statfish'; src: url('/fonts/brief/newsreader-500.woff2') format('woff2'); font-weight: 500; font-display: swap; }
 
-/* Cerca del titular, con un respiro: con mucho aire el titular quedaba suelto
-   de lo suyo, y pegado a la caja de PonleNota no respiraba. */
+/* La obra se ve en grande: la sección usa más ancho que el resto de la
+   página. */
+.proyectos > .contenedor {
+  max-width: 1680px;
+  padding-inline: max(var(--margen-lateral), 3vw);
+}
+
 .obras {
-  /* El foco de la página: el anillo de una lámina cae fuera de ella, sobre el
+  /* El foco de la página: el anillo de una tarjeta cae fuera de ella, sobre el
      blanco, donde el color de su marca no se vería. */
   --foco-de-la-pagina: var(--foco);
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
   gap: var(--e-6);
-  margin: var(--e-5) 0 0;
+  margin: var(--e-8) 0 0;
   padding: 0;
   list-style: none;
 }
 
-/* La lámina es una zona (index.css): toma sus colores de ahí sin repetirlos, y
+/* La tarjeta es una zona (index.css): toma sus colores de ahí sin repetirlos, y
    cada marca cambia los suyos. */
 .obra {
-  flex: 1 1 22rem;
   position: relative;
-  container-type: inline-size;
+  display: flex;
+  flex-direction: column;
   overflow: hidden;
   border-radius: var(--radio-panel);
   background: var(--fondo);
   color: var(--texto);
 }
 
-.obra-con-vitrina {
-  flex-basis: 100%;
-}
-
-.obra-lamina {
-  --obra-margen: var(--e-6);
-  display: grid;
-}
-
 .obra-texto {
   display: flex;
+  flex: 1;
   flex-direction: column;
-  align-items: flex-start;
   gap: var(--e-4);
-  padding: var(--obra-margen);
+  padding: var(--e-6);
 }
 
 .obra-nombre {
@@ -69,125 +63,181 @@
 
 .obra-nombre .mancha {
   flex: none;
-  width: 2.75rem;
+  width: 3rem;
 }
 
 .obra h3 {
   font-size: var(--texto-lg);
+  line-height: 1.15;
+}
+
+.obra-tipo {
+  margin-top: var(--e-1);
+  font-family: var(--fuente-datos);
+  font-size: var(--texto-xs);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--texto-suave);
 }
 
 .obra-resumen {
   color: var(--texto-suave);
 }
 
-/* ---- las marcas ----
-   Los de la marca de cada producto, medidos sobre su fondo: el texto da 13:1 o
-   más, el suave 8:1 y el enlace 5.9:1. Barrioscopio es claro, así que es una
-   zona de cielo (data/proyectos.js): la barra escribe oscuro sobre ella. */
-.obra-ponlenota {
-  --fondo: #172554;
-  --superficie: #22336b;
-  --texto: #ffffff;
-  --texto-suave: #c3cdea;
-  --linea: #2f4280;
-  --accion: #fbbf24;
-  --accion-hover: #fcd34d;
-  --foco: #fbbf24;
+/* ---- el escenario ----
+ *
+ * El motivo de la marca, y encima el producto en una ventana de navegador que
+ * se sale por abajo: con el ratón encima, sube un poco. La pantalla va siempre
+ * en 2:1, la proporción más ancha de las capturas, y recorta las demás por
+ * abajo: nada se mueve al llegar la imagen. */
+.vitrina {
+  display: flex;
+  align-items: flex-end;
+  overflow: hidden;
+  padding: 9% 8% 0;
+  background: var(--escenario);
 }
 
-.obra-ponlenota h3 {
-  font-family: 'Marca PonleNota', var(--fuente-texto);
-  font-weight: 700;
+.vitrina-ventana {
+  flex: 1;
+  margin-bottom: -14px;
+  overflow: hidden;
+  border-radius: 10px 10px 0 0;
+  background: var(--superficie);
+  box-shadow: 0 0 0 1px rgb(255 255 255 / 0.1), 0 24px 40px -16px rgb(0 0 0 / 0.65);
 }
 
-.obra-barrioscopio {
-  --fondo: #ffd60a;
-  --texto: #141414;
-  --texto-suave: #3d3710;
-  --linea: #d9b400;
-  --accion: #141414;
-  --accion-hover: #000000;
-  --foco: #141414;
-  --primer-cuadro: #232626;
-}
-
-.obra-barrioscopio h3 {
-  font-family: 'Marca Barrioscopio', var(--fuente-texto);
-}
-
-.obra-statfish {
-  --fondo: #000000;
-  --texto: #eae1ca;
-  --texto-suave: #a9a395;
-  --linea: #3d3b40;
-  --accion: #d86925;
-  --accion-hover: #eae1ca;
-  --foco: #d86925;
-  --primer-cuadro: #000000;
-}
-
-.obra-statfish h3 {
-  font-family: 'Marca Statfish', Georgia, serif;
-  font-weight: 500;
-}
-
-/* Dónde se abre la obra, con lo que es: el producto en línea o su código. Es
-   la regla para estar en esta lista, así que se dice en cada lámina. Baja al
-   pie del texto cuando la lámina es más alta que él. */
-.obra-pruebas {
+.vitrina-direccion {
+  position: relative;
   display: grid;
-  gap: var(--e-2);
-  margin: auto 0 0;
-  padding-top: var(--e-2);
-}
-
-.obra-pruebas dt {
+  place-items: center;
+  height: 24px;
+  background: var(--linea);
   font-family: var(--fuente-datos);
-  font-size: var(--texto-xs);
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
+  font-size: 11px;
+  letter-spacing: 0.04em;
   color: var(--texto-suave);
 }
 
-.obra-pruebas dd {
-  margin: 0;
+/* Los tres botones de la ventana, de un solo elemento. */
+.vitrina-direccion i {
+  position: absolute;
+  left: 10px;
+  top: 50%;
+  width: 7px;
+  height: 7px;
+  margin-top: -3.5px;
+  border-radius: 50%;
+  background: currentColor;
+  box-shadow: 11px 0 currentColor, 22px 0 currentColor;
+  opacity: 0.55;
 }
 
-/* Por encima del `::after` del enlace que abre la lámina, que la cubre. En
-   línea y no en flex: si la dirección se parte, la flecha sigue a la última
-   palabra. El relleno lleva el área de toque a 44 px. */
-.obra-direccion {
+.vitrina-pantalla {
+  position: relative;
+  aspect-ratio: 2 / 1;
+}
+
+.vitrina-pantalla > * {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: top;
+}
+
+/* El recorrido, encima de su primer cuadro: se ve recién cuando corre, así que
+   el cambio no se nota (vitrina.js). */
+.vitrina-video:not(.vivo) {
+  opacity: 0;
+}
+
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .vitrina-ventana {
+    transition: transform 400ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .obra:hover .vitrina-ventana {
+    transform: translateY(-8px);
+  }
+}
+
+/* ---- los enlaces ----
+ *
+ * El mismo formato en todas las tarjetas: una píldora por enlace, con su
+ * ícono, en una línea y con 44 px de alto para el dedo. El sitio va relleno
+ * con el color de acción de la marca; el código, solo con su borde. */
+.obra-enlaces {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--e-2);
+  margin: auto 0 0;
+  padding: var(--e-2) 0 0;
+  list-style: none;
+}
+
+.obra-enlace {
   position: relative;
   z-index: 2;
-  display: inline-block;
-  max-width: 100%;
-  padding-block: 10px;
-  font-family: var(--fuente-datos);
-  font-size: var(--texto-base);
-  overflow-wrap: anywhere;
-  text-underline-offset: 0.3em;
-}
-
-.obra-direccion-fin {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45em;
+  min-height: 44px;
+  padding: 0 0.95em;
+  border: 1px solid color-mix(in srgb, var(--texto) 30%, transparent);
+  border-radius: 999px;
+  font-size: var(--texto-sm);
+  font-weight: 600;
   white-space: nowrap;
+  text-decoration: none;
+  color: var(--texto);
+  transition: background-color 150ms, border-color 150ms, box-shadow 150ms;
 }
 
-.obra-direccion svg {
-  display: inline-block;
-  width: 0.9em;
-  height: 0.9em;
-  margin-left: 0.3em;
-  vertical-align: -0.05em;
+.obra-enlace:hover {
+  border-color: var(--texto);
+  background: color-mix(in srgb, var(--texto) 10%, transparent);
+}
+
+.obra-enlace svg {
+  flex: none;
+  width: 1.1em;
+  height: 1.1em;
+  fill: none;
   stroke: currentColor;
   stroke-width: 2;
   stroke-linecap: round;
   stroke-linejoin: round;
 }
 
-/* Toda la lámina abre el sitio, no solo su línea: el enlace no se posiciona,
-   así que su capa se estira hasta la lámina, encima de las capturas, que
-   también van posicionadas. */
-.obra-abrir {
+.obra-enlace .obra-flecha {
+  width: 0.9em;
+  height: 0.9em;
+  margin-left: -0.1em;
+  transition: translate 150ms;
+}
+
+.obra-enlace:hover .obra-flecha {
+  translate: 2px -2px;
+}
+
+/* Con el ratón encima, el relleno no cambia de tono (en cada marca el de
+   hover es casi el mismo y no se notaba): le crece un halo de su color. */
+.obra-abrir,
+.obra-abrir:hover {
+  border-color: var(--accion);
+  background: var(--accion);
+  color: var(--fondo);
+}
+
+.obra-abrir:hover {
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--accion) 35%, transparent);
+}
+
+/* Toda la tarjeta abre el sitio: el enlace no se posiciona, así que su capa se
+   estira hasta la tarjeta, encima de la captura. El del código queda encima. */
+.obra .obra-abrir {
   position: static;
 }
 
@@ -198,237 +248,115 @@
   inset: 0;
 }
 
-/* Con el teclado, además del anillo del enlace, se marca la lámina entera. */
+/* Con el teclado, además del anillo del enlace, se marca la tarjeta entera. */
 .obra:has(.obra-abrir:focus-visible) {
   outline: 3px solid var(--foco-de-la-pagina);
   outline-offset: 3px;
 }
 
-/* ---- la portada ----
- *
- * El producto entero, sobre el texto: el sitio en su ventana, que es lo que
- * manda, y desde M el teléfono con la app, entero, a su izquierda, al lado del
- * sitio y centrado con él. En S no va: no cabe al lado, y debajo del sitio
- * ocupaba media pantalla. Va primero aunque en el HTML venga después del texto: quien no
- * ve la pantalla oye antes el nombre del proyecto. Las medidas van en porcentajes
- * de la portada, que tiene proporción fija: la composición es la misma a
- * cualquier ancho y nada se mueve al llegar las imágenes. */
-.vitrina {
-  container-type: size;
-  order: -1;
-  position: relative;
-  overflow: hidden;
-  aspect-ratio: 1 / 0.85;
-  border-bottom: 1px solid var(--linea);
-  background: radial-gradient(70% 90% at 50% 100%, color-mix(in srgb, var(--marca) 30%, transparent), transparent 70%);
+/* ---- las marcas ----
+   Los de la marca de cada producto, medidos sobre su fondo: el texto da 13:1 o
+   más, el suave 8:1 y el enlace 5.9:1. Barrioscopio es claro, así que es una
+   zona de cielo (data/proyectos.js): la barra escribe oscuro sobre ella.
+   `--escenario` es el motivo detrás de la captura. */
+
+/* PonleNota: los puntos ámbar de su nota, sobre azul marino, con luz desde
+   abajo. */
+.obra-ponlenota {
+  --fondo: #172554;
+  --superficie: #22336b;
+  --texto: #ffffff;
+  --texto-suave: #c3cdea;
+  --linea: #2f4280;
+  --accion: #fbbf24;
+  --accion-hover: #fcd34d;
+  --foco: #fbbf24;
+  --escenario:
+    radial-gradient(70% 90% at 50% 100%, rgb(251 191 36 / 0.3), transparent 70%),
+    radial-gradient(circle, rgb(251 191 36 / 0.28) 1.5px, transparent 2px) 0 0 / 18px 18px,
+    #1d2d63;
 }
 
-.vitrina > * {
-  position: absolute;
+.obra-ponlenota h3 {
+  font-family: 'Marca PonleNota', var(--fuente-texto);
+  font-weight: 700;
 }
 
-/* `height: auto` porque el atributo `height` del HTML, que reserva el hueco
-   antes de que llegue la imagen, también fija su alto. */
-.vitrina img {
-  height: auto;
+/* Barrioscopio: la cuadrícula de un plano de calles. */
+.obra-barrioscopio {
+  --fondo: #ffd60a;
+  --texto: #141414;
+  --texto-suave: #3d3710;
+  --linea: #d9b400;
+  --accion: #141414;
+  --accion-hover: #000000;
+  --foco: #141414;
+  --superficie: #232626;
+  --escenario:
+    linear-gradient(rgb(20 20 20 / 0.1) 2px, transparent 2px) 0 0 / 32px 32px,
+    linear-gradient(90deg, rgb(20 20 20 / 0.1) 2px, transparent 2px) 0 0 / 32px 32px,
+    #f5cb00;
 }
 
-/* El sitio, con su dirección arriba. La captura es solo su portada, en la
-   proporción de la ventana. */
-.vitrina-ventana {
-  left: 6%;
-  top: 17%;
-  width: 88%;
-  overflow: hidden;
-  border-radius: 10px;
-  background: var(--superficie);
-  box-shadow: 0 0 0 1px rgb(255 255 255 / 0.08), 0 28px 48px -20px rgb(0 0 0 / 0.7);
+/* La barra de su ventana va oscura, como su app. */
+.obra-barrioscopio .vitrina-direccion {
+  background: #141414;
+  color: #c9c3a4;
 }
 
-.vitrina-direccion {
-  display: grid;
-  place-items: center;
-  height: clamp(16px, 2.1cqi, 24px);
-  background: var(--linea);
-  font-family: var(--fuente-datos);
-  font-size: clamp(8px, 0.95cqi, 11px);
-  letter-spacing: 0.04em;
-  color: var(--texto-suave);
+.obra-barrioscopio h3 {
+  font-family: 'Marca Barrioscopio', var(--fuente-texto);
 }
 
-.vitrina-ventana img {
-  display: block;
-  width: 100%;
+/* Statfish: las ondas de un sonar, en el naranja de Óscar. */
+.obra-statfish {
+  --fondo: #000000;
+  --superficie: #000000;
+  --texto: #eae1ca;
+  --texto-suave: #a9a395;
+  --linea: #3d3b40;
+  --accion: #d86925;
+  --accion-hover: #eae1ca;
+  --foco: #d86925;
+  --escenario:
+    radial-gradient(60% 70% at 50% 110%, rgb(216 105 37 / 0.35), transparent 70%),
+    repeating-radial-gradient(circle at 50% 110%, rgb(216 105 37 / 0.22) 0 1px, transparent 1px 24px),
+    #0c0b0a;
 }
 
-/* El recorrido del sitio, justo encima de su imagen, que es su primer cuadro:
-   se ve recién cuando corre, así que el cambio no se nota. */
-.vitrina-video {
-  position: absolute;
-  bottom: 0;
-  left: 0;
-  width: 100%;
-  aspect-ratio: 2 / 1;
+.obra-statfish h3 {
+  font-family: 'Marca Statfish', Georgia, serif;
+  font-weight: 500;
+  font-size: 1.6rem;
 }
 
-.vitrina-video:not(.vivo) {
-  opacity: 0;
-}
-
-/* El producto en marcha, de fondo: el video llena la portada, recortado a su
-   proporción, sobre su primer cuadro. Hasta que llega la imagen se ve el
-   tono de ese cuadro. */
-.vitrina .vitrina-fondo {
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  background: var(--primer-cuadro);
-}
-
-/* El sitio de Statfish llega de borde a borde: la portada va siempre en la
-   proporción de su video, para no cortarle los titulares en el teléfono. */
-.proyectos .obra-statfish .vitrina {
-  aspect-ratio: 16 / 9;
-}
-
-/* El logo del proyecto, como la mosca de un canal: abajo a la derecha, en
-   una placa oscura que se lee sobre cualquier cuadro; su filo claro la separa
-   de los cuadros oscuros. */
-.vitrina-logo {
-  right: 3cqi;
-  bottom: 3cqi;
-  box-sizing: content-box;
-  width: clamp(5rem, 15cqi, 10rem);
-  padding: var(--e-2) var(--e-3);
-  border-radius: 999px;
-  background: rgb(20 20 20 / 0.88);
-  box-shadow: 0 0 0 1px rgb(255 255 255 / 0.14), 0 10px 24px -10px rgb(0 0 0 / 0.6);
-}
-
-/* Oculta y con `loading="lazy"`, en S ni se descarga. */
-.vitrina-app {
-  display: none;
-}
-
-/* ---- la llegada y el cursor ----
- *
- * El producto sube desde debajo del borde mientras la nube cae en la caja, con
- * el mismo resorte que la recorta: nubes.js deja su avance, de 0 a 1, en
- * `--asiento`. El sitio sube primero y el teléfono un poco después, por una
- * curva que arranca y termina sin golpe. La caída se mide en `cqh`, el alto de
- * la caja, que es contenedor de tamaño para eso.
- *
- * Con ratón, las piezas siguen al puntero a distintas profundidades y se alzan
- * mientras está encima: el sitio, que va detrás, se mueve menos. Lo lleva
- * vitrina.js con un resorte, en `--mx`, `--my` y `--encima`. Va en `translate`
- * suelto para no pisar el `transform` de la llegada. */
-@media (prefers-reduced-motion: no-preference) {
-  .vitrina-ventana {
-    --llegada: clamp(0, var(--asiento, 1) / 0.8, 1);
-    --caida: 60cqh;
+/* ---- de M a L, una por fila; desde 1280, tres en fila ---- */
+@media (min-width: 640px) and (max-width: 1279px) {
+  .obra {
+    flex-direction: row;
   }
 
-  .vitrina-app {
-    --llegada: clamp(0, (var(--asiento, 1) - 0.2) / 0.8, 1);
-    --caida: 85cqh;
-  }
-
-  .vitrina > * {
-    transform: translateY(calc((1 - var(--llegada) * var(--llegada) * (3 - 2 * var(--llegada))) * var(--caida)));
-  }
-}
-
-@media (hover: hover) and (prefers-reduced-motion: no-preference) {
-  .vitrina-ventana {
-    --hondo: -5px;
-    --alza: 6px;
-  }
-
-  .vitrina-app {
-    --hondo: -12px;
-    --alza: 14px;
-  }
-
-  .vitrina > * {
-    translate: calc(var(--mx, 0) * var(--hondo)) calc(var(--my, 0) * var(--hondo) - var(--encima, 0) * var(--alza));
-  }
-}
-
-@container (min-width: 36rem) {
-  .obra-lamina {
-    --obra-margen: var(--e-8);
-  }
-
-  .obra h3 {
-    font-size: var(--texto-xl);
-  }
-
-  .obra-nombre .mancha {
-    width: 3.5rem;
-  }
-
-  .obra-direccion {
-    font-size: var(--texto-lg);
-  }
-
+  /* La ventana, entera y al centro del escenario, que es tan alto como el
+     texto. */
   .vitrina {
-    aspect-ratio: 2 / 1;
+    flex: 0 0 50%;
+    align-items: center;
+    padding: var(--e-6);
   }
 
   .vitrina-ventana {
-    left: 20%;
-    top: 24%;
-    width: 74%;
+    margin-bottom: 0;
+    border-radius: 10px;
   }
 
-  .vitrina-app {
-    display: block;
-    top: 26%;
-    left: 2%;
-    width: 22.5%;
-  }
-}
-
-@container (min-width: 52rem) {
-  .obra-lamina {
-    --obra-margen: var(--e-12);
-  }
-
-  .obra-resumen {
-    max-width: 44ch;
-  }
-
-  /* 400 px de alto a todo el ancho del contenedor (1152). */
-  .vitrina {
-    aspect-ratio: 1152 / 400;
-  }
-
-  .vitrina-ventana {
-    left: 24%;
-    top: 20%;
-    width: 64%;
-  }
-
-  .vitrina-app {
-    top: 16%;
-    left: 4%;
-    width: 23.5%;
-  }
-
-  /* La fila: el nombre y el resumen a la izquierda; dónde abrirlo, a la
-     derecha y al pie. */
   .obra-texto {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
-    justify-items: start;
-    align-items: end;
-    column-gap: var(--e-12);
+    padding: var(--e-8);
   }
+}
 
-  .obra-pruebas {
-    grid-column: 2;
-    grid-row: 1 / span 2;
+@media (min-width: 1280px) {
+  .obras {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
 

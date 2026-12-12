@@ -17,8 +17,8 @@
  * Cada tarjeta va entera en el estilo de su marca: sus colores y la letra de su
  * nombre están en Proyectos.css, bajo el `id` del proyecto. `captura` es la
  * imagen de la tarjeta, en 16:9 o cerca, y `video`, el recorrido que corre
- * sobre ella, que es su primer cuadro. Sin captura, la tarjeta lleva la
- * mancha. La de fondo claro lleva `zona: 'cielo'`, que es como la barra sabe
+ * sobre ella, que es su primer cuadro. `tipo` dice en pocas palabras qué es
+ * el producto, bajo su nombre. La de fondo claro lleva `zona: 'cielo'`, que es como la barra sabe
  * escribir oscuro sobre ella (barra.js).
  *
  * `credencial.corto` es el nombre en la tabla de honor del podio, en letra
@@ -46,6 +46,7 @@ export const PROYECTOS = [
   {
     id: 'ponlenota',
     nombre: 'PonleNota',
+    tipo: 'App para negocios locales',
     // El fondo de su ícono, que pinta la mancha de la tarjeta: blanco, con el
     // símbolo en sus colores (ver LogoProyecto.jsx).
     fondoIcono: '#ffffff',
@@ -69,6 +70,7 @@ export const PROYECTOS = [
   {
     id: 'barrioscopio',
     nombre: 'Barrioscopio',
+    tipo: 'Mapa 3D de datos públicos',
     zona: 'cielo',
     // El fondo de su ícono de app: casi negro, con el rombo amarillo y el ojo
     // encima (ver LogoProyecto.jsx).
@@ -95,6 +97,7 @@ export const PROYECTOS = [
   {
     id: 'statfish',
     nombre: 'Statfish',
+    tipo: 'Plugin para Claude Code',
     // Óscar, el pez que investiga para Statfish, va sobre el negro de su
     // estudio (ver LogoProyecto.jsx).
     fondoIcono: '#000000',
@@ -102,10 +105,10 @@ export const PROYECTOS = [
       'Statfish es un plugin de Claude Code que lee el código de tu producto y simula a miles de personas usándolo: quién no logra qué, en qué paso y por qué, con la línea de código que lo causa. Con la misma semilla da siempre las mismas cifras.',
     sitio: 'https://statfish.volutus.cl',
     repositorio: 'https://github.com/DiegoPyLL/statfish',
-    // El recorrido de su sitio (11-12-2026): de la portada con Óscar al pie,
-    // pasando por la instalación, las ocho etapas de una corrida, el informe
-    // de ejemplo, la comparación y las preguntas. El pie lleva la foto de
-    // Óscar y su crédito CC BY-SA, que se ven al final.
+    // El recorrido de su sitio en modo oscuro (11-12-2026): de la portada con
+    // Óscar al pie, a velocidad constante y sin el scroll-snap del sitio, que
+    // lo hacía avanzar a saltos. Grabado cuadro a cuadro a 30 fps. El pie
+    // lleva la foto de Óscar y su crédito CC BY-SA, que se ven al final.
     video: '/image/proyectos/statfish-recorrido.mp4',
     captura: {
       src: '/image/proyectos/statfish-1280.webp',
