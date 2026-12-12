@@ -1,12 +1,13 @@
 /**
  * El ícono de un proyecto sobre su mancha: la forma orgánica que propone el
  * issue #33 para presentar los productos, pintada con el fondo del ícono de
- * cada uno (`fondoIcono` en data/proyectos.js).
+ * cada uno (`fondoIcono` en data/proyectos.js). PonleNota y Statfish van sin
+ * mancha, sueltos sobre su tarjeta y más grandes (Proyectos.css).
  *
- * PonleNota lleva su símbolo tal como lo dibuja su propia web (PonleNota-WEB,
- * src/components/home/Logo.jsx): la burbuja en azul marino y los cinco puntos
- * de la nota en ámbar. El de Statfish es una foto, la de Óscar, y no un dibujo:
- * su marca no lo redibuja. Un proyecto sin símbolo propio lleva su inicial.
+ * PonleNota lleva su símbolo como lo dibuja su propia web (PonleNota-WEB,
+ * src/components/home/Logo.jsx), con la burbuja en blanco porque va sobre su
+ * azul marino y los cinco puntos de la nota en ámbar. El de Statfish es una
+ * foto, la de Óscar sobre negro, y no un dibujo: su marca no lo redibuja. Un proyecto sin símbolo propio lleva su inicial.
  *
  * Es decorativo: el nombre del proyecto va siempre al lado, en texto.
  */
@@ -24,8 +25,8 @@ const PUNTOS = [
 const SIMBOLOS = {
   ponlenota: (
     <svg viewBox="0 0 48 48" focusable="false">
-      <path d="M9.06 22.69A15 15 0 1 0 38.94 22.69" fill="none" stroke="#172554" strokeWidth="5" strokeLinecap="round" />
-      <path d="M11.28 31.95 6.02 41.37 15.61 36.44Z" fill="#172554" />
+      <path d="M9.06 22.69A15 15 0 1 0 38.94 22.69" fill="none" stroke="#ffffff" strokeWidth="5" strokeLinecap="round" />
+      <path d="M11.28 31.95 6.02 41.37 15.61 36.44Z" fill="#ffffff" />
       {PUNTOS.map(([cx, cy]) => (
         <circle key={cx} cx={cx} cy={cy} r="2.5" fill="#fbbf24" />
       ))}

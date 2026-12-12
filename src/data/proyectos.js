@@ -47,9 +47,6 @@ export const PROYECTOS = [
     id: 'ponlenota',
     nombre: 'PonleNota',
     tipo: 'App para negocios locales',
-    // El fondo de su ícono, que pinta la mancha de la tarjeta: blanco, con el
-    // símbolo en sus colores (ver LogoProyecto.jsx).
-    fondoIcono: '#ffffff',
     resumen:
       'ponlenota.cl convierte cada visita a un negocio local en una valoración privada y, si el cliente quiere, en una reseña en Google.',
     sitio: 'https://ponlenota.cl',
@@ -98,9 +95,6 @@ export const PROYECTOS = [
     id: 'statfish',
     nombre: 'Statfish',
     tipo: 'Plugin para Claude Code',
-    // Óscar, el pez que investiga para Statfish, va sobre el negro de su
-    // estudio (ver LogoProyecto.jsx).
-    fondoIcono: '#000000',
     resumen:
       'Statfish es un plugin de Claude Code que lee el código de tu producto y simula a miles de personas usándolo: quién no logra qué, en qué paso y por qué, con la línea de código que lo causa. Con la misma semilla da siempre las mismas cifras.',
     sitio: 'https://statfish.volutus.cl',

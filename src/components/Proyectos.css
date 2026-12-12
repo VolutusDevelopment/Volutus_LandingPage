@@ -384,6 +384,19 @@
   height: auto;
 }
 
+/* PonleNota y Statfish van sin mancha, sueltos y más grandes: la foto de Óscar
+   es negra como su tarjeta y el símbolo de PonleNota se dibuja sobre ella. */
+.obra-ponlenota .obra-nombre .mancha,
+.obra-statfish .obra-nombre .mancha {
+  width: 4.5rem;
+  background: none;
+  box-shadow: none;
+}
+
+.obra-ponlenota .mancha svg {
+  width: 100%;
+}
+
 .mancha-inicial {
   font-size: 60cqi;
   font-weight: 800;
