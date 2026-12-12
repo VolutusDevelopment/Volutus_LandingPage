@@ -45,9 +45,11 @@ background:#116492;color:#fff;text-decoration:none}</style></head>
   )
 }
 
+// El formulario con JavaScript pide JSON; el envío nativo, sin JavaScript, no.
+export const pideJson = (request) => (request.headers.get('accept') ?? '').includes('application/json')
+
 export function responder(request, mensaje, estado) {
-  const quiereJson = (request.headers.get('accept') ?? '').includes('application/json')
-  if (!quiereJson) return paginaDeRespuesta(mensaje, estado)
+  if (!pideJson(request)) return paginaDeRespuesta(mensaje, estado)
 
   return new Response(JSON.stringify({ mensaje }), {
     status: estado,

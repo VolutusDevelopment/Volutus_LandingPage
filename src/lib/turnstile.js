@@ -14,6 +14,12 @@
  *
  * `accion` es la que el Worker exige de vuelta: un token de un formulario no
  * sirve en otro.
+ *
+ * `token()` es lo que espera el envío: quien pega un texto y envía al tiro, o
+ * un agente de IA que rellena el formulario sin tocarlo, llega antes que el
+ * token, y sin él el Worker rechaza el envío. Lo espera hasta `tope` ms y
+ * después devuelve '' para que el envío siga igual y el Worker decida (en
+ * local no hay secreto y pasa sin token).
  */
 
 import { TURNSTILE_SITEKEY } from './contacto.js'
@@ -23,6 +29,7 @@ export function montarTurnstile(form, accion) {
   let cargado = false
   let pedido = false
   let widget
+  let esperando = []
 
   const montar = () => {
     if (widget !== undefined) return
@@ -47,6 +54,10 @@ export function montarTurnstile(form, accion) {
       // los celulares, y se salía de la tarjeta. Donde no cabe va el compacto,
       // de 150 × 140.
       size: hueco.clientWidth >= 300 ? 'normal' : 'compact',
+      callback: (token) => {
+        esperando.forEach((resolver) => resolver(token))
+        esperando = []
+      },
     })
   }
 
@@ -54,6 +65,15 @@ export function montarTurnstile(form, accion) {
 
   return {
     montar,
+    token: (tope = 10000) => {
+      const listo = widget !== undefined && window.turnstile.getResponse(widget)
+      if (listo) return Promise.resolve(listo)
+      montar()
+      return new Promise((resolver) => {
+        esperando.push(resolver)
+        setTimeout(() => resolver(''), tope)
+      })
+    },
     // Cada token vale un solo envío.
     reiniciar: () => {
       if (widget !== undefined) window.turnstile.reset(widget)

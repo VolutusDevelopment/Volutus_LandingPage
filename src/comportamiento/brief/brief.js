@@ -649,7 +649,6 @@ export default function iniciarBrief(form) {
       return 'Faltan datos: el nombre y un correo o WhatsApp válidos.'
     }
 
-    identificar()
     fallo.hidden = true
     // El botón se desactiva al instante, para que no se envíe dos veces. El
     // texto espera 150 ms, como en el contacto: una respuesta rápida no debe
@@ -658,6 +657,9 @@ export default function iniciarBrief(form) {
     const avisarQueEnvia = setTimeout(() => (boton.textContent = 'Enviando…'), 150)
 
     try {
+      // Si el token de Turnstile todavía no llega, se espera (lib/turnstile.js).
+      await turnstile.token()
+      identificar()
       const respuesta = await fetch(form.action, {
         method: 'POST',
         headers: { Accept: 'application/json' },

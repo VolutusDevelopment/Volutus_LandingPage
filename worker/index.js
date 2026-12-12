@@ -11,6 +11,7 @@ import {
   limpiar,
   noPermitido,
   pasaTurnstile,
+  pideJson,
   responder,
 } from './comun.js'
 /**
@@ -50,6 +51,8 @@ const MENSAJES = {
   invalido: 'Faltan datos o el correo no es válido. Revísalo y vuelve a enviarlo.',
   demasiados: 'Recibimos varios mensajes seguidos. Espera un minuto y vuelve a intentarlo.',
   fallo: `No pudimos enviar tu mensaje. Escríbenos directamente a ${CORREO_DE_CONTACTO}.`,
+  // Turnstile no se verificó, con JavaScript: casi siempre basta reintentar.
+  reintentar: `No pudimos verificar el envío. Vuelve a enviarlo; si se repite, escríbenos a ${CORREO_DE_CONTACTO}.`,
 }
 
 async function manejarContacto(request, env) {
@@ -100,8 +103,10 @@ async function manejarContacto(request, env) {
     return responder(request, MENSAJES.invalido, 400)
   }
 
+  // Sin JavaScript no hay token posible y la salida es el correo; con
+  // JavaScript, lo primero es reintentar.
   if (!(await pasaTurnstile(limpiar(datos.get('cf-turnstile-response'), 4096), ip, env, TURNSTILE_ACCION))) {
-    return responder(request, MENSAJES.fallo, 403)
+    return responder(request, pideJson(request) ? MENSAJES.reintentar : MENSAJES.fallo, 403)
   }
 
   const enviado = await enviarCorreo(

@@ -229,6 +229,9 @@ function initFormulario() {
     }, 150)
 
     try {
+      // Si el token de Turnstile todavía no llega, se espera aquí, con el botón
+      // ya desactivado (lib/turnstile.js).
+      await turnstile.token()
       const respuesta = await fetch(form.action, {
         method: 'POST',
         headers: { Accept: 'application/json' },
