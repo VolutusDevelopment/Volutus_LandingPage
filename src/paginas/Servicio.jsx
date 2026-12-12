@@ -86,8 +86,8 @@ export default function Servicio({ ruta }) {
                   desde <strong>{numero(precio)} UF</strong>
                 </span>
               </a>
-              <a className="boton boton-secundario" href={pagina.proyecto ?? '#contacto'}>
-                Cuéntanos tu proyecto
+              <a className="boton boton-secundario" href={pagina.proyecto?.href ?? '#contacto'}>
+                {pagina.proyecto?.texto ?? 'Cuéntanos tu proyecto'}
               </a>
             </p>
             <p className="servicio-desde-nota">

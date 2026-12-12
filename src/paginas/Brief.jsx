@@ -8,8 +8,9 @@ import { CORREO_DE_CONTACTO } from '../lib/contacto.js'
 
 /**
  * El brief para clientes (/brief-web): el cuestionario de marca y sitio web que
- * Volutus le manda a un cliente por link. No se enlaza desde el sitio ni se
- * indexa (lib/meta.js). Las preguntas viven en lib/brief/preguntas.js.
+ * Volutus le manda a un cliente por link. Lo enlaza solo la página de
+ * desarrollo web, con un botón que dice cuánto toma, y no se indexa
+ * (lib/meta.js). Las preguntas viven en lib/brief/preguntas.js.
  *
  * El protagonista es el formulario: la página es blanca y empieza por él. El
  * nombre del brief es el `h1`, en una línea sobre el título del recorrido,
