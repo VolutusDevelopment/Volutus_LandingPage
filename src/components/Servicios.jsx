@@ -3,7 +3,7 @@ import Icono from './Icono.jsx'
 
 // En los que nos enfocamos, los primeros de la lista, van de a uno; el resto,
 // juntos en la última parada.
-const ENFOQUE = SERVICIOS.slice(0, 3)
+const ENFOQUE = SERVICIOS.slice(0, 2)
 const RESTO = SERVICIOS.slice(ENFOQUE.length)
 
 function Servicio({ servicio }) {
@@ -19,9 +19,9 @@ function Servicio({ servicio }) {
 }
 
 /**
- * Servicios: cuatro paradas sobre la nube fija de la portada, que se ve
+ * Servicios: tres paradas sobre la nube fija de la portada, que se ve
  * detrás y entre una y otra mientras la cámara baja (nubes.js). Cada scroll
- * cae en una, al centro de la pantalla (Servicios.css): los tres del enfoque,
+ * cae en una, al centro de la pantalla (Servicios.css): los dos del enfoque,
  * de a uno, y los demás en una sola pantalla. Sin tarjetas: su glifo, en el
  * color de su servicio (lib/servicios.js), el mismo de su página, va como una
  * calcomanía (Servicios.css), su nombre lleva a su página y, en XL, su frase dice

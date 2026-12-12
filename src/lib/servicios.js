@@ -10,9 +10,9 @@ const PALETA = ['#007192', '#405f74', '#b8342c', '#af4000', '#905500', '#005d37'
 /**
  * Lo que ofrecemos. Una sola lista para todo el sitio.
  *
- * Primero los tres en los que nos enfocamos, que en la portada van de a uno
- * (Servicios.jsx): la página web, los agentes de IA y las automatizaciones.
- * Los demás siguen en orden de necesidad, con la ley de datos al final, que el
+ * Primero los tres en los que nos enfocamos: la página web, los agentes de IA
+ * y las automatizaciones. En la portada (Servicios.jsx) los dos primeros van
+ * de a uno y las automatizaciones, con los demás. Los demás siguen en orden de necesidad, con la ley de datos al final, que el
  * índice (/servicios) pone en una franja a todo el ancho (DESIGN-BRIEF,
  * decisión 70).
  *

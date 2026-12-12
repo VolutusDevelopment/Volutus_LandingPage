@@ -1,5 +1,5 @@
 /* Los servicios suben sobre la nube fija (Portada.css), sin fondo propio, en
-   cuatro paradas: cada scroll cae en una, al centro de la pantalla, con la nube
+   tres paradas: cada scroll cae en una, al centro de la pantalla, con la nube
    detrás. La página encaja (`scroll-snap`): arriba, en la portada; luego, en
    cada parada, sin saltarse ninguna, y abajo, en Proyectos (Portada.css), de
    donde se baja libre. Con movimiento reducido no encaja: el encaje mueve la
