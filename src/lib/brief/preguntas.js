@@ -23,6 +23,11 @@
  * Cada paso es de un `area`, marca o diseño: el índice los agrupa así y la
  * página toma su color.
  *
+ * Hay dos caminos (`recorrido`, que se elige al empezar): marca y sitio, o
+ * solo el sitio, para quien ya tiene marca. Los pasos y preguntas con
+ * `marcaNueva` sirven para construir una marca y en el segundo camino se
+ * saltan (brief.js), y el Worker los descarta (worker/brief.js).
+ *
  * `columnas(...)` pone preguntas en dos columnas que crecen cada una por su
  * lado; `conMockup(...)` junta escalas con la portada de muestra que las
  * sigue; `escena(...)` encierra en un cuadro las que se responden en un
@@ -79,6 +84,8 @@ const escena = (titulo, texto, ...preguntas) => ({ tipo: 'escena', titulo, texto
 
 export const BRIEF = {
   nombre: 'Brief de marca y sitio',
+  // El nombre del envío en el camino corto: va en el asunto, el PDF y la copia.
+  nombreSoloSitio: 'Brief de sitio',
   intro: {
     texto:
       'Estas preguntas nos ayudan a decidir contigo quién eres, a quién le hablas, qué prometes y cómo debe verse tu marca. No hay respuestas correctas, solo honestas: si dudas entre dos opciones, marca las dos.',
@@ -87,14 +94,23 @@ export const BRIEF = {
     titulo: 'Tu página web empieza por tu negocio',
     acento: 'página web',
     datos: [
-      ['35 a 45 min', 'Puedes hacerlo en partes: se guarda solo en este equipo.'],
-      ['9 partes', 'De lo invisible (estrategia) a lo visible (logo, sitio y plazos).'],
+      ['Se guarda solo', 'Puedes hacerlo en partes: queda en este equipo.'],
       ['2 obligatorios', 'Tu nombre y un contacto. Lo demás, lo que sepas.'],
+    ],
+  },
+  // El camino, que se elige en la portada del brief. Sin elegir, el completo.
+  recorrido: {
+    id: 'recorrido',
+    tipo: 'una',
+    etiqueta: '¿Qué necesitas?',
+    opciones: [
+      o('completo', 'Marca y sitio', '9 partes · 35 a 45 min. De lo invisible (quién eres, qué prometes) a lo visible (logo, sitio y plazos).'),
+      o('sitio', 'Ya tengo marca', '5 partes · unos 20 min. Vamos directo al sitio, con tu logo y tus colores.'),
     ],
   },
   toolname: 'enviar_brief',
   tooldescription:
-    'Envía a Volutus el brief de marca y sitio web de un negocio: quién es, su cliente y su competencia, su promesa y su personalidad, su nombre y su voz, qué debe lograr su sitio, cómo debe verse, qué imágenes y bloques necesita, y sus plazos. Solo el nombre y un correo o WhatsApp son obligatorios. Responde si el envío llegó y si se mandó la copia al correo del cliente. La persona lo revisa y lo envía.',
+    'Envía a Volutus el brief de marca y sitio web de un negocio: quién es, su cliente y su competencia, su promesa y su personalidad, su nombre y su voz, qué debe lograr su sitio, cómo debe verse, qué imágenes y bloques necesita, y sus plazos. Si el negocio ya tiene marca, el recorrido «sitio» salta las preguntas para construirla. Solo el nombre y un correo o WhatsApp son obligatorios. Responde si el envío llegó y si se mandó la copia al correo del cliente. La persona lo revisa y lo envía.',
   pasos: [
     {
       corto: 'Tú y tu negocio',
@@ -140,6 +156,7 @@ export const BRIEF = {
           tipo: 'una',
           etiqueta: '¿Desde dónde partimos?',
           clave: true,
+          marcaNueva: true,
           opciones: [
             o('cero', 'Desde cero', 'No tengo nombre ni logo todavía'),
             o('renovar', 'Renovar', 'Tengo marca, pero ya no me representa'),
@@ -160,6 +177,7 @@ export const BRIEF = {
             {
               id: 'motivo',
               tipo: 'parrafo',
+              marcaNueva: true,
               etiqueta: '¿Por qué quieres trabajar tu marca ahora?',
               filas: 2,
               ph: 'Qué pasó o qué quieres que pase',
@@ -172,6 +190,7 @@ export const BRIEF = {
     {
       corto: 'Dónde estás hoy',
       area: 'marca',
+      marcaNueva: true,
       tiempo: '≈ 5 min',
       titulo: 'Dónde estás parado hoy',
       entrada: 'Escribe puntos concretos y verificables, no adjetivos sueltos.',
@@ -199,6 +218,7 @@ export const BRIEF = {
     {
       corto: 'Cliente y competencia',
       area: 'marca',
+      marcaNueva: true,
       tiempo: '≈ 8 min',
       titulo: 'Tu cliente y tu competencia',
       entrada:
@@ -311,6 +331,7 @@ export const BRIEF = {
     {
       corto: 'Promesa y esencia',
       area: 'marca',
+      marcaNueva: true,
       tiempo: '≈ 7 min',
       titulo: 'Lo que prometes y lo que eres',
       entrada:
@@ -405,6 +426,7 @@ export const BRIEF = {
     {
       corto: 'Nombre y voz',
       area: 'marca',
+      marcaNueva: true,
       tiempo: '≈ 4 min',
       titulo: 'Nombre y voz',
       entrada:
@@ -570,6 +592,7 @@ export const BRIEF = {
         {
           id: 'tipo_logo',
           tipo: 'varias',
+          marcaNueva: true,
           etiqueta: '¿Qué tipo de logo imaginas? Elige hasta 2',
           ayuda: 'Las muestras usan el nombre de tu negocio. Si mantienes tu logo actual, puedes saltarla.',
           max: 2,
@@ -788,6 +811,7 @@ export const BRIEF = {
             {
               id: 'inapi',
               tipo: 'una',
+              marcaNueva: true,
               etiqueta: '¿Tu marca está registrada en INAPI?',
               opciones: [o('si', 'Sí'), o('en-tramite', 'En trámite'), o('no', 'No'), o('no-se', 'No sé qué es')],
             },
@@ -814,6 +838,7 @@ export const BRIEF = {
         {
           id: 'piezas',
           tipo: 'varias',
+          marcaNueva: true,
           etiqueta: '¿Qué piezas de marca necesitas?',
           opciones: [
             o('tarjeta', 'Tarjeta de presentación'),

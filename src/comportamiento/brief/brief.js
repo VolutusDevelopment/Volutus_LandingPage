@@ -12,6 +12,8 @@
 // - los topes de «elige hasta 3», con su cuenta;
 // - que Enter en un campo avance en vez de enviar a medias;
 // - pedir los dos datos obligatorios donde están;
+// - el camino corto, para quien ya tiene marca: esconde lo que salta y vuelve
+//   a numerar;
 // - traer lo que se calificó en los bocetos abiertos aparte, y el visor que
 //   los muestra aquí mismo (brief-visor.js);
 // - las muestras de logo con el nombre del negocio y el logo que se sube
@@ -230,6 +232,7 @@ export default function iniciarBrief(form) {
     form.reset()
     inicio = Date.now()
     aviso.hidden = true
+    aplicarRecorrido()
     actualizar()
     location.hash = '#paso-1'
   })
@@ -355,6 +358,43 @@ export default function iniciarBrief(form) {
     return [nombre, correo, telefono].find((control) => control.getAttribute('aria-invalid') === 'true')
   }
 
+  // ---- El camino: marca y sitio, o solo el sitio ----
+  //
+  // Quien ya tiene marca se salta lo que sirve para construirla: los pasos y
+  // las preguntas con `data-marca-nueva` (preguntas.js). Se esconden, la
+  // numeración se rehace y Anterior y Siguiente pasan por encima. Lo escrito
+  // ahí se queda guardado por si vuelve al camino completo, pero la revisión
+  // no lo cuenta y el Worker no lo manda.
+
+  const saltables = [...form.querySelectorAll('[data-marca-nueva]')]
+  // Los pasos del camino elegido, y los campos que salta.
+  let visibles = pasos
+  let saltados = new Set()
+
+  function aplicarRecorrido() {
+    const soloSitio = campo('recorrido').value === 'sitio'
+    saltables.forEach((elemento) => (elemento.hidden = soloSitio))
+    visibles = pasos.filter(({ hidden }) => !hidden)
+    saltados = new Set(soloSitio ? saltables.flatMap((elemento) => [...elemento.querySelectorAll('[name]')].map(({ name }) => name)) : [])
+
+    const anclas = ['#inicio', ...visibles.map(({ id }) => `#${id}`), '#revisar']
+    pasos.forEach((paso, i) => (indice[i].parentElement.hidden = paso.hidden))
+    visibles.forEach((paso, i) => {
+      paso.querySelector('[data-parte]').textContent = i + 1
+      paso.querySelector('.brief-numero > span').textContent = String(i + 1).padStart(2, '0')
+      indice[pasos.indexOf(paso)].querySelector('[data-parte]').textContent = i + 1
+      paso.querySelector('[data-anterior]').href = anclas[i]
+      const siguiente = paso.querySelector('[data-siguiente]')
+      siguiente.href = anclas[i + 2]
+      siguiente.firstChild.textContent = i === visibles.length - 1 ? 'Revisar' : 'Siguiente'
+    })
+    form.querySelectorAll('[data-total]').forEach((total) => (total.textContent = visibles.length))
+    form.querySelector('#revisar [data-anterior]').href = anclas.at(-2)
+  }
+
+  // Las preguntas de un paso que el camino no esconde.
+  const preguntasDe = (paso) => [...paso.querySelectorAll('[data-pregunta]')].filter(({ hidden }) => !hidden)
+
   // ---- Dónde estoy ----
 
   const pantallaActual = () => pantallas.find(({ id }) => `#${id}` === location.hash) ?? pantallas[0]
@@ -364,7 +404,7 @@ export default function iniciarBrief(form) {
     aplicarTopes()
     sincronizadores.forEach((sincronizar) => sincronizar())
     pasos.forEach((paso, i) => {
-      const respondido = [...paso.querySelectorAll('[data-pregunta]')].some((pregunta) => respuestaDe(pregunta))
+      const respondido = preguntasDe(paso).some((pregunta) => respuestaDe(pregunta))
       indice[i].classList.toggle('respondido', respondido)
     })
   }
@@ -390,13 +430,13 @@ export default function iniciarBrief(form) {
 
   function mostrar(enfocar) {
     const pantalla = pantallaActual()
-    const n = pasos.indexOf(pantalla)
+    const n = visibles.indexOf(pantalla)
     const titulo = pantalla.querySelector('h2').textContent
-    const parte = n >= 0 ? `Parte ${n + 1} de ${pasos.length}` : pantalla.id === 'revisar' ? 'Revisar y enviar' : 'El recorrido'
+    const parte = n >= 0 ? `Parte ${n + 1} de ${visibles.length}` : pantalla.id === 'revisar' ? 'Revisar y enviar' : 'El recorrido'
     const { area } = pantalla.dataset
     const texto = n >= 0 ? `${nombreDeArea(area)}, ${parte}: ${titulo}` : parte
     // «Parte» va aparte: en lo más angosto se esconde y queda «7 de 9».
-    if (n >= 0) donde.replaceChildren(nuevo('span', 'brief-donde-parte', 'Parte '), `${n + 1} de ${pasos.length}`)
+    if (n >= 0) donde.replaceChildren(nuevo('span', 'brief-donde-parte', 'Parte '), `${n + 1} de ${visibles.length}`)
     else donde.textContent = parte
     dondeArea.textContent = area ? nombreDeArea(area) : ''
     dondeArea.hidden = !area
@@ -474,10 +514,11 @@ export default function iniciarBrief(form) {
 
     medidores.replaceChildren(
       ...['marca', 'diseno'].map((area) => {
-        const preguntas = pasos.filter(({ dataset }) => dataset.area === area).flatMap((paso) => [...paso.querySelectorAll('[data-pregunta]')])
+        const preguntas = visibles.filter(({ dataset }) => dataset.area === area).flatMap(preguntasDe)
         const respondidas = preguntas.filter((pregunta) => respuestaDe(pregunta)).length
-        const partes = pasos.map((paso, i) => paso.dataset.area === area && i + 1).filter(Boolean)
-        return medidor(area, respondidas, preguntas.length, `${nombreDeArea(area)} · partes ${partes[0]} a ${partes.at(-1)}`)
+        const partes = visibles.map((paso, i) => paso.dataset.area === area && i + 1).filter(Boolean)
+        const cuales = partes.length > 1 ? `partes ${partes[0]} a ${partes.at(-1)}` : `parte ${partes[0]}`
+        return medidor(area, respondidas, preguntas.length, `${nombreDeArea(area)} · ${cuales}`)
       }),
       deLosObligatorios
     )
@@ -486,7 +527,7 @@ export default function iniciarBrief(form) {
   function armarAlertas() {
     const cajas = []
 
-    const faltan = [...form.querySelectorAll('[data-pregunta][data-clave]')].filter((pregunta) => !respuestaDe(pregunta))
+    const faltan = visibles.flatMap(preguntasDe).filter((pregunta) => pregunta.dataset.clave !== undefined && !respuestaDe(pregunta))
     if (faltan.length) {
       const caja = nuevo('section', 'brief-alerta')
       const titulo = nuevo('h3', '', 'Lo que más nos sirve y está vacío')
@@ -496,7 +537,7 @@ export default function iniciarBrief(form) {
         const paso = pasoDe(pregunta)
         const fila = nuevo('li', `brief-falta brief-area-${paso.dataset.area}`)
         const texto = nuevo('span', '', preguntaDe(pregunta))
-        texto.append(nuevo('small', '', `Parte ${pasos.indexOf(paso) + 1} · ${paso.querySelector('h2').textContent}`))
+        texto.append(nuevo('small', '', `Parte ${visibles.indexOf(paso) + 1} · ${paso.querySelector('h2').textContent}`))
         fila.append(texto, enlaceA(pregunta, 'Responder →'))
         lista.append(fila)
       }
@@ -506,7 +547,7 @@ export default function iniciarBrief(form) {
 
     const datos = new FormData(form)
     const respondido = {
-      todos: (nombre) => datos.getAll(nombre).filter((valor) => String(valor).trim()),
+      todos: (nombre) => (saltados.has(nombre) ? [] : datos.getAll(nombre).filter((valor) => String(valor).trim())),
       etiqueta: (nombre, valor) => form.querySelector(`input[name="${nombre}"][value="${valor}"]`)?.dataset.etiqueta ?? valor,
     }
     const avisos = incoherencias(respondido).filter(({ titulo }) => !dejados.has(titulo))
@@ -561,8 +602,8 @@ export default function iniciarBrief(form) {
 
   function armarResumen() {
     resumen.replaceChildren(
-      ...pasos.map((paso, i) => {
-        const preguntas = [...paso.querySelectorAll('[data-pregunta]')]
+      ...visibles.map((paso, i) => {
+        const preguntas = preguntasDe(paso)
         const filas = preguntas.map((pregunta) => [pregunta, preguntaDe(pregunta), respuestaDe(pregunta)])
         const respondidas = filas.filter(([, , respuesta]) => respuesta)
         const vacias = filas.filter(([, , respuesta]) => !respuesta)
@@ -717,6 +758,7 @@ export default function iniciarBrief(form) {
   })
 
   form.addEventListener('change', ({ target }) => {
+    if (target.name === 'recorrido') aplicarRecorrido()
     alinearEstrella(target)
     llevarBoceto(target)
     actualizar()
@@ -778,6 +820,9 @@ export default function iniciarBrief(form) {
     })
     if (otraVisita) mostrarAviso(`Retomaste las respuestas que dejaste el ${fechaLegible(guardado.fecha)}.`)
   }
+  aplicarRecorrido()
+  // Lo guardado pudo quedar en un paso que este camino salta.
+  if (pantallaActual().hidden) location.replace('#paso-1')
   traerBocetos()
   montarVisor(form)
   montarLogo(form)

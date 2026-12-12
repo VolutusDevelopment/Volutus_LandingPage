@@ -35,6 +35,11 @@ import { CORREO_DE_CONTACTO } from '../lib/contacto.js'
  *
  * Solo el nombre y una forma de responder (correo o WhatsApp) son
  * obligatorios: lo demás se puede saltar y se conversa en la reunión.
+ *
+ * La portada ofrece dos caminos (`recorrido` en preguntas.js): marca y sitio,
+ * o solo el sitio para quien ya tiene marca. brief.js esconde lo que el
+ * segundo salta y vuelve a numerar: por eso los números de parte van en
+ * `data-parte` y `data-total`.
  */
 
 const AREAS = [
@@ -213,7 +218,7 @@ export default function Brief() {
                           <a href={anclaDe(i)}>
                             <span className="brief-indice-marca" aria-hidden="true" />
                             <span>
-                              {i + 1}. {paso.corto}
+                              <span data-parte>{i + 1}</span>. {paso.corto}
                             </span>
                           </a>
                         </li>
@@ -258,6 +263,7 @@ export default function Brief() {
                     </div>
                   ))}
                 </dl>
+                <PreguntaBrief pregunta={brief.recorrido} />
                 <p className="brief-empezar">
                   <a className="boton boton-primario brief-siguiente" href="#paso-1" data-comenzar>
                     Empezar por la parte 1<span aria-hidden="true">→</span>
@@ -271,6 +277,7 @@ export default function Brief() {
                   id={`paso-${i + 1}`}
                   className={`brief-pantalla brief-area-${paso.area}${paso.preguntas.some(({ tipo }) => tipo === 'mockup') ? ' brief-pantalla-escalas' : ''}`}
                   data-area={paso.area}
+                  data-marca-nueva={paso.marcaNueva || undefined}
                   aria-labelledby={`paso-${i + 1}-titulo`}
                 >
                   <header className="brief-pantalla-cabeza">
@@ -279,7 +286,8 @@ export default function Brief() {
                       <span>{numero(i)}</span>
                     </span>
                     <p className="brief-pantalla-dato">
-                      {nombreDeArea(paso.area)} · Parte {i + 1} de {total} · {paso.tiempo}
+                      {nombreDeArea(paso.area)} · Parte <span data-parte>{i + 1}</span> de <span data-total>{total}</span> ·{' '}
+                      {paso.tiempo}
                     </p>
                     <h2 id={`paso-${i + 1}-titulo`} className="titular" tabIndex={-1}>
                       {paso.titulo}

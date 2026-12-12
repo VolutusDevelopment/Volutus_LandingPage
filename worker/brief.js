@@ -175,14 +175,19 @@ function respuestaDe(pregunta, datos, archivos) {
 }
 
 // Las respuestas, por paso: su número, su título, su área y cada pregunta con
-// lo respondido. Lo que quedó en blanco no va, ni los pasos sin nada.
-function respuestasPorPaso(datos, archivos) {
+// lo respondido. Lo que quedó en blanco no va, ni los pasos sin nada. En el
+// camino de quien ya tiene marca (`soloSitio`), tampoco lo que ese camino
+// salta (`marcaNueva`), aunque haya llegado escrito: se numera como lo vio.
+function respuestasPorPaso(datos, archivos, soloSitio) {
+  const enElCamino = ({ marcaNueva }) => !(soloSitio && marcaNueva)
   return BRIEF.pasos
+    .filter(enElCamino)
     .map((paso, i) => ({
       numero: i + 1,
       titulo: paso.titulo,
       area: paso.area,
       respuestas: respondibles(paso)
+        .filter(enElCamino)
         .map((pregunta) => [pregunta.etiqueta, respuestaDe(pregunta, datos, archivos)])
         .filter(([, respuesta]) => respuesta),
     }))
@@ -304,13 +309,15 @@ export async function manejarBrief(request, env) {
   const verificado = Boolean(env.TURNSTILE_SECRET)
 
   const empresa = limpiar(datos.get('empresa'), LIMITES_BRIEF.texto)
+  const soloSitio = datos.get('recorrido') === 'sitio'
+  const titulo = soloSitio ? BRIEF.nombreSoloSitio : BRIEF.nombre
   const quiereCopia = datos.get('copia') === 'si' && Boolean(correo)
   const referencia = `B-${new Date().toISOString().slice(2, 10).replaceAll('-', '')}-${crypto.randomUUID().slice(0, 4).toUpperCase()}`
   const logo = await leerLogo(datos.get('logo_archivo'), referencia)
-  const pasos = respuestasPorPaso(datos, new Map(logo ? [['logo_archivo', logo]] : []))
+  const pasos = respuestasPorPaso(datos, new Map(logo ? [['logo_archivo', logo]] : []), soloSitio)
   const respuestas = pasosEnTexto(pasos)
   const fecha = new Intl.DateTimeFormat('es-CL', { dateStyle: 'long', timeZone: 'America/Santiago' }).format(Date.now())
-  const pdf = await adjuntoPdf({ titulo: BRIEF.nombre, nombre, empresa, correo, telefono, referencia, fecha, pasos })
+  const pdf = await adjuntoPdf({ titulo, nombre, empresa, correo, telefono, referencia, fecha, pasos })
 
   const llego = await enviarCorreo(
     env,
@@ -318,9 +325,9 @@ export async function manejarBrief(request, env) {
       para: CORREO_DE_CONTACTO,
       // Responder al correo contesta a quien llenó el brief.
       responderA: correo,
-      asunto: [BRIEF.nombre, nombre, empresa, referencia].filter(Boolean).join(' · '),
+      asunto: [titulo, nombre, empresa, referencia].filter(Boolean).join(' · '),
       texto: [
-        `${BRIEF.nombre} de ${nombre}${empresa ? `, ${empresa}` : ''}`,
+        `${titulo} de ${nombre}${empresa ? `, ${empresa}` : ''}`,
         [correo && `Correo: ${correo}`, telefono && `WhatsApp o teléfono: ${telefono}`].filter(Boolean).join('\n'),
         pdf ? 'Las respuestas van en el PDF adjunto.' : respuestas,
         `— ENVÍO Y DISPOSITIVO —\n${envioYDispositivo(request, datos, {
@@ -346,10 +353,10 @@ export async function manejarBrief(request, env) {
       {
         para: correo,
         responderA: CORREO_DE_CONTACTO,
-        asunto: `Tu ${BRIEF.nombre.toLowerCase()} para Volutus · ${referencia}`,
+        asunto: `Tu ${titulo.toLowerCase()} para Volutus · ${referencia}`,
         texto: [
           `Hola, ${nombre}:`,
-          `Esta es una copia de tu ${BRIEF.nombre.toLowerCase()} para Volutus (referencia ${referencia}). Lo leemos con calma y te escribimos para conversarlo. Si quieres sumar algo, responde este correo.`,
+          `Esta es una copia de tu ${titulo.toLowerCase()} para Volutus (referencia ${referencia}). Lo leemos con calma y te escribimos para conversarlo. Si quieres sumar algo, responde este correo.`,
           'Si no llenaste este formulario, ignora este correo.',
           pdf ? 'Tus respuestas van en el PDF adjunto.' : respuestas,
           '—\nVolutus · volutus.cl',

@@ -18,7 +18,9 @@
 .brief-fallo[hidden],
 .brief-enviado[hidden],
 .brief-aviso-acciones[hidden],
-.brief-donde-area[hidden] {
+.brief-donde-area[hidden],
+.brief-indice li[hidden],
+[data-marca-nueva][hidden] {
   display: none;
 }
 
@@ -611,7 +613,7 @@ html:has(.brief-pagina) {
 
 .brief-datos {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   margin: 0;
   border-block: 2px dotted var(--linea);
 }
@@ -650,6 +652,31 @@ html:has(.brief-pagina) {
     border-left: 0;
     border-top: 2px dotted var(--linea);
   }
+}
+
+/* El camino (`recorrido` en preguntas.js): la decisión que da forma a todo
+   el brief, así que va grande, con aire arriba y sus dos tarjetas lado a lado
+   desde M. */
+#inicio .brief-pregunta {
+  margin-top: var(--e-12);
+}
+
+#inicio .brief-pregunta > legend {
+  font-size: var(--texto-bloque);
+}
+
+#inicio .brief-tarjetas {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
+  gap: var(--e-4);
+  max-width: 48rem;
+}
+
+#inicio .brief-opcion-nombre {
+  font-size: var(--texto-lg);
+}
+
+#inicio .brief-opcion-detalle {
+  font-size: var(--texto-base);
 }
 
 .brief-empezar {
@@ -693,6 +720,17 @@ html:has(.brief-pagina) {
   .brief-columnas {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
+}
+
+/* En el camino «Ya tengo marca» (brief.js), una columna que se queda sin su
+   única pregunta se va, y la otra toma todo el ancho. Un `:has()` no puede ir
+   dentro de otro: por eso `:only-child`. */
+.brief-columna:has(> [hidden]:only-child) {
+  display: none;
+}
+
+.brief-columnas:has(> .brief-columna > [hidden]:only-child) {
+  grid-template-columns: minmax(0, 1fr);
 }
 
 /* El juego de rol (`escena` en preguntas.js): un cuadro con su nombre y su

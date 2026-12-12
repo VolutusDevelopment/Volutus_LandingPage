@@ -592,7 +592,7 @@ function ConMockup({ preguntas }) {
 }
 
 export default function PreguntaBrief({ pregunta }) {
-  const { id, tipo, etiqueta, ayuda, ejemplo, max, clave } = pregunta
+  const { id, tipo, etiqueta, ayuda, ejemplo, max, clave, marcaNueva } = pregunta
 
   if (tipo === 'columnas') return <Columnas columnas={pregunta.columnas} />
   if (tipo === 'escena') return <Escena {...pregunta} />
@@ -629,7 +629,7 @@ export default function PreguntaBrief({ pregunta }) {
   const Contenido = CONTENIDO[tipo]
   if (!Contenido)
     return (
-      <div className={clase} data-pregunta={id} data-clave={clave || undefined}>
+      <div className={clase} data-pregunta={id} data-clave={clave || undefined} data-marca-nueva={marcaNueva || undefined}>
         <Campo pregunta={pregunta} />
       </div>
     )
@@ -640,6 +640,7 @@ export default function PreguntaBrief({ pregunta }) {
       data-pregunta={id}
       data-max={max}
       data-clave={clave || undefined}
+      data-marca-nueva={marcaNueva || undefined}
       aria-describedby={ayuda ? `ayuda-${id}` : undefined}
       toolparamdescription={descripcionParaAgente(pregunta)}
     >
