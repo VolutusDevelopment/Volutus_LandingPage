@@ -204,12 +204,10 @@ function montar(pintor, lienzo, id) {
   // La portada: la nube no se tapa, cae en la vitrina de la primera obra de
   // Proyectos, la sección que sigue al viaje (Inicio.jsx), y el producto sube
   // sobre ella. Se recorta en el último 70 % de pantalla antes de que la
-  // sección toque arriba, y se queda con la franja del medio del cielo, donde
-  // la cámara deja el rollo al abrirse (`abrir` en lib/volutus.js). Si la
+  // sección toque arriba, y se queda con la franja del medio del cielo. Si la
   // vitrina queda más arriba que el medio (en el teléfono y la tablet), con
   // la franja de su propia altura: así el telón nunca sube, y su borde de
-  // abajo no deja una raya del fondo bajo la vitrina mientras llega. La
-  // cámara se encuadra en esa franja, así que en la vitrina se ve lo mismo.
+  // abajo no deja una raya del fondo bajo la vitrina mientras llega.
   function recortarPortada() {
     const hueco = tapa.querySelector('.obra-con-vitrina .vitrina')
     if (!hueco) return
@@ -242,35 +240,16 @@ function montar(pintor, lienzo, id) {
       meta = delScroll()
       pendiente ??= requestAnimationFrame(asentar)
     }
-    // Dónde queda la vitrina en el lienzo, en px del pintor: no depende del
-    // scroll, solo de la medida de la pantalla.
-    const enmarcar = () => {
-      const lugar = hueco.getBoundingClientRect()
-      const izquierda = lugar.left - lienzo.getBoundingClientRect().left
-      const arriba = franja(lienzo.parentElement.offsetHeight, lugar)
-      pintor.postMessage({
-        tipo: 'marco',
-        id,
-        x: izquierda * escala,
-        y: arriba * escala,
-        ancho: lugar.width * escala,
-        alto: lugar.height * escala,
-      })
-    }
-    const medir = () => {
-      enviar()
-      enmarcar()
-    }
     addEventListener('scroll', enviar, { passive: true, signal })
-    addEventListener('resize', medir, { signal })
+    addEventListener('resize', enviar, { signal })
     // La vitrina también cambia de medida sin que cambie la ventana: cuando
     // aparece o se va una barra de scroll, el ancho cambia unos 15 px, y en
     // 16:9 la vitrina crece o se achica unos 8. Con el recorte de antes,
     // debajo de la nube quedaba una franja del fondo.
-    const observador = new ResizeObserver(medir)
+    const observador = new ResizeObserver(enviar)
     observador.observe(hueco)
     signal.addEventListener('abort', () => observador.disconnect())
-    medir()
+    enviar()
   }
 
   // La lámina: el telón se recorta a una franja del alto del hueco que la
@@ -401,20 +380,19 @@ function montar(pintor, lienzo, id) {
     zona.addEventListener('touchend', soltar, pasivo)
   }
 
-  // La portada: mientras se baja hasta Proyectos, la cámara baja con el
-  // scroll. Aquí solo se mide cuánto se bajó: de 0 a 1 hasta el último
-  // servicio, cuando a Proyectos le falta una pantalla para tocar arriba, y de
-  // 1 a 2 en esa pantalla, el salto en que la nube cae en su vitrina. La
-  // cámara la pone el pintor, que la lleva tras el scroll como un cuerpo con
-  // masa, sin frenazos (`bajar` en lib/volutus.js y `arrastrar` en lib/resorte.js).
+  // La portada: mientras se baja hasta el último servicio, cuando a Proyectos
+  // le falta una pantalla para tocar arriba, la cámara baja con el scroll, y
+  // ahí se queda, también en Proyectos. Aquí solo se mide cuánto se bajó, de 0
+  // a 1. La cámara la pone el pintor, que la lleva tras el scroll como un
+  // cuerpo con masa, sin frenazos (`bajar` en lib/volutus.js y `arrastrar` en
+  // lib/resorte.js).
   // El navegador da como mucho un `scroll` por fotograma. Con movimiento
   // reducido se queda en la portada.
   function recorrer() {
     if (quieto()) return
     const enviar = () => {
-      const salto = tapa.offsetTop - innerHeight
-      const t = scrollY < salto ? scrollY / salto : 1 + (scrollY - salto) / innerHeight
-      pintor.postMessage({ tipo: 'bajada', id, t: Math.min(2, Math.max(0, t)) })
+      const t = scrollY / (tapa.offsetTop - innerHeight)
+      pintor.postMessage({ tipo: 'bajada', id, t: Math.min(1, Math.max(0, t)) })
     }
     addEventListener('scroll', enviar, { passive: true, signal })
     enviar()
