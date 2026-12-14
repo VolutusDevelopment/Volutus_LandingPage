@@ -40,6 +40,7 @@ import {
   colorDe,
   empuje,
   mezcla,
+  rapidezHasta,
   rebote,
   rgb,
 } from '../lib/chicle.js'
@@ -51,16 +52,12 @@ const PASADA = PASA + (OLA.radios.length - 1) * CASCADA
 // El barrido, en unidades del logotipo. Las líneas salen con la punta fuera
 // del borde izquierdo de la pantalla, cada una `ESCALON` más atrás que la de
 // encima, a `ARRANQUE` de la rapidez con que la de arriba llega a su voluta
-// (`RAPIDEZ`), y aceleran parejo. Si el borde queda más lejos que en el
-// lienzo de Design (`REFERENCIA`, de él a la voluta), vienen más rápido, con
-// la raíz de lo que sobra: así no se demoran en una pantalla ancha. Desde la
-// voluta frenan con su rebote (lib/chicle.js): se pasan de la punta y vuelven.
+// (`rapidezHasta`), y aceleran parejo. Desde la voluta frenan con su rebote
+// (lib/chicle.js): se pasan de la punta y vuelven.
 // Al dar paso a las letras, el final del chicle se funde al color del texto en
 // `DEGRADADO` de largo; el degradado se ahonda desde la V a lo largo de
 // `RAMPA` y pasada la S se apaga en el mismo largo. Las letras aparecen con un
 // borde de `FUNDIDO`.
-const RAPIDEZ = 2.4
-const REFERENCIA = 855
 const ESCALON = 60
 const DEGRADADO = 40
 const RAMPA = 200
@@ -82,7 +79,7 @@ function olaDe({ cola, centro, radios, giro }) {
 // rapidez. `fija` es desde dónde la línea se queda: la cola de la ola.
 function barridoDe({ cola, centro: [cx], radios, giro }, borde) {
   const distancia = cx - borde
-  const rapidez = RAPIDEZ * Math.sqrt(Math.max(1, distancia / REFERENCIA))
+  const rapidez = rapidezHasta(distancia)
   const inicial = ARRANQUE * rapidez
   const aceleracion = (rapidez ** 2 - inicial ** 2) / (2 * distancia)
   return radios.map((r, i) => {

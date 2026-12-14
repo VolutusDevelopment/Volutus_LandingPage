@@ -29,8 +29,17 @@ const FRENO = 6
 const CUARTO = 1 / (1 + FRENO / 2)
 export const empuje = (u) => (u <= CUARTO ? 0.5 * (u / CUARTO) ** 2 : 1 - 0.5 * (1 - (u - CUARTO) / (1 - CUARTO)) ** FRENO)
 
-// Al escribirse, una línea sale a `ARRANQUE` de la rapidez con que llega a su
-// voluta y acelera parejo. Desde la voluta frena con un `REBOTE`: se pasa de
+// La rapidez con que una línea que se escribe llega a su voluta, en unidades
+// del logotipo por ms, desde `distancia`: `RAPIDEZ`, y si el borde queda más
+// lejos que en el lienzo de Design (`REFERENCIA`, de él a la voluta), más, con
+// la raíz de lo que sobra: así no se demoran en una pantalla ancha. La misma
+// en la barra, el pie y /nosotros.
+const RAPIDEZ = 2.4
+const REFERENCIA = 855
+export const rapidezHasta = (distancia) => RAPIDEZ * Math.sqrt(Math.max(1, distancia / REFERENCIA))
+
+// Al escribirse, la línea del logotipo sale a `ARRANQUE` de esa rapidez y
+// acelera parejo. Desde la voluta frena con un `REBOTE`: se pasa de
 // la punta y vuelve. `rebote` es lo recorrido de la voluta, de 0 a 1 con el
 // rebote encima, en el momento `v`, de -1 (llega) a 0 (se posa). Con
 // `frena = (REBOTE + 3) * curva / rapidez` sigue a la misma rapidez con que
