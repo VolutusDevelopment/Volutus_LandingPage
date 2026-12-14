@@ -18,8 +18,8 @@
    una curva suave que sale plana del blanco, porque en tramos rectos el
    quiebre al salir se veía como una raya. Va en dieciséis pasos, como el
    tramo del pie del brief (Brief.css). */
-:root .caida {
-  background: linear-gradient(
+:root {
+  --caida: linear-gradient(
     #f6f9fc,
     #f0f6fb calc(100% * 1 / 16),
     #e4f0fb calc(100% * 2 / 16),
@@ -38,6 +38,10 @@
     #2f90e5 calc(100% * 15 / 16),
     #2b8de4
   );
+}
+
+:root .caida {
+  background: var(--caida);
 }
 
 :root .caida > .contacto,

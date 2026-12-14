@@ -31,16 +31,20 @@ import {
 
 // `dia` lo pone la home: ahí el pie cierra el espejo de la portada y es de día
 // (ver `.caida` en Contacto.css). En las demás páginas sigue siendo la noche.
-export default function Pie({ dia = false }) {
+// `logotipo` en falso lo quita: en /nosotros lo escriben las tres líneas del
+// cierre, justo encima (ver `Cierre` en Nosotros.jsx).
+export default function Pie({ dia = false, logotipo = true }) {
   return (
     <footer className={`pie ${dia ? 'zona-cielo hora-manana' : 'zona-plano hora-noche'}`}>
       <div className="contenedor">
-        <div className="pie-logotipo" aria-hidden="true">
-          <span className="pie-logotipo-cuerpo">
-            <Logotipo className="pie-logotipo-svg" />
-            <OlaLienzo />
-          </span>
-        </div>
+        {logotipo && (
+          <div className="pie-logotipo" aria-hidden="true">
+            <span className="pie-logotipo-cuerpo">
+              <Logotipo className="pie-logotipo-svg" />
+              <OlaLienzo />
+            </span>
+          </div>
+        )}
 
         <div className="pie-contacto">
           <p className="antetitulo">Contáctanos</p>

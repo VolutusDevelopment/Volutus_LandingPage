@@ -33,7 +33,7 @@ export function Logotipo({ className }) {
  * página: es la bienvenida del home (Bienvenida.jsx).
  */
 export function OlaLienzo({ repite = false }) {
-  return <canvas className="ola-lienzo" data-ola="logotipo" data-repite={repite || undefined} aria-hidden="true" />
+  return <canvas className="ola-lienzo" data-repite={repite || undefined} aria-hidden="true" />
 }
 
 /**
