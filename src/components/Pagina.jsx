@@ -23,7 +23,7 @@ import Pie from './Pie.jsx'
  * de la barra lleva a él y no al de la portada.
  *
  * `pie` en falso lo quita: las páginas de error son una sola pantalla, sin
- * caída que recorrer.
+ * caída que recorrer, y /nosotros cierra con su propio logotipo.
  *
  * `pieDeDia` pone el pie de la home, con su degradado, aunque no haya cierre.
  *

@@ -3,7 +3,8 @@ import Pagina from '../components/Pagina.jsx'
 import { SOCIOS } from '../data/socios.js'
 import { ABAJO, ARRIBA, CAE, HERIDO } from '../lib/pato.js'
 import { BARCO, COLORES_BARCO, COLORES_ESCOLTA, ESCOLTA } from '../lib/portaaviones.js'
-import { OLA, trazoDe } from '../lib/logotipo.js'
+import { Logotipo } from '../components/Marca.jsx'
+import { COLORES_DE_LA_OLA } from '../lib/chicle.js'
 
 /**
  * Quiénes somos. Abre en la costa, de día, en una escena fija detrás del
@@ -15,8 +16,8 @@ import { OLA, trazoDe } from '../lib/logotipo.js'
  * portaaviones, el enlace al juego (`Flota`). El sol se pone hasta la mitad y la
  * escena se recorta en una lámina que queda sobre el título de la sección
  * siguiente y se va con el texto, con el sol quieto y la parvada adentro. Después baja por el
- * blanco y termina en la caída, con el cierre y el pie de día (ver `cierre`
- * en Pagina.jsx). La nube es el tema del resto de la página, porque Volutus
+ * blanco y termina en la caída, con el cierre (ver `cierre` en Pagina.jsx), que
+ * firma con el logotipo en vez del pie. La nube es el tema del resto de la página, porque Volutus
  * es su nombre.
  *
  * Todo lo que dice se puede comprobar (DESIGN-BRIEF §3). Lo que viene de
@@ -98,17 +99,17 @@ const CIFRAS = [
   { valor: '68 km', texto: 'Voló Jonny Durand junto a ella en ala delta, en 1\u00a0h\u00a045\u00a0min, en 2009.' },
 ]
 
-// Las tres piezas de la marca que salen de la nube: de dónde viene el nombre,
-// la idea, y cómo se ve en esta misma página, donde la nube y el mar los pinta
-// una trama de puntos (nubes.js) y la ola son tres líneas.
-const MARCA = [
-  { titulo: 'La palabra', texto: 'En latín, volutus es «enrollado»: la ola nace en la S y se enrolla en voluta.' },
-  { titulo: 'La idea', texto: 'Buscamos la simpleza de las cosas, sin perder su complejidad.' },
+// Los tres colores de la ola, de la línea de arriba a la de abajo: los de la
+// costa, encendidos para que se vean en movimiento (lib/chicle.js). Cada uno es
+// el de una línea, aquí y en el logotipo.
+const COLORES = [
   {
-    titulo: 'Esta página',
-    texto: 'Por eso la nube y el mar son una trama de puntos, y la ola, tres líneas: piezas simples que, juntas, dibujan algo complejo.',
+    nombre: 'Coral',
+    texto: 'El de nuestros servicios: cada uno lleva un color de la costa, entre el mar hondo, la roca, el coral, el atardecer, la arena quemada, el alga, el huiro y la ola.',
   },
-]
+  { nombre: 'Atardecer', texto: 'El de esta página, que abre con el sol poniéndose en el mar, como en Chile.' },
+  { nombre: 'Mar', texto: 'El del agua donde se forma la ola, antes de enrollarse.' },
+].map((color, i, todos) => ({ ...color, hex: COLORES_DE_LA_OLA[todos.length - 1 - i] }))
 
 // Lo que la nube es para nosotros. Cada rasgo sale de una palabra de su
 // definición, tal como la escribe el Atlas: primero lo que dice de la nube y
@@ -264,51 +265,39 @@ function Cita({ fuente }) {
   )
 }
 
-// La ola en su rejilla de 64 (lib/logotipo.js), centrada y con aire para la
-// punta redonda del trazo.
-const CAJA_DE_LA_OLA = '4 4 56 56'
-
 /**
- * La ola del logotipo, sola y en grande, en blanco sobre el plano. Al asomar
- * se traza en el lienzo, con una estela de color (ola.js); el SVG es la ola
- * quieta.
- */
-function Ola() {
-  return (
-    <div className="ola">
-      <svg viewBox={CAJA_DE_LA_OLA} aria-hidden="true" focusable="false">
-        <path className="ola-trazo" d={trazoDe(OLA)} strokeWidth={OLA.grosor} />
-      </svg>
-      <canvas className="ola-lienzo" aria-hidden="true" />
-    </div>
-  )
-}
-
-/**
- * El cierre, en la caída: el plano de la marca, con la ola sobre su
- * cuadrícula.
+ * El cierre, en la caída, y el final de la página, que no lleva pie: los tres
+ * colores de la ola y el logotipo, en blanco sobre el cielo. Cada color es
+ * dueño de una línea, que entra desde el borde de la pantalla, baja junto a
+ * ellos y escribe el logotipo (src/comportamiento/lineas.js). El SVG es el
+ * logotipo quieto, que queda sin JavaScript y al imprimir. Sin `entra`: el
+ * lienzo mide los títulos, y la entrada los correría mientras suben.
  */
 function Cierre() {
   return (
-    <section id="marca" className="seccion zona-cielo cierre" aria-labelledby="marca-titulo">
-      <div className="contenedor">
-        <div className="plano zona-plano entra">
-          <div>
-            <p className="antetitulo">La marca</p>
-            <h2 id="marca-titulo" className="titular">
-              Tres líneas
-            </h2>
-            <ul className="plano-piezas">
-              {MARCA.map(({ titulo, texto }) => (
-                <li key={titulo}>
-                  <h3>{titulo}</h3>
-                  <p>{texto}</p>
-                </li>
-              ))}
-            </ul>
-          </div>
-          <Ola />
+    <section id="marca" className="seccion zona-cielo hora-dia cierre lineas-cierre" aria-labelledby="marca-titulo">
+      {/* El tramo claro del cielo, donde la barra va en la tinta (barra.js). */}
+      <div className="cabecera-fundido" />
+      <div className="contenedor lineas">
+        <div className="lineas-cabeza">
+          <p className="antetitulo">La marca</p>
+          <h2 id="marca-titulo" className="titular">
+            Tres líneas
+          </h2>
+          <p>Cuando la ola se mueve, cada línea lleva un color de la costa.</p>
         </div>
+        <ul className="lineas-colores">
+          {COLORES.map(({ nombre, hex, texto }) => (
+            <li key={nombre} style={{ '--muestra': hex }}>
+              <h3>{nombre}</h3>
+              <p>{texto}</p>
+            </li>
+          ))}
+        </ul>
+        <div className="lineas-logotipo">
+          <Logotipo />
+        </div>
+        <canvas className="lineas-lienzo" aria-hidden="true" />
       </div>
     </section>
   )
@@ -316,7 +305,7 @@ function Cierre() {
 
 export default function Nosotros() {
   return (
-    <Pagina ruta="/nosotros" className="nosotros" cierre={<Cierre />}>
+    <Pagina ruta="/nosotros" className="nosotros" cierre={<Cierre />} pie={false}>
       {/* El atardecer va en su telón, fijo mientras dura la sección: arriba el
           titular, en el cielo, y después las tarjetas, sobre el mar. El sol
           baja del día mientras pasan los socios y toca el mar con la escena

@@ -839,8 +839,8 @@
 }
 
 /* Al saltar desde una cita, la fuente cae a un tercio de la pantalla, con su
-   título y lo que la cita encima. Pegada a la barra, lo que se veía era el
-   plano de la marca, que viene después, y parecía otra sección. La citada
+   título y lo que la cita encima. Pegada a la barra, lo que se veía era la
+   marca, que viene después, y parecía otra sección. La citada
    pasa a la tinta del texto, para saber cuál es. */
 .fuentes li {
   scroll-margin-top: 30svh;
@@ -850,83 +850,148 @@
   color: var(--texto);
 }
 
-/* ---- la marca: el plano ----
-   Un plano en el sentido literal: la zona oscura del sitio se llama así, y
-   aquí lleva su cuadrícula porque muestra cómo está hecha la marca: la ola se
-   traza sobre una rejilla. Es una lámina de proyectos en grande: el mismo
-   fondo y el mismo radio. */
+/* ---- la marca: tres líneas y el logotipo ----
+   El final de la página, que no lleva pie: los tres colores de la ola y el
+   logotipo, en blanco sobre el cielo del día (`.hora-dia`), donde el blanco da
+   4.7:1. El cielo empieza antes que el texto: del blanco de la sección
+   anterior al azul en dieciocho tramos de 16 px, en la misma curva con que la
+   cabecera de las páginas internas vuelve al blanco (`.cabecera-cielo` en
+   index.css), al revés.
 
-.plano {
+   Las tres líneas las pinta un lienzo encima (src/comportamiento/lineas.js),
+   que se estira desde la escena hasta el borde izquierdo de la pantalla: de
+   ahí entran, bajan por un riel a la izquierda de los colores y escriben el
+   logotipo. Sus medidas salen de él: `--k` es una unidad de la rejilla de su
+   ola, que lleva 2.5 veces más grande en un ancho de 662.
+
+   El riel necesita a la izquierda del logotipo 30.5 unidades: la entrada, de
+   un grosor, sus arcos (26) y el aire hasta la V. Lo que haya en el margen de
+   la página (`--canal`) se descuenta, y lo que falte lo corre todo a la
+   derecha (`--sangria`), los colores y el logotipo, que se achica lo mismo:
+   de m = 30.5 · 2.5 / 662 · (100 % − m) − canal + 6 px sale la fórmula. En
+   XL el riel cae entero en el margen y no corre nada. La pone el CSS y no el
+   lienzo, para que nada se mueva al llegar el JavaScript. */
+:root .caida > .cierre.lineas-cierre {
+  --tramo: var(--e-4);
+  --fondo-hora: linear-gradient(
+    #f6f9fc,
+    color-mix(in oklab, var(--fondo) 0.6%, #f6f9fc) calc(1 * var(--tramo)),
+    color-mix(in oklab, var(--fondo) 2.5%, #f6f9fc) calc(2 * var(--tramo)),
+    color-mix(in oklab, var(--fondo) 5.6%, #f6f9fc) calc(3 * var(--tramo)),
+    color-mix(in oklab, var(--fondo) 9.9%, #f6f9fc) calc(4 * var(--tramo)),
+    color-mix(in oklab, var(--fondo) 15.4%, #f6f9fc) calc(5 * var(--tramo)),
+    color-mix(in oklab, var(--fondo) 22.2%, #f6f9fc) calc(6 * var(--tramo)),
+    color-mix(in oklab, var(--fondo) 30.2%, #f6f9fc) calc(7 * var(--tramo)),
+    color-mix(in oklab, var(--fondo) 39.5%, #f6f9fc) calc(8 * var(--tramo)),
+    color-mix(in oklab, var(--fondo) 50%, #f6f9fc) calc(9 * var(--tramo)),
+    color-mix(in oklab, var(--fondo) 60.5%, #f6f9fc) calc(10 * var(--tramo)),
+    color-mix(in oklab, var(--fondo) 69.8%, #f6f9fc) calc(11 * var(--tramo)),
+    color-mix(in oklab, var(--fondo) 77.8%, #f6f9fc) calc(12 * var(--tramo)),
+    color-mix(in oklab, var(--fondo) 84.6%, #f6f9fc) calc(13 * var(--tramo)),
+    color-mix(in oklab, var(--fondo) 90.1%, #f6f9fc) calc(14 * var(--tramo)),
+    color-mix(in oklab, var(--fondo) 94.4%, #f6f9fc) calc(15 * var(--tramo)),
+    color-mix(in oklab, var(--fondo) 97.5%, #f6f9fc) calc(16 * var(--tramo)),
+    color-mix(in oklab, var(--fondo) 99.4%, #f6f9fc) calc(17 * var(--tramo)),
+    var(--fondo) calc(18 * var(--tramo))
+  );
   position: relative;
-  isolation: isolate;
-  overflow: clip;
+  padding-top: calc(18 * var(--tramo) + var(--e-8));
+  padding-bottom: max(var(--e-16), env(safe-area-inset-bottom));
+}
+
+/* La franja de la cabecera (index.css), arriba: mientras el cielo es claro, la
+   barra va en la tinta. Hasta el tramo 14, donde el blanco empieza a
+   contrastar más que ella. */
+.lineas-cierre > .cabecera-fundido {
+  inset: 0 0 auto;
+  height: calc(14 * var(--tramo));
+}
+
+.lineas {
+  --canal: max(var(--margen-lateral), (100vw - var(--ancho-maximo)) / 2 + var(--margen-lateral));
+  --sangria: max(0px, (11.518% - var(--canal) + 6px) / 1.11518);
+  position: relative;
   display: grid;
-  gap: var(--e-8);
-  align-items: center;
-  padding: var(--e-8) var(--e-6);
-  border-radius: var(--radio-panel);
-  background: var(--fondo);
-  color: var(--texto);
+  gap: var(--e-12);
 }
 
-/* La cuadrícula se apaga hacia el texto, para no pasar por debajo de él. */
-.plano::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  background:
-    linear-gradient(var(--linea) 1px, transparent 1px) 0 0 / var(--e-6) var(--e-6),
-    linear-gradient(90deg, var(--linea) 1px, transparent 1px) 0 0 / var(--e-6) var(--e-6);
-  mask-image: radial-gradient(ellipse at 50% 85%, #000 15%, transparent 70%);
+/* El título, los colores y el logotipo, alineados a la misma sangría. */
+.lineas-cabeza {
+  margin-left: var(--sangria);
 }
 
-@media (min-width: 1024px) {
-  .plano {
-    grid-template-columns: 3fr 2fr;
-    gap: var(--e-12);
-    padding: var(--e-16);
-  }
-
-  .plano::before {
-    mask-image: radial-gradient(ellipse at 80% 50%, #000 15%, transparent 70%);
-  }
+.lineas-cabeza > p:last-child {
+  margin-top: var(--e-4);
 }
 
-.plano-piezas {
+.lineas-colores {
   list-style: none;
   display: grid;
-  gap: var(--e-4);
-  margin: var(--e-8) 0 0;
-  padding: 0;
+  gap: var(--e-8);
+  margin: 0;
+  padding: 0 0 0 var(--sangria);
 }
 
-.plano-piezas li {
-  padding-top: var(--e-4);
-  border-top: 1px solid var(--linea);
+.lineas-colores li {
+  max-width: 24rem;
 }
 
-.plano-piezas p {
-  margin-top: var(--e-1);
+/* La muestra de cada color, antes de su nombre. Al paso de su línea crece y
+   vuelve. */
+.lineas-colores h3 {
+  display: flex;
+  align-items: center;
+  gap: var(--e-3);
+}
+
+.lineas-colores h3::before {
+  content: '';
+  flex: none;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--muestra);
+  box-shadow: 0 0 0 2px #fff;
+  transition: scale 400ms var(--ease-out);
+}
+
+.encendido h3::before {
+  scale: 1.5;
+}
+
+.lineas-colores p {
+  margin-top: var(--e-2);
   font-size: var(--texto-sm);
-  color: var(--texto-suave);
 }
 
-/* La ola, en blanco (Nosotros.jsx). El hueco es cuadrado y tiene su medida
-   antes de que nada pinte. */
-.ola {
-  position: relative;
-  width: min(100%, 24rem);
-  aspect-ratio: 1;
-  justify-self: center;
+.lineas-logotipo {
+  margin-left: var(--sangria);
+  color: #fff;
 }
 
-.ola svg {
+.lineas-logotipo svg {
   display: block;
   width: 100%;
-  height: 100%;
-  fill: none;
-  stroke: #fff;
-  stroke-linecap: round;
+  height: auto;
 }
 
+.lineas-lienzo {
+  position: absolute;
+  top: 0;
+  height: 100%;
+  pointer-events: none;
+}
+
+/* Desde L, los colores en una fila: el riel baja junto al primero. */
+@media (min-width: 1024px) {
+  .lineas-colores {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    column-gap: var(--e-12);
+  }
+}
+
+@media print {
+  .lineas-lienzo {
+    display: none;
+  }
+}

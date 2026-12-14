@@ -19,6 +19,7 @@ import initBandaDeIas from './comportamiento/banda-de-ias.js'
 import initSocios from './comportamiento/socios.js'
 import initBienvenida from './comportamiento/bienvenida.js'
 import initOla from './comportamiento/ola.js'
+import initLineas from './comportamiento/lineas.js'
 import initFlota from './comportamiento/flota.js'
 import initParvada from './comportamiento/parvada.js'
 import initChat from './comportamiento/chat.js'
@@ -331,6 +332,7 @@ export default function init() {
     // Antes que la ola: si la bienvenida ya se fue, que no la monte.
     initBienvenida,
     initOla,
+    initLineas,
     initParvada,
     initFlota,
     initChat,

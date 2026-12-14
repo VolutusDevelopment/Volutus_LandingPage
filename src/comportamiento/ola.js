@@ -1,4 +1,4 @@
-// La ola y su estela de color: en la barra, en el pie y en /nosotros.
+// El logotipo y la estela de color de su ola, en la barra y en el pie.
 //
 // Cada `canvas.ola-lienzo` va sobre el SVG de su caja y vuelve a trazar su ola
 // (`.ola-trazo`): tres líneas que corren desde la cola y se enrollan en voluta.
@@ -8,12 +8,12 @@
 // línea se posa ya no queda color. Al terminar, el lienzo se limpia y vuelve el
 // SVG, que es la ola quieta.
 //
-// El logotipo (`data-ola="logotipo"`, en la barra y en el pie) se escribe la
-// primera vez que asoma: las líneas entran desde fuera de la pantalla, la de
-// abajo más atrás, cruzan la palabra estiradas y cada letra aparece al paso de
-// la cola; pasada la S se enrollan en la ola, se pasan un poco de la punta y
-// vuelven. Mientras, la caja lleva `barriendo` y el lienzo pinta las letras.
-// La ola de /nosotros, que no lleva letras, sale de su cola en cascada.
+// El logotipo se escribe la primera vez que asoma: las líneas entran desde
+// fuera de la pantalla, la de abajo más atrás, cruzan la palabra estiradas y
+// cada letra aparece al paso de la cola; pasada la S se enrollan en la ola, se
+// pasan un poco de la punta y vuelven. Mientras, la caja lleva `barriendo` y el lienzo pinta las letras.
+// El chicle, la cascada y el rebote los comparte con las tres líneas de
+// /nosotros (lib/chicle.js).
 //
 // Con el ratón encima la ola no se borra ni toca las letras: los colores pasan
 // por ella en cascada, de la cola a la punta, la línea de arriba primero. En la
@@ -28,48 +28,40 @@
 // sabe pintar. Sin JavaScript, con movimiento reducido o al imprimir queda el
 // SVG.
 
+import {
+  ARRANQUE,
+  CASCADA,
+  CHICLE,
+  COLORES,
+  PASA,
+  PLENO,
+  REBOTE,
+  TRAMO,
+  colorDe,
+  empuje,
+  mezcla,
+  rebote,
+  rgb,
+} from '../lib/chicle.js'
 import { OLA, OLA_DEL_LOGOTIPO } from '../lib/logotipo.js'
 import { quieto } from '../lib/movimiento.js'
 
-// De la línea de afuera a la de adentro. No son los de las cards, que son
-// hondos para llevar letras blancas: sobre la ola oscura no se veían, y sobre
-// la blanca se destiñen al pastel. Encendidos, resaltan sobre las dos.
-const COLORES = ['#00b2f0', '#ff7a1a', '#ff4d40'].map((hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)))
-
-// El chicle: su color es pleno desde `PLENO` de largo y se destiñe parejo al
-// recogerse, y donde se funde lo hace en tramos de `TRAMO`. Los dos en unidades
-// de la rejilla de 64: en el logotipo crecen con la ola.
-const CHICLE = 170
-const PLENO = 24
-const TRAMO = 0.6
-
-// Los colores por la ola: cada chicle sale de la cola y llega a la punta en
-// `PASA` ms. La línea de arriba sale primero y cada una espera `CASCADA` ms
-// más que la de encima. Hace la mitad del largo en el primer `CUARTO`,
-// acelerando, y el resto frenando desde la rapidez que traía (`FRENO`).
-const PASA = 1200
-const CASCADA = 120
-const FRENO = 6
-const CUARTO = 1 / (1 + FRENO / 2)
-const empuje = (u) => (u <= CUARTO ? 0.5 * (u / CUARTO) ** 2 : 1 - 0.5 * (1 - (u - CUARTO) / (1 - CUARTO)) ** FRENO)
 const PASADA = PASA + (OLA.radios.length - 1) * CASCADA
 
-// El barrido, en unidades del logotipo, que es el único que barre. Las líneas
-// salen con la punta fuera del borde izquierdo de la pantalla, cada una
-// `ESCALON` más atrás que la de encima, a `ARRANQUE` de la rapidez con que la
-// de arriba llega a su voluta (`RAPIDEZ`), y aceleran parejo. Si el borde
-// queda más lejos que en el lienzo de Design (`REFERENCIA`, de él a la
-// voluta), vienen más rápido, con la raíz de lo que sobra: así no se demoran
-// en una pantalla ancha. Desde la voluta frenan con un `REBOTE`: se pasan de
-// la punta y vuelven. Al dar paso a las letras, el final del chicle se funde
-// al color del texto en `DEGRADADO` de largo; el degradado se ahonda desde la
-// V a lo largo de `RAMPA` y pasada la S se apaga en el mismo largo. Las letras
-// aparecen con un borde de `FUNDIDO`.
+// El barrido, en unidades del logotipo. Las líneas salen con la punta fuera
+// del borde izquierdo de la pantalla, cada una `ESCALON` más atrás que la de
+// encima, a `ARRANQUE` de la rapidez con que la de arriba llega a su voluta
+// (`RAPIDEZ`), y aceleran parejo. Si el borde queda más lejos que en el
+// lienzo de Design (`REFERENCIA`, de él a la voluta), vienen más rápido, con
+// la raíz de lo que sobra: así no se demoran en una pantalla ancha. Desde la
+// voluta frenan con su rebote (lib/chicle.js): se pasan de la punta y vuelven.
+// Al dar paso a las letras, el final del chicle se funde al color del texto en
+// `DEGRADADO` de largo; el degradado se ahonda desde la V a lo largo de
+// `RAMPA` y pasada la S se apaga en el mismo largo. Las letras aparecen con un
+// borde de `FUNDIDO`.
 const RAPIDEZ = 2.4
-const ARRANQUE = 0.3
 const REFERENCIA = 855
 const ESCALON = 60
-const REBOTE = 1.7
 const DEGRADADO = 40
 const RAMPA = 200
 const FUNDIDO = 10
@@ -104,7 +96,7 @@ function barridoDe({ cola, centro: [cx], radios, giro }, borde) {
       const u = Math.max(t, 0)
       if (u <= llega) return inicial * u + (aceleracion * u * u) / 2
       const v = Math.min((u - llega) / frena, 1) - 1
-      return recta + curva * (1 + (REBOTE + 1) * v ** 3 + REBOTE * v ** 2)
+      return recta + curva * rebote(v)
     }
     return { r, inicio, recta, fija: cola - inicio, largo: recta + curva, avance, dura: llega + frena, color: COLORES[i] }
   })
@@ -125,10 +117,6 @@ function trazar(ctx, { centro: [cx, cy] }, { r, inicio, recta }, desde, hasta) {
   }
   ctx.stroke()
 }
-
-const rgb = (color, alfa = 1) => `rgb(${color.join(' ')} / ${alfa})`
-const mezcla = (color, base, cuanto) => rgb(base.map((b, i) => b + (color[i] - b) * cuanto))
-const colorDe = (trazo) => getComputedStyle(trazo).stroke.match(/\d+(\.\d+)?/g).slice(0, 3).map(Number)
 
 // Cuánto se funde el final del chicle, de 0 a 1, con la cola en `x`: nada fuera
 // de las letras, que van de `izquierda` a `derecha`. La cola se mide por su
@@ -183,23 +171,21 @@ function montar(lienzo) {
   const svg = caja.querySelector('svg')
   const trazo = svg.querySelector('.ola-trazo')
   const vista = svg.viewBox.baseVal
-  const ola = lienzo.dataset.ola === 'logotipo' ? OLA_DEL_LOGOTIPO : OLA
+  const ola = OLA_DEL_LOGOTIPO
   const quieta = olaDe(ola)
-  const palabra = ola === OLA_DEL_LOGOTIPO && svg.querySelector('path:not(.ola-trazo)')
-  const letras = palabra && new Path2D(palabra.getAttribute('d'))
-  const ancho = palabra && palabra.getBBox()
-  const texto = palabra && [ancho.x, ancho.x + ancho.width]
-  // La primera vez el logotipo se escribe y la ola sola sale de su cola;
-  // después, con el ratón encima, pasan los colores.
-  let modo = palabra ? 'barre' : 'traza'
+  const palabra = svg.querySelector('path:not(.ola-trazo)')
+  const letras = new Path2D(palabra.getAttribute('d'))
+  const ancho = palabra.getBBox()
+  const texto = [ancho.x, ancho.x + ancho.width]
+  // La primera vez el logotipo se escribe; después, con el ratón encima,
+  // pasan los colores.
+  let modo = 'barre'
   const repite = 'repite' in lienzo.dataset
   let barrido = []
   let corriendo = false
 
-  // Hasta que asoma, la ola espera escondida —y las letras, si las hay—: así
-  // se la ve nacer.
-  caja.classList.add('trazando')
-  if (palabra) caja.classList.add('barriendo')
+  // Hasta que asoma, el logotipo espera escondido: así se lo ve nacer.
+  caja.classList.add('trazando', 'barriendo')
 
   // Del viewBox a los píxeles del lienzo: el SVG lo encaja centrado
   // (`xMidYMid meet`) en su caja, que se mide tal como se pinta. Mientras
@@ -247,7 +233,7 @@ function montar(lienzo) {
     const barre = modo === 'barre'
     const lineas = barre ? barrido : quieta
     const fin = barre ? Math.max(...barrido.map((linea) => linea.dura)) : PASADA
-    const como = barre ? { letras, texto } : { entera: modo === 'pasa' }
+    const como = barre ? { letras, texto } : { entera: true }
     let t = 0
     let antes = performance.now()
     const cuadro = (ahora) => {
