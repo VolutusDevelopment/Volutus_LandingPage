@@ -23,16 +23,21 @@
 // la palabra por detrás, como una estrella fugaz, y ahí solo se ve a través
 // de las letras, que son su máscara: en su franja, cada letra se pinta del
 // color de la línea que pasa detrás, en la misma estela, y queda blanca a su
-// paso; en la voluta se pasa de la punta y vuelve. Del recorrido solo queda el logotipo. A su
-// paso se enciende la muestra de cada color. Con el ratón sobre el logotipo,
-// después, los colores pasan por la ola en cascada.
+// paso; en la voluta se pasa de la punta y vuelve. Del recorrido solo queda
+// el logotipo. A su paso se enciende la muestra de cada color.
+//
+// Después, con el ratón sobre el logotipo, las tres lo siguen por todo él, de
+// la V a la voluta: cada punta va al punto de su línea más cerca del ratón,
+// con el retraso de un chicle, la de arriba primero, y su estela se estira
+// hacia donde viene, en las letras a través de la máscara. Quieto el ratón, o
+// fuera, se recogen.
 //
 // Se escriben cuando la sección se ve entera, o cuando llena la pantalla si
 // es más alta. Hasta entonces el logotipo espera escondido (`trazando` y
 // `barriendo`, como en ola.js). Sin JavaScript, con movimiento reducido o al
 // imprimir queda el logotipo quieto.
 
-import { CASCADA, CHICLE, COLORES, PASA, REBOTE, colorDe, empuje, rapidezHasta, rebote, rgb } from '../lib/chicle.js'
+import { CASCADA, CHICLE, COLORES, REBOTE, colorDe, rapidezHasta, rebote, rgb } from '../lib/chicle.js'
 import { OLA, OLA_DEL_LOGOTIPO, VIEWBOX } from '../lib/logotipo.js'
 import { quieto } from '../lib/movimiento.js'
 
@@ -55,6 +60,11 @@ const SUAVE = 2.5
 // El chicle se pinta en tramos de `PASO` px, cada uno más grueso hacia la
 // punta.
 const PASO = 3
+// Al seguir al ratón, cada punta tarda `SIGUE` ms en recorrer dos tercios de
+// lo que le falta, y cada línea un `CASCADA` más que la de encima. Las líneas
+// se miden cada `MUESTRA` px para buscar su punto más cerca del ratón.
+const SIGUE = 90
+const MUESTRA = 3
 // El riel termina `HUELGO` px antes de la V. Las franjas de las letras se
 // montan `TRASLAPO`, en unidades del logotipo.
 const HUELGO = 6
@@ -87,6 +97,20 @@ function trazar(ctx, tramos, desde, hasta) {
     inicio = fin
   })
   ctx.stroke()
+}
+
+// El punto a `s` de largo del recorrido.
+function puntoEn(tramos, s) {
+  let inicio = 0
+  for (const [i, t] of tramos.entries()) {
+    if (s <= inicio + t.largo || i === tramos.length - 1) {
+      const a = Math.max(s - inicio, 0)
+      if (!t.r) return t.a.map((v, j) => v + ((t.b[j] - v) * a) / t.largo)
+      const angulo = t.desde + (t.sentido * a) / t.r
+      return [t.c[0] + t.r * Math.cos(angulo), t.c[1] + t.r * Math.sin(angulo)]
+    }
+    inicio += t.largo
+  }
 }
 
 // Cómo avanza la punta, en px: parte quieta y acelera suave hasta la voluta,
@@ -140,12 +164,17 @@ function medir(escena, lista, logotipo) {
     tramos.push(recta([fin, cy + r], [cx, cy + r]))
     tramos.push(arco([cx, cy], r, Math.PI / 2, Math.PI / 2 - OLA.giro))
     const hastaLaVoluta = hastaLaPalabra + cx - fin
+    const largo = hastaLaVoluta + r * OLA.giro
+    // Lo que el ratón puede recorrer: de la V a la punta de la voluta.
+    const muestras = []
+    for (let l = hastaLaPalabra; l <= largo; l += MUESTRA) muestras.push([l, ...puntoEn(tramos, l)])
     return {
       tramos,
       hastaLaPalabra,
       // Lo que queda: la ola, desde su cola.
       cola: hastaLaPalabra + aPx(OLA_DEL_LOGOTIPO.cola, 0)[0] - fin,
-      largo: hastaLaVoluta + r * OLA.giro,
+      largo,
+      muestras,
       // Dónde pasa la punta junto al título de su color.
       muestra: tramos[0].largo + tramos[1].largo + Math.max(0, titulos[i] - entrada[1]),
       // A la voluta llega con la rapidez del logotipo de la barra, en sus
@@ -171,9 +200,13 @@ function montar(escena) {
   if (!ctx) return
   const colores = [...lista.children]
   let medida = null
-  // quieta → escribe → hecha → pasa → hecha.
+  // quieta → escribe → hecha → sigue → hecha.
   let estado = 'quieta'
   let inicio = 0
+  // Al seguir al ratón: dónde está, y por línea, a qué largo va, dónde está su
+  // punta y por dónde pasó en los últimos `CHICLE` ms.
+  let raton = null
+  let siguiendo = []
 
   function dimensionar() {
     medida = medir(escena, lista, logotipo)
@@ -192,29 +225,33 @@ function montar(escena) {
 
   // El chicle de `cola` a `punta`, de un color parejo: una estela que se
   // afina hacia atrás, de la punta, redonda y del grosor de la línea, a la
-  // cola, en punta. Sobre la palabra, de la V a la cola de la ola, no se
-  // pinta: ahí solo se ve a través de las letras, que son su máscara.
+  // cola, en punta. La cola puede ir delante en el recorrido, si la línea va
+  // hacia atrás. Sobre la palabra, de la V a la cola de la ola, no se pinta:
+  // ahí solo se ve a través de las letras, que son su máscara.
   function chicle(linea, color, cola, punta) {
-    const largo = punta - cola
-    if (largo <= 0) return
+    const largo = Math.abs(punta - cola)
+    if (largo < 0.5) return
+    const sentido = Math.sign(punta - cola)
     const tramos = Math.ceil(largo / PASO)
+    // Corta, la estela es también más delgada: nunca más ancha que un cuarto
+    // de su largo, así que al recogerse no queda una gota.
+    const grosor = Math.min(medida.grosor, largo / 4)
     ctx.strokeStyle = rgb(color)
     for (let j = 0; j < tramos; j++) {
-      const desde = cola + (largo * j) / tramos
-      const hasta = cola + (largo * (j + 1)) / tramos
-      ctx.lineWidth = (medida.grosor * (j + 1)) / tramos
+      const [desde, hasta] = [j, j + 1].map((n) => cola + (sentido * largo * n) / tramos).sort((a, b) => a - b)
+      ctx.lineWidth = (grosor * (j + 1)) / tramos
       trazar(ctx, linea.tramos, desde, Math.min(hasta, linea.hastaLaPalabra))
       trazar(ctx, linea.tramos, Math.max(desde, linea.cola), hasta)
     }
   }
 
-  // Las letras, en el sistema del logotipo: enteras, o por franjas mientras se
-  // escriben. La franja de cada línea va de la mitad entre ella y la de encima
-  // a la mitad entre ella y la de abajo, y las de los extremos hasta el borde
-  // de las letras, así que las tres las cubren. En cada una, la letra se ve
-  // blanca hasta la punta de su línea, que es redonda, y encima va la estela,
-  // un triángulo de su color de la punta a la cola.
-  function letras(base, puntas) {
+  // Las letras, en el sistema del logotipo: enteras, o por franjas mientras
+  // pasan las líneas. La franja de cada línea va de la mitad entre ella y la
+  // de encima a la mitad entre ella y la de abajo, y las de los extremos hasta
+  // el borde de las letras, así que las tres las cubren. En cada una va la
+  // estela, un triángulo de su color de la cola a la punta, que es redonda;
+  // al escribirse, la letra se ve blanca solo hasta esa punta.
+  function letras(base, puntas, escribiendo) {
     const { s, origen, fin, cx, lineas } = medida
     ctx.save()
     ctx.translate(...origen)
@@ -233,26 +270,32 @@ function montar(escena) {
       const abajo = i < ALTURAS.length - 1 ? (y + ALTURAS[i + 1]) / 2 : bordes[1]
       return { color: COLOR[i], medio: (arriba + abajo) / 2, radio: (abajo - arriba) / 2 + TRASLAPO, cola: enLaPalabra(i, puntas[i][0]), punta: enLaPalabra(i, puntas[i][1]) }
     }).filter(({ punta }) => punta > inicio)
-    // La nariz: media vuelta por delante de la punta.
-    const nariz = ({ medio, radio, punta }) => ctx.arc(punta, medio, radio, -Math.PI / 2, Math.PI / 2)
+    // La nariz: media vuelta por delante de la punta, hacia donde va.
+    const nariz = ({ medio, radio, punta }, atras = false) => ctx.arc(punta, medio, radio, -Math.PI / 2, Math.PI / 2, atras)
     // Lo blanco de las tres va en una sola figura: así sus bordes no marcan
     // las letras, tampoco en Safari.
     ctx.beginPath()
-    franjas.forEach((franja) => {
-      const { medio, radio } = franja
-      ctx.moveTo(inicio - 1, medio - radio)
-      nariz(franja)
-      ctx.lineTo(inicio - 1, medio + radio)
-      ctx.closePath()
-    })
+    if (escribiendo) {
+      franjas.forEach((franja) => {
+        const { medio, radio } = franja
+        ctx.moveTo(inicio - 1, medio - radio)
+        nariz(franja)
+        ctx.lineTo(inicio - 1, medio + radio)
+        ctx.closePath()
+      })
+    } else {
+      ctx.rect(VX, bordes[0] - 1, VANCHO, bordes[1] - bordes[0] + 2)
+    }
     ctx.fill()
     franjas.forEach((franja) => {
-      const { color, medio, cola, punta } = franja
-      if (punta <= cola) return
+      const { color, medio, radio, cola, punta } = franja
+      const largo = Math.abs(punta - cola)
+      if (largo < 0.01) return
       ctx.fillStyle = rgb(color)
       ctx.beginPath()
       ctx.moveTo(cola, medio)
-      nariz(franja)
+      // Corta, la estela es también más baja: al recogerse no queda una gota.
+      nariz({ medio, punta, radio: Math.min(radio, largo / 4) }, punta < cola)
       ctx.closePath()
       ctx.fill()
     })
@@ -271,10 +314,7 @@ function montar(escena) {
         const u = t - i * CASCADA
         return [u - CHICLE > 0 ? linea.avance(u - CHICLE) : 0, linea.avance(u)]
       }
-      if (estado === 'pasa') {
-        const avance = (u) => linea.cola + (linea.largo - linea.cola) * empuje(Math.min(Math.max((u - i * CASCADA) / PASA, 0), 1))
-        return [avance(t - CHICLE), avance(t)]
-      }
+      if (estado === 'sigue') return [colaDe(siguiendo[i], t), siguiendo[i].punta]
       return [linea.largo, linea.largo]
     })
     // La ola, blanca desde su cola hasta la punta: el chicle va encima, y la
@@ -284,14 +324,14 @@ function montar(escena) {
     lineas.forEach((linea, i) => trazar(ctx, linea.tramos, linea.cola, escribe ? puntas[i][1] : linea.largo))
     // Los chicles, y encima las letras, que los tapan y toman su color.
     lineas.forEach((linea, i) => chicle(linea, COLOR[i], puntas[i][0], puntas[i][1]))
-    letras(base, escribe && puntas)
+    letras(base, estado !== 'hecha' && puntas, escribe)
     if (escribe) lineas.forEach((linea, i) => colores[i].classList.toggle('encendido', puntas[i][1] >= linea.muestra))
   }
 
   function correr(nuevo) {
     estado = nuevo
     inicio = performance.now()
-    const dura = nuevo === 'escribe' ? Math.max(...medida.lineas.map((l) => l.dura)) : PASA
+    const dura = Math.max(...medida.lineas.map((l) => l.dura))
     const fin = dura + CHICLE + 2 * CASCADA
     const cuadro = (ahora) => {
       if (estado !== nuevo) return
@@ -305,6 +345,72 @@ function montar(escena) {
       requestAnimationFrame(cuadro)
     }
     requestAnimationFrame(cuadro)
+  }
+
+  // Al seguir al ratón: dónde estuvo la punta `CHICLE` ms antes de `t`.
+  function colaDe({ paso }, t) {
+    const antes = t - CHICLE
+    const j = paso.findIndex(([cuando]) => cuando >= antes)
+    if (j <= 0) return paso[Math.max(j, 0)][1]
+    const [[t0, l0], [t1, l1]] = [paso[j - 1], paso[j]]
+    return l0 + ((l1 - l0) * (antes - t0)) / (t1 - t0 || 1)
+  }
+
+  // El punto de la línea más cerca del ratón, en largo del recorrido.
+  function cercaDelRaton(linea) {
+    let mejor = linea.muestras[0]
+    let distancia = Infinity
+    for (const muestra of linea.muestras) {
+      const d = (muestra[1] - raton[0]) ** 2 + (muestra[2] - raton[1]) ** 2
+      if (d < distancia) [mejor, distancia] = [muestra, d]
+    }
+    return mejor[0]
+  }
+
+  // Cada punta va hacia el ratón con el retraso de un chicle. Cuando las tres
+  // llegan y sus colas las alcanzan, el logotipo queda quieto.
+  let andando = false
+  function seguir() {
+    if (andando) return
+    andando = true
+    let antes = performance.now()
+    const cuadro = (ahora) => {
+      if (estado !== 'sigue' || !medida) return (andando = false)
+      const dt = Math.min(ahora - antes, 64)
+      antes = ahora
+      let quietas = true
+      siguiendo.forEach((linea, i) => {
+        if (raton) linea.objetivo = cercaDelRaton(medida.lineas[i])
+        linea.punta += (linea.objetivo - linea.punta) * (1 - Math.exp(-dt / (SIGUE + i * CASCADA)))
+        linea.paso.push([ahora, linea.punta])
+        while (linea.paso.length > 2 && linea.paso[1][0] < ahora - CHICLE) linea.paso.shift()
+        if (Math.abs(linea.objetivo - linea.punta) > 0.5 || Math.abs(colaDe(linea, ahora) - linea.punta) > 0.5) quietas = false
+      })
+      pintar(ahora)
+      if (quietas) {
+        andando = false
+        if (!raton) {
+          estado = 'hecha'
+          pintar(0)
+        }
+        return
+      }
+      requestAnimationFrame(cuadro)
+    }
+    requestAnimationFrame(cuadro)
+  }
+
+  function alMoverElRaton({ pointerType, clientX, clientY }) {
+    if (pointerType !== 'mouse' || !medida || (estado !== 'hecha' && estado !== 'sigue')) return
+    const r = escena.getBoundingClientRect()
+    raton = [clientX - r.left, clientY - r.top]
+    if (estado === 'hecha') {
+      // Salen de la V, como si llegaran del riel.
+      const ahora = performance.now()
+      siguiendo = medida.lineas.map((linea) => ({ punta: linea.hastaLaPalabra, objetivo: linea.hastaLaPalabra, paso: [[ahora, linea.hastaLaPalabra]] }))
+      estado = 'sigue'
+    }
+    seguir()
   }
 
   // Entera a la vista, o llenando la pantalla si es más alta.
@@ -333,7 +439,11 @@ function montar(escena) {
     estado = 'hecha'
   } else {
     addEventListener('scroll', alDesplazar, { passive: true })
-    caja.addEventListener('pointerenter', ({ pointerType }) => pointerType === 'mouse' && estado === 'hecha' && correr('pasa'))
+    caja.addEventListener('pointermove', alMoverElRaton)
+    caja.addEventListener('pointerleave', () => {
+      raton = null
+      if (estado === 'sigue') seguir()
+    })
   }
   // Con otra medida, o al llegar la fuente, que mueve los títulos.
   const redimensionar = () => {
