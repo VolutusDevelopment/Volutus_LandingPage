@@ -267,7 +267,8 @@ function Cita({ fuente }) {
 
 /**
  * El cierre, en la caída: los tres colores de la ola y el logotipo, que es el
- * del pie, en blanco sobre el cielo. El pie viene debajo, sin el suyo. Cada color es
+ * del pie, en blanco sobre el cielo que baja. El pie viene debajo, sin el
+ * suyo. Cada color es
  * dueño de una línea, que entra desde el borde de la pantalla, baja junto a
  * ellos y escribe el logotipo (src/comportamiento/lineas.js). El SVG es el
  * logotipo quieto, que queda sin JavaScript y al imprimir. Sin `entra`: el
@@ -275,17 +276,12 @@ function Cita({ fuente }) {
  */
 function Cierre() {
   return (
-    <section id="marca" className="seccion zona-cielo hora-dia cierre lineas-cierre" aria-labelledby="marca-titulo">
-      {/* El tramo claro del cielo, donde la barra va en la tinta (barra.js). */}
-      <div className="cabecera-fundido" />
+    <section id="marca" className="seccion zona-cielo cierre lineas-cierre" aria-labelledby="marca-titulo">
       <div className="contenedor lineas">
-        <div className="lineas-cabeza">
-          <p className="antetitulo">La marca</p>
-          <h2 id="marca-titulo" className="titular">
-            Tres líneas
-          </h2>
-          <p>Cuando la ola se mueve, cada línea lleva un color de la costa.</p>
-        </div>
+        {/* Sin título a la vista: los colores y el logotipo lo dicen. */}
+        <h2 id="marca-titulo" className="solo-lectores">
+          Los colores de la marca
+        </h2>
         <ul className="lineas-colores">
           {COLORES.map(({ nombre, hex, texto }) => (
             <li key={nombre} style={{ '--muestra': hex }}>

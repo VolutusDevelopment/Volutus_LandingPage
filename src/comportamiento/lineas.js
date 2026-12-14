@@ -14,12 +14,16 @@
 //
 // Cada línea es un chicle de su color y nada más: su cola va donde estuvo la
 // punta `CHICLE` ms antes, así que se estira con la rapidez, y su volumen no
-// cambia: estirado se adelgaza, y al frenar se recoge y engruesa. Sale lenta
-// del borde y acelera por el riel; frena al cruzar la palabra, por detrás, y
-// cada letra toma el color de la línea que pasa detrás de ella, en su franja,
-// y queda blanca cuando pasa; en la voluta se pasa de la punta y vuelve, como
-// el logotipo de la barra (ola.js). Del recorrido solo queda la ola. A su paso
-// se enciende la muestra de cada color. Con el ratón sobre el logotipo,
+// cambia: estirado se adelgaza, y al frenar se recoge y engruesa. Dentro de la
+// ola, que es el trazo blanco que queda, va siempre llena. Todo en colores
+// sólidos, sin transparencias.
+//
+// Sale lenta del borde y acelera por el riel; frena al cruzar la palabra, por
+// detrás, como una estrella fugaz: en su franja, cada letra se pinta del color
+// de la línea que pasa detrás, con la punta y la cola redondas, y queda blanca
+// cuando la estela pasa; en la voluta se pasa de la punta y vuelve, como el
+// logotipo de la barra (ola.js). Del recorrido solo queda el logotipo. A su
+// paso se enciende la muestra de cada color. Con el ratón sobre el logotipo,
 // después, los colores pasan por la ola en cascada.
 //
 // Se escriben cuando la sección se ve entera, o cuando llena la pantalla si
@@ -36,19 +40,13 @@ import { quieto } from '../lib/movimiento.js'
 const RADIOS = [...OLA.radios].reverse()
 const COLOR = [...COLORES].reverse()
 const ESCALA = OLA_DEL_LOGOTIPO.grosor / OLA.grosor
-const [VX, VY, VANCHO, VALTO] = VIEWBOX.split(' ').map(Number)
+const [VX, VY, VANCHO] = VIEWBOX.split(' ').map(Number)
 const SEPARACION = 8
 // La curva de entrada de la de arriba más su curva hacia el logotipo: en las
 // tres suman lo mismo.
 const VUELTA = RADIOS[0] + RADIOS[RADIOS.length - 1]
-// La franja de cada línea en las letras, en unidades del logotipo: de la mitad
-// entre ella y la de encima a la mitad entre ella y la de abajo, y las de los
-// extremos hasta el borde del logotipo. Así las tres cubren la palabra.
+// La altura de cada línea en el logotipo, en sus unidades.
 const ALTURAS = RADIOS.map((r) => OLA_DEL_LOGOTIPO.centro[1] + ESCALA * r)
-const FRANJAS = ALTURAS.map((y, i) => [
-  i ? (y + ALTURAS[i - 1]) / 2 : VY,
-  i < ALTURAS.length - 1 ? (y + ALTURAS[i + 1]) / 2 : VY + VALTO,
-])
 
 // Las rapideces: del borde a la palabra tarda `RIEL` ms, saliendo a
 // `ARRANQUE` de la rapidez con que llega, y cruza la palabra frenando parejo
@@ -59,6 +57,8 @@ const CALMA = 0.7
 // se adelgaza en proporción, y nunca baja de `DELGADO` de su grosor.
 const MASA = 4
 const DELGADO = 0.25
+// La estela en las letras: el color dura `ESTELA` ms detrás de la punta.
+const ESTELA = 420
 // El riel termina `HUELGO` px antes de la V. Las franjas de las letras se
 // montan `TRASLAPO`, en unidades del logotipo.
 const HUELGO = 6
@@ -170,7 +170,11 @@ function montar(escena) {
   const lienzo = escena.querySelector('.lineas-lienzo')
   const caja = logotipo.parentElement
   const trazo = logotipo.querySelector('.ola-trazo')
-  const palabra = new Path2D(logotipo.querySelector('path:not(.ola-trazo)').getAttribute('d'))
+  const letrasSvg = logotipo.querySelector('path:not(.ola-trazo)')
+  const palabra = new Path2D(letrasSvg.getAttribute('d'))
+  // Lo alto de las letras, en unidades del logotipo.
+  const { y: arribaDeLasLetras, height: altoDeLasLetras } = letrasSvg.getBBox()
+  const bordes = [arribaDeLasLetras, arribaDeLasLetras + altoDeLasLetras]
   const ctx = lienzo.getContext('2d')
   if (!ctx) return
   const colores = [...lista.children]
@@ -195,19 +199,24 @@ function montar(escena) {
   }
 
   // El chicle de `cola` a `punta`, de un color parejo: a más largo, más
-  // delgado.
+  // delgado, salvo dentro de la ola, donde va lleno.
   function chicle(linea, color, cola, punta) {
     const largo = punta - cola
     if (largo <= 0) return
     const { grosor } = medida
-    ctx.lineWidth = grosor * Math.min(Math.max((MASA * grosor) / largo, DELGADO), 1)
     ctx.strokeStyle = rgb(color)
-    trazar(ctx, linea.tramos, cola, punta)
+    ctx.lineWidth = grosor * Math.min(Math.max((MASA * grosor) / largo, DELGADO), 1)
+    trazar(ctx, linea.tramos, cola, Math.min(punta, linea.cola))
+    ctx.lineWidth = grosor
+    trazar(ctx, linea.tramos, Math.max(cola, linea.cola), punta)
   }
 
   // Las letras, en el sistema del logotipo: enteras, o por franjas mientras se
-  // escriben, blancas hasta donde pasó la cola de su línea y de su color
-  // mientras la línea pasa por detrás.
+  // escriben. La franja de cada línea va de la mitad entre ella y la de encima
+  // a la mitad entre ella y la de abajo, y las de los extremos hasta el borde
+  // de las letras, así que las tres las cubren. En cada una, un trazo redondo
+  // del alto de la franja: blanco hasta donde pasó la estela y del color de su
+  // línea desde ahí hasta la punta.
   function letras(base, puntas) {
     const { s, origen, fin, cx, lineas } = medida
     ctx.save()
@@ -219,20 +228,27 @@ function montar(escena) {
       return ctx.restore()
     }
     ctx.clip(palabra)
-    // Dónde va, en la palabra, un largo de la línea `i`.
-    const enLaPalabra = (i, largo) => {
-      const x = fin + largo - lineas[i].hastaLaPalabra
-      return (Math.min(Math.max(x, fin), cx) - origen[0]) / s
-    }
-    // Lo blanco de las tres franjas va en una sola figura, y montadas
-    // `TRASLAPO`: así sus bordes no marcan las letras, tampoco en Safari.
-    const tramos = FRANJAS.map(([arriba, abajo], i) => [arriba - TRASLAPO, abajo - arriba + 2 * TRASLAPO, enLaPalabra(i, puntas[i][0]), enLaPalabra(i, puntas[i][1])])
-    ctx.beginPath()
-    tramos.forEach(([y, alto, cola]) => ctx.rect(VX, y, cola - VX, alto))
-    ctx.fill()
-    tramos.forEach(([y, alto, cola, punta], i) => {
-      ctx.fillStyle = rgb(COLOR[i])
-      ctx.fillRect(cola, y, punta - cola, alto)
+    ctx.lineCap = 'round'
+    // Dónde va, en la palabra, un largo de la línea `i`, sin pasar de la voluta.
+    const enLaPalabra = (i, largo) => (Math.min(fin + largo - lineas[i].hastaLaPalabra, cx) - origen[0]) / s
+    const inicio = (fin - origen[0]) / s
+    ALTURAS.forEach((y, i) => {
+      const arriba = i ? (y + ALTURAS[i - 1]) / 2 : bordes[0]
+      const abajo = i < ALTURAS.length - 1 ? (y + ALTURAS[i + 1]) / 2 : bordes[1]
+      const radio = (abajo - arriba) / 2 + TRASLAPO
+      const medio = (arriba + abajo) / 2
+      const rastro = enLaPalabra(i, puntas[i][2])
+      const punta = enLaPalabra(i, puntas[i][1])
+      ctx.lineWidth = 2 * radio
+      const trazo = (desde, hasta, color) => {
+        ctx.strokeStyle = color
+        ctx.beginPath()
+        ctx.moveTo(desde, medio)
+        ctx.lineTo(hasta, medio)
+        ctx.stroke()
+      }
+      if (rastro > inicio) trazo(inicio - 2 * radio, rastro, rgb(base))
+      if (punta > inicio) trazo(Math.max(rastro, inicio), punta, rgb(COLOR[i]))
     })
     ctx.restore()
   }
@@ -244,9 +260,11 @@ function montar(escena) {
     const base = colorDe(trazo)
     const escribe = estado === 'escribe'
     const puntas = lineas.map((linea, i) => {
+      // La cola del chicle, la punta y el final de la estela en las letras.
       if (escribe) {
         const u = t - i * CASCADA
-        return [u - CHICLE > 0 ? linea.avance(u - CHICLE) : 0, linea.avance(u)]
+        const atras = (ms) => (u - ms > 0 ? linea.avance(u - ms) : 0)
+        return [atras(CHICLE), linea.avance(u), atras(ESTELA)]
       }
       if (estado === 'pasa') {
         const avance = (u) => linea.cola + (linea.largo - linea.cola) * empuje(Math.min(Math.max((u - i * CASCADA) / PASA, 0), 1))
@@ -258,9 +276,9 @@ function montar(escena) {
     // deja atrás queda blanco, en la ola como en las letras.
     ctx.lineWidth = grosor
     ctx.strokeStyle = rgb(base)
-    lineas.forEach((linea, i) => trazar(ctx, linea.tramos, linea.cola, escribe ? Math.min(...puntas[i]) : linea.largo))
+    lineas.forEach((linea, i) => trazar(ctx, linea.tramos, linea.cola, escribe ? Math.min(puntas[i][0], puntas[i][1]) : linea.largo))
     // Los chicles, y encima las letras, que los tapan y toman su color.
-    lineas.forEach((linea, i) => chicle(linea, COLOR[i], ...puntas[i]))
+    lineas.forEach((linea, i) => chicle(linea, COLOR[i], puntas[i][0], puntas[i][1]))
     letras(base, escribe && puntas)
     if (escribe) lineas.forEach((linea, i) => colores[i].classList.toggle('encendido', puntas[i][1] >= linea.muestra))
   }
