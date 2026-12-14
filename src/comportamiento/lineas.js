@@ -20,9 +20,10 @@
 //
 // Parte quieta del borde y acelera suave, como un chicle que se suelta, hasta
 // llegar a la voluta con la rapidez del logotipo de la barra (ola.js); cruza
-// la palabra por detrás, como una estrella fugaz: en su franja, cada letra se
-// pinta del color de la línea que pasa detrás, en la misma estela, y queda
-// blanca a su paso; en la voluta se pasa de la punta y vuelve. Del recorrido solo queda el logotipo. A su
+// la palabra por detrás, como una estrella fugaz, y ahí solo se ve a través
+// de las letras, que son su máscara: en su franja, cada letra se pinta del
+// color de la línea que pasa detrás, en la misma estela, y queda blanca a su
+// paso; en la voluta se pasa de la punta y vuelve. Del recorrido solo queda el logotipo. A su
 // paso se enciende la muestra de cada color. Con el ratón sobre el logotipo,
 // después, los colores pasan por la ola en cascada.
 //
@@ -191,15 +192,19 @@ function montar(escena) {
 
   // El chicle de `cola` a `punta`, de un color parejo: una estela que se
   // afina hacia atrás, de la punta, redonda y del grosor de la línea, a la
-  // cola, en punta.
+  // cola, en punta. Sobre la palabra, de la V a la cola de la ola, no se
+  // pinta: ahí solo se ve a través de las letras, que son su máscara.
   function chicle(linea, color, cola, punta) {
     const largo = punta - cola
     if (largo <= 0) return
     const tramos = Math.ceil(largo / PASO)
     ctx.strokeStyle = rgb(color)
     for (let j = 0; j < tramos; j++) {
+      const desde = cola + (largo * j) / tramos
+      const hasta = cola + (largo * (j + 1)) / tramos
       ctx.lineWidth = (medida.grosor * (j + 1)) / tramos
-      trazar(ctx, linea.tramos, cola + (largo * j) / tramos, cola + (largo * (j + 1)) / tramos)
+      trazar(ctx, linea.tramos, desde, Math.min(hasta, linea.hastaLaPalabra))
+      trazar(ctx, linea.tramos, Math.max(desde, linea.cola), hasta)
     }
   }
 
