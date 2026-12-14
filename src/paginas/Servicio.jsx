@@ -91,7 +91,7 @@ export default function Servicio({ ruta }) {
               </a>
             </p>
             <p className="servicio-desde-nota">
-              + IVA · {pesos(precio)} · Es un estimado: lo que necesites puede cambiar el precio final.
+              + IVA · {pesos(precio)} · Es un estimado
             </p>
           </div>
           <Pieza id={servicio.id} />

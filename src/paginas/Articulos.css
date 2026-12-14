@@ -165,10 +165,6 @@
   flex-direction: column;
 }
 
-.articulo-firma a {
-  font-weight: 500;
-}
-
 .articulo-firma small {
   font-size: var(--texto-sm);
 }
@@ -195,10 +191,7 @@
   }
 
   .articulo-servicio small {
-    font-family: var(--fuente-datos);
     font-size: var(--texto-xs);
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
   }
 }
 
@@ -276,8 +269,6 @@
   grid-area: meta;
   font-size: var(--texto-xs);
   color: var(--tinte);
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
 }
 
 /* Nivel 4, el elemento: cada artículo es un ítem de la lista. En los
@@ -685,7 +676,6 @@
 .prosa .destacado {
   padding: var(--e-4) 0 var(--e-2);
   font-size: var(--texto-lg);
-  font-weight: 600;
   line-height: 1.45;
   letter-spacing: -0.01em;
   text-align: left;
@@ -722,11 +712,8 @@
 }
 
 .prosa thead th {
-  font-family: var(--fuente-datos);
   font-size: var(--texto-xs);
   font-weight: 400;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
   color: var(--texto-suave);
 }
 
