@@ -64,7 +64,7 @@ const ICONOS = {
     </>
   ),
   rayo: <path d="M13 2 4 14h7l-1 8 9-12h-7l1-8Z" />,
-  chispa: <path d="M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.5 2.5M15.5 15.5 18 18M6 18l2.5-2.5M15.5 8.5 18 6" />,
+  cita: <path d="M4 7h5v5H4ZM9 12c0 3-1.5 4.5-4 5M15 7h5v5h-5ZM20 12c0 3-1.5 4.5-4 5" />,
 }
 
 function Grupo({ grupo, puntos }) {

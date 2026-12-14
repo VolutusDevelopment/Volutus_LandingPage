@@ -383,7 +383,10 @@
   margin: 0;
 }
 
-.estimado-detalle dt {
+/* Los rótulos de la boleta van en mono y en mayúscula, como impresos: es una
+   boleta. Fuera de ella, los rótulos del servicio son frase normal. */
+.estimado-detalle dt,
+.estimado .servicio-rotulo {
   font-family: var(--fuente-datos);
   font-size: var(--texto-xs);
   letter-spacing: 0.14em;

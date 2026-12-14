@@ -36,7 +36,7 @@ export default function ComoTrabajamos({ ruta }) {
 
       <h2>Si no tienes internet</h2>
       <p>
-        Cada solución es única. Si tu trabajo lo necesita, la diseñamos para que siga funcionando sin conexión. No
+        Si tu trabajo lo necesita, lo diseñamos para que siga funcionando sin conexión. No
         partimos de una respuesta fija: primero entendemos dónde se trabaja.
       </p>
 
@@ -48,8 +48,8 @@ export default function ComoTrabajamos({ ruta }) {
 
       <h2>Después de la entrega</h2>
       <p>
-        Dejamos la solución documentada y fácil de modificar, para que puedas cambiar algo sin ayuda externa. También
-        puede operarla Volutus por ti, con un costo asociado. Lo detallamos en{' '}
+        Dejamos el proyecto documentado y fácil de modificar, para que puedas cambiar algo sin ayuda externa. También
+        puede operarlo Volutus por ti, con un costo asociado. Lo detallamos en{' '}
         <a href="/articulos/dos-formas-de-trabajar">las dos formas de trabajar</a>.
       </p>
 

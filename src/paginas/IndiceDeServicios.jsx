@@ -72,11 +72,11 @@ export default function IndiceDeServicios({ ruta }) {
           <ul className="indice-saber">
             <li className="entra">
               <h3>Un estimado en cada servicio</h3>
-              <p>En su página calculas cuánto costaría. Es un estimado: lo que necesites puede cambiar el precio final.</p>
+              <p>En su página calculas cuánto costaría.</p>
             </li>
             <li className="entra">
-              <h3>Cada solución es única</h3>
-              <p>La diseñamos para tu negocio y tu forma de trabajar, no sobre una plantilla.</p>
+              <h3>Hecho para tu negocio</h3>
+              <p>Lo diseñamos para tu forma de trabajar, no sobre una plantilla.</p>
             </li>
             <li className="entra">
               <h3>Alcance y precio, sin compromiso</h3>

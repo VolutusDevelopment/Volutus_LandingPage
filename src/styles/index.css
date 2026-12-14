@@ -842,13 +842,11 @@ svg {
 }
 
 /* Antetítulo de sección. Es un <p>, no un encabezado: no entra en la jerarquía
-   de títulos. En mono porque es una etiqueta, no prosa. */
+   de títulos. En la letra del texto y en minúscula: Geist Mono queda para los
+   datos (A.7). */
 .antetitulo {
-  font-family: var(--fuente-datos);
   font-size: var(--texto-sm);
   font-weight: 400;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
   color: var(--texto-suave);
   margin: 0 0 var(--e-4);
 }

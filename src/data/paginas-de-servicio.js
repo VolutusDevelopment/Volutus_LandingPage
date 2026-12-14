@@ -45,7 +45,7 @@ const EJEMPLO = {
 const SIN_INTERNET = {
   pregunta: '¿Funciona si no tengo internet?',
   respuesta:
-    'Cada solución es única. Si lo necesitas, la diseñamos para que siga funcionando sin conexión.',
+    'Sí, si tu trabajo lo necesita: lo diseñamos para que siga funcionando sin conexión.',
 }
 
 const INDEPENDIENTE = {
@@ -56,7 +56,7 @@ const INDEPENDIENTE = {
 const POST_ENTREGA = {
   pregunta: '¿Qué pasa después de la entrega?',
   respuesta:
-    'Dejamos la solución documentada y fácil de modificar, para que puedas cambiar algo sin ayuda externa. También puede operarla Volutus por ti, con un costo asociado. Con propiedad total, el producto es tuyo desde la entrega y la mantención es opcional: si la contratas con nosotros, corregimos a nuestro costo los errores de nuestra autoría y los cambios entran en el plan; una falla causada por un servicio de terceros no está incluida sin un plan aparte. Con suscripción, el producto pasa a ser tuyo al terminar de pagar, con un costo mayor y cláusulas de mutuo acuerdo en caso de no pago. Lo explicamos en el artículo «Comprar el producto o pagarlo en cuotas».',
+    'Dejamos el proyecto documentado y fácil de modificar, para que puedas cambiar algo sin ayuda externa. También puede operarlo Volutus por ti, con un costo asociado. Con propiedad total, el producto es tuyo desde la entrega y la mantención es opcional: si la contratas con nosotros, corregimos a nuestro costo los errores de nuestra autoría y los cambios entran en el plan; una falla causada por un servicio de terceros no está incluida sin un plan aparte. Con suscripción, el producto pasa a ser tuyo al terminar de pagar, con un costo mayor y cláusulas de mutuo acuerdo en caso de no pago. Lo explicamos en el artículo «Comprar el producto o pagarlo en cuotas».',
 }
 
 export const PAGINAS_DE_SERVICIO = {
@@ -81,7 +81,7 @@ export const PAGINAS_DE_SERVICIO = {
         puntos: [
           { icono: 'buscar', titulo: 'Hecha para Google', texto: 'Títulos, datos estructurados y mapa del sitio.' },
           { icono: 'rayo', titulo: 'Rápida al abrir', texto: 'La medimos con Lighthouse antes de entregarla.' },
-          { icono: 'chispa', titulo: 'Legible para la IA', texto: 'Para que ChatGPT, Gemini o Claude puedan citarte.' },
+          { icono: 'cita', titulo: 'Legible para la IA', texto: 'Para que ChatGPT, Gemini o Claude puedan citarte.' },
         ],
       },
     ],

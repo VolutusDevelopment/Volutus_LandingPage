@@ -48,7 +48,7 @@ export default function FilaDeArticulo({ articulo, destacado = false, diario = f
           )}
         </div>
       )}
-      <p className="articulos-meta dato">
+      <p className="articulos-meta">
         {diario && <img className="articulos-cara" src={firma.avatar} alt="" width={36} height={36} decoding="async" />}
         {firma ? `${firma.nombre} ${firma.apellidos}` : (servicio?.nombre ?? 'Todos los servicios')}
         {diario && <time dateTime={articulo.publicada}>{fechaDe(ruta, 'publicada')}</time>}

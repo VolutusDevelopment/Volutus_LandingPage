@@ -15,8 +15,8 @@ export default function DosFormasDeTrabajar({ ruta }) {
         de otro equipo.
       </p>
       <p>
-        Dejamos la solución documentada y fácil de modificar, para que puedas cambiar algo sin ayuda externa. Si
-        prefieres, también puede operarla Volutus por ti, con un costo asociado.
+        Dejamos el proyecto documentado y fácil de modificar, para que puedas cambiar algo sin ayuda externa. Si
+        prefieres, también puede operarlo Volutus por ti, con un costo asociado.
       </p>
       <p>
         Después de la entrega puedes elegir si nos encargamos de la mantención. Es opcional, y funciona así: los
