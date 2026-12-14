@@ -293,10 +293,15 @@
 }
 
 /* El logotipo mide por su alto: las mayúsculas quedan cerca de los 19 px, el
-   mismo peso visual que tenía la palabra suelta. */
+   mismo peso visual que tenía la palabra suelta. El alto va en `:root`
+   porque la bienvenida lo usa para saber adónde llega (Bienvenida.css). */
+:root {
+  --marca-alto: 33px;
+}
+
 .marca-logotipo {
   display: block;
-  height: 33px;
+  height: var(--marca-alto);
   width: auto;
 }
 
@@ -519,8 +524,8 @@
 /* Por debajo de 560 px el logotipo se queda, más bajo, y con los dos
    enlaces cabe en una línea. */
 @media (max-width: 559px) {
-  .marca-logotipo {
-    height: 22.5px;
+  :root {
+    --marca-alto: 22.5px;
   }
 
   .barra-capsula {
@@ -545,8 +550,8 @@
 /* Por debajo de 420 px la cápsula se queda: el logotipo baja un poco más y
    las letras de los enlaces también, y caben desde 360 px. */
 @media (max-width: 419px) {
-  .marca-logotipo {
-    height: 19px;
+  :root {
+    --marca-alto: 19px;
   }
 
   .barra-enlaces a {

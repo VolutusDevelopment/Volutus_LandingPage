@@ -398,6 +398,27 @@ function montar(pintor, lienzo, id) {
     enviar()
   }
 
+  // La bienvenida del home (Bienvenida.css): la cámara empieza mirando el
+  // cielo, con la cabeza levantada, y la baja hacia la nube cuando el
+  // logotipo parte a la barra (`bienvenida-mira`, bienvenida.js). Cuánto y con
+  // qué resorte lo dice el CSS. Si ya la bajó, no se levanta.
+  function mirarDesdeArriba() {
+    const bienvenida = document.querySelector('.bienvenida')
+    if (quieto() || !bienvenida || 'mira' in bienvenida.dataset) return
+    const estilo = getComputedStyle(document.documentElement)
+    const valor = (nombre) => parseFloat(estilo.getPropertyValue(nombre))
+    const mirar = (grados) =>
+      pintor.postMessage({
+        tipo: 'mirada',
+        id,
+        grados,
+        arrastre: valor('--bv-arrastre'),
+        amortiguacion: valor('--bv-amortiguacion'),
+      })
+    mirar(valor('--bv-mirada'))
+    document.addEventListener('bienvenida-mira', () => mirar(0), { once: true, signal })
+  }
+
   // La barra lee qué tan clara pinta la nube bajo sus letras (barra.js): le
   // pasa al pintor su franja, de px de la pantalla a px del lienzo, y el
   // pintor responde (`linea`). Se pide de nuevo al montar: la barra la avisó
@@ -445,6 +466,7 @@ function montar(pintor, lienzo, id) {
     if (!calma) seguirCursor()
     if (tapa) {
       recorrer()
+      mirarDesdeArriba()
       prestarLinea()
       recortarPortada()
     }

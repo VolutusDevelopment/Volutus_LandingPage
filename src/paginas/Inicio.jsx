@@ -19,8 +19,9 @@ import Contacto from '../components/Contacto.jsx'
  * lo que A.4 temía del «descenso sin retorno», un formulario sobre fondo oscuro,
  * y la tarjeta lo resuelve sin romper la caída.
  *
- * Al entrar, la bienvenida tapa la página 4 s (Bienvenida.jsx). Va antes que
- * todo: así es lo primero que se pinta.
+ * Al entrar, la cámara mira el cielo mientras el logotipo se escribe y después
+ * baja la cabeza hacia la nube (Bienvenida.css). Su marca va antes que todo:
+ * desde ella el CSS alcanza la barra y la portada.
  *
  * Esta composición no tiene estado. React la convierte en HTML durante el build
  * y no viaja al navegador: lo que llega es el HTML ya pintado más el JavaScript

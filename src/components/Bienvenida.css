@@ -1,47 +1,144 @@
-/* La bienvenida del home (Bienvenida.jsx). Dura 4 s y la lleva el CSS, no el
-   script: a los 3.6 s se desvanece y a los 4 s ya no está, con o sin
-   JavaScript. Al imprimir o con movimiento reducido no aparece.
+/* La bienvenida del home: la cabeza baja del cielo a la nube.
 
-   El fondo es el cielo de arriba de la portada (Portada.jsx), así que al irse
-   no hay corte: el cielo sigue y aparece lo que estaba debajo. Va antes que el
-   enlace de salto y con su mismo `z-index`: quien tabula lo ve encima. */
+   1. La cámara de la nube mira el cielo, `--bv-mirada` grados más arriba de
+      lo de siempre (nubes.js), y el logotipo de la barra se escribe al
+      centro, grande (ola.js).
+   2. A `--bv-sale` el logotipo parte a la barra y la cámara baja la cabeza
+      hacia la nube, desde el mismo punto, como un resorte que se pasa apenas
+      y vuelve (`--bv-arrastre`, `--bv-amortiguacion`).
+   3. Cuando la nube ya está en su lugar (`--bv-revela`) aparece el texto, y
+      al llegar el logotipo lo reciben su halo y la cápsula.
+
+   Mientras tanto el cielo pegado de la portada va encima del texto: el
+   titular es el LCP y tiene que pintarse en la pantalla desde el principio,
+   aunque no se vea.
+
+   El CSS lleva el reloj y corre sin JavaScript; bienvenida.js lo ajusta a la
+   escritura y avisa a la nube. Al imprimir o con movimiento reducido no hay
+   bienvenida. Todas las animaciones se llaman `bienvenida-…`: así las
+   encuentra el script. */
 .bienvenida {
   display: none;
 }
 
 @media screen and (prefers-reduced-motion: no-preference) {
-  .bienvenida {
-    position: fixed;
-    inset: 0;
-    z-index: 100;
-    display: grid;
-    place-items: center;
-    background: linear-gradient(#1976cc, #3088d9 45%, #61abed);
-    color: #fff;
-    animation: bienvenida-se-va 400ms cubic-bezier(0.23, 1, 0.32, 1) 3.6s forwards;
+  /* En `:root` para que cada variante los cambie desde ahí. */
+  :root {
+    --bv-viaje: 2400ms;
+    --bv-pausa: 350ms;
+    --bv-sale: calc(var(--bv-viaje) + var(--bv-pausa));
+    --bv-morph: 1100ms;
+    --bv-llega: calc(var(--bv-sale) + var(--bv-morph));
+    --bv-revela: calc(var(--bv-sale) + 700ms);
+    /* La cabeza de la cámara (nubes.js): cuánto más arriba mira y su
+       resorte, en s y de 0 a 1 (lib/resorte.js). */
+    --bv-mirada: 50;
+    --bv-arrastre: 0.45;
+    --bv-amortiguacion: 0.8;
+    /* El ancho del logotipo de la barra (`--marca-alto`, Barra.css) y su
+       escala al centro: cerca de `min(76vw, 440px)` de ancho. */
+    --bv-ancho: calc(var(--marca-alto) * 662 / 119);
+    --bv-k: 2.7;
   }
 
-  /* Como el logotipo de la barra (Barra.css): espera escondido a que llegue
-     el script, y si en un segundo no llegó, aparece solo. */
-  .bienvenida path {
-    animation: ola-espera 1s step-end both;
+  /* El cielo pegado tapa el texto hasta que la nube llega. */
+  .bienvenida ~ main .portada-cielo {
+    animation: bienvenida-encima var(--bv-revela) step-end;
+  }
+
+  /* Sin relleno hacia atrás: hasta aparecer, el texto está pintado debajo del
+     cielo (ver arriba). */
+  .bienvenida ~ main .portada-texto {
+    animation: bienvenida-texto 700ms var(--ease-out) var(--bv-revela);
+  }
+
+  .bienvenida ~ main .portada :is(h1, .portada-entradilla, .portada-acciones) {
+    animation: none;
+  }
+
+  /* Sin GPU, la nube es un video (nubes.js), que no gira: sube desde abajo,
+     que es como se ve bajar la cabeza. */
+  .bienvenida ~ main .portada-cielo video {
+    animation: bienvenida-video calc(var(--bv-revela) - var(--bv-sale) + 400ms) cubic-bezier(0.3, 0, 0.2, 1)
+      var(--bv-sale) both;
+  }
+
+  /* El viaje del logotipo: X en la marca, Y en su caja, y la escala. Y va
+     con la cabeza: arranca de golpe y frena largo. */
+  .bienvenida ~ .barra .barra-marca {
+    animation: bienvenida-x var(--bv-morph) cubic-bezier(0.65, 0, 0.35, 1) var(--bv-sale) both;
+  }
+
+  .bienvenida ~ .barra .barra-marca > span {
+    animation:
+      bienvenida-y var(--bv-morph) cubic-bezier(0.3, 0, 0.2, 1) var(--bv-sale) both,
+      bienvenida-escala var(--bv-morph) cubic-bezier(0.65, 0, 0.35, 1) var(--bv-sale) both;
+  }
+
+  /* Lo que recibe al logotipo. La cápsula espera escondida: el teclado no
+     enfoca un enlace que no se ve. */
+  .bienvenida ~ .barra .barra-marca::before {
+    animation: bienvenida-aparece 300ms var(--ease-out) calc(var(--bv-llega) - 150ms) both;
+  }
+
+  .bienvenida ~ .barra .barra-capsula {
+    animation: bienvenida-recibe var(--t-entrada) var(--ease-out) calc(var(--bv-llega) - 100ms) both;
   }
 }
 
-@keyframes bienvenida-se-va {
-  to {
+@media screen and (prefers-reduced-motion: no-preference) and (min-width: 560px) {
+  :root {
+    --bv-k: 2.4;
+  }
+}
+
+@keyframes bienvenida-encima {
+  from {
+    z-index: 2;
+  }
+}
+
+@keyframes bienvenida-texto {
+  from {
+    opacity: 0;
+    translate: 0 12px;
+  }
+}
+
+@keyframes bienvenida-video {
+  from {
+    translate: 0 70lvh;
+  }
+}
+
+@keyframes bienvenida-x {
+  from {
+    translate: calc(50vw - var(--orilla) - var(--bv-ancho) / 2) -50%;
+  }
+}
+
+@keyframes bienvenida-y {
+  from {
+    translate: 0 calc(50svh - var(--barra-alto) / 2);
+  }
+}
+
+@keyframes bienvenida-escala {
+  from {
+    scale: var(--bv-k);
+  }
+}
+
+@keyframes bienvenida-aparece {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes bienvenida-recibe {
+  from {
     opacity: 0;
     visibility: hidden;
+    translate: 0 calc(-50% + 8px);
   }
-}
-
-/* Posicionado para el lienzo donde el logotipo se escribe (ola.js). */
-.bienvenida-marca {
-  position: relative;
-}
-
-.bienvenida-logotipo {
-  display: block;
-  width: min(76vw, 440px);
-  height: auto;
 }

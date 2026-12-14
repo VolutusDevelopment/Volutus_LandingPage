@@ -1193,7 +1193,7 @@ function pintar(escena, ahora, conAire = true) {
   const t = (ahora - inicio) / 1000
   const quieta = fija(escena)
   if (escena.aire && !quieta && conAire) simular(escena)
-  // El atardecer: el sol donde lo dejó el scroll (ver `ponerse`).
+  // El atardecer: el sol donde lo dejó el scroll (ver `seguir`).
   const sol = escena.atardecer && ATARDECER.sol(escena.ocaso.x)
   if (escena.grabada && !quieta && (escena.cuadro || escena.grabacion)) desempacar(escena, t)
   else calcular(escena, ahora, t, quieta, sol)
@@ -1414,35 +1414,31 @@ function paso(ahora) {
 
 // La cámara de la portada da un paso tras el scroll (`arrastrar`, lib/resorte.js)
 // hasta `ahora`, y se vuelve a encuadrar. Entre servicios va como un resorte
-// (`RESORTE`), que no se pasa al llegar a la portada ni al último servicio.
-// Devuelve si se movió: ya quieta en su sitio, no. Un paso nunca cuenta más
-// de 0.1 s, como el tiempo de la nube.
+// (`RESORTE`), que no se pasa al llegar a la portada ni al último servicio. En
+// la bienvenida, además, baja la cabeza con su propio resorte (`mirada`). En
+// el atardecer lo que se mueve es el sol. Devuelve si se movió: ya quieta en
+// su sitio, no. Un paso nunca cuenta más de 0.1 s, como el tiempo de la nube.
 function seguir(escena, ahora) {
-  if (escena.ocaso) return ponerse(escena, ahora)
-  const { grua } = escena
-  if (!grua || (grua.x === grua.meta && grua.v === 0)) return false
-  const dt = Math.min((ahora - (grua.cuando ?? ahora)) / 1000, 0.1)
-  const enMedio = grua.meta > 0 && grua.meta < 1
-  const paso = arrastrar(grua, grua.meta, dt, RESORTE.arrastre, enMedio ? RESORTE.amortiguacion : 1)
-  Object.assign(grua, paso, { cuando: ahora })
-  if (Math.abs(grua.x - grua.meta) < 1e-5 && Math.abs(grua.v) < 1e-4) {
-    Object.assign(grua, { x: grua.meta, v: 0, cuando: undefined })
-  }
+  // El sol del atardecer, con el resorte de siempre (`arrastrar`).
+  if (escena.ocaso) return avanzar(escena.ocaso, ahora)
+  const { grua, mirada } = escena
+  const enMedio = grua && grua.meta > 0 && grua.meta < 1
+  const baja = avanzar(grua, ahora, RESORTE.arrastre, enMedio ? RESORTE.amortiguacion : 1)
+  const mira = avanzar(mirada, ahora, mirada?.arrastre, mirada?.amortiguacion)
+  if (!baja && !mira) return false
   if (escena.ultimos.medir) enfocar(escena, escena.ultimos.medir)
   return true
 }
 
-// El sol del atardecer da un paso tras el scroll, con el mismo resorte que la
-// cámara de la portada (`arrastrar`). Devuelve si se movió.
-function ponerse(escena, ahora) {
-  const { ocaso } = escena
-  if (ocaso.x === ocaso.meta && ocaso.v === 0) {
-    ocaso.cuando = undefined
-    return false
+// Un paso de `cuerpo` hacia su `meta` hasta `ahora` (`arrastrar`). Devuelve si
+// se movió: ya quieto en su sitio, no.
+function avanzar(cuerpo, ahora, arrastre, amortiguacion) {
+  if (!cuerpo || (cuerpo.x === cuerpo.meta && cuerpo.v === 0)) return false
+  const dt = Math.min((ahora - (cuerpo.cuando ?? ahora)) / 1000, 0.1)
+  Object.assign(cuerpo, arrastrar(cuerpo, cuerpo.meta, dt, arrastre, amortiguacion), { cuando: ahora })
+  if (Math.abs(cuerpo.x - cuerpo.meta) < 1e-5 && Math.abs(cuerpo.v) < 1e-4) {
+    Object.assign(cuerpo, { x: cuerpo.meta, v: 0, cuando: undefined })
   }
-  const dt = Math.min((ahora - (ocaso.cuando ?? ahora)) / 1000, 0.1)
-  Object.assign(ocaso, arrastrar(ocaso, ocaso.meta, dt), { cuando: ahora })
-  if (Math.abs(ocaso.x - ocaso.meta) < 1e-5 && Math.abs(ocaso.v) < 1e-4) Object.assign(ocaso, { x: ocaso.meta, v: 0 })
   return true
 }
 
@@ -1455,10 +1451,12 @@ function avisarArriba(escena) {
 }
 
 // La cámara de la nube: la de su página o, en la portada al bajar, la de la
-// grúa en ese punto (ver `bajar` en lib/volutus.js).
+// grúa en ese punto (ver `bajar` en lib/volutus.js). En la bienvenida del
+// home, además, con la cabeza levantada `mirada` grados.
 function enfocar(escena, { ancho, alto, densidad }) {
-  const { grua } = escena
-  const vista = grua ? bajar(grua.x, ancho, alto) : escena.perspectiva
+  const { grua, mirada } = escena
+  let vista = grua ? bajar(grua.x, ancho, alto) : escena.perspectiva
+  if (grua && mirada?.x) vista = { ...vista, cabeceo: vista.cabeceo + mirada.x }
   const encuadre = encuadrar(vista, ancho, alto)
   Object.assign(escena, { encuadre, lapso: lapso(encuadre.focal, densidad) })
   fijar(escena, (gl, u) => {
@@ -1582,11 +1580,12 @@ onmessage = ({ data }) => {
     // Al volver a verse, la cámara sigue desde donde quedó, sin contar lo que
     // estuvo parada (ver `seguir`). Igual el sol del atardecer.
     if (escena.grua) escena.grua.cuando = undefined
+    if (escena.mirada) escena.mirada.cuando = undefined
     if (escena.ocaso) escena.ocaso.cuando = undefined
   }
   // El atardecer: dónde va el sol (`sol`, de 0 a 3, ver `ponerSol` en
   // nubes.js). La primera vez, y en una escena fija, va ahí de una; después,
-  // tras el scroll (`ponerse`).
+  // tras el scroll (`seguir`).
   if (escena?.ocaso && data.tipo === 'ocaso') {
     const { ocaso } = escena
     ocaso.meta = data.sol
@@ -1602,6 +1601,15 @@ onmessage = ({ data }) => {
       escena.grua = { x: data.t, v: 0, meta: data.t }
       if (escena.programas && escena.ultimos.medir) enfocar(escena, escena.ultimos.medir)
     }
+  }
+  // La bienvenida del home: cuántos grados más arriba mira la cámara de la
+  // portada y con qué resorte baja la cabeza (ver `mirarDesdeArriba` en
+  // nubes.js). La primera vez va ahí de una; después la sigue (`seguir`).
+  if (escena && data.tipo === 'mirada') {
+    const { grados, arrastre, amortiguacion } = data
+    if (escena.mirada) Object.assign(escena.mirada, { meta: grados, arrastre, amortiguacion })
+    else escena.mirada = { x: grados, v: 0, meta: grados, arrastre, amortiguacion }
+    if (escena.programas && escena.ultimos.medir) enfocar(escena, escena.ultimos.medir)
   }
   // Sale en la mitad izquierda mirando a la derecha: ahí su primer globo cabe,
   // y lo dice apenas sale a flote: el primero de la ronda. `desde` es cuándo

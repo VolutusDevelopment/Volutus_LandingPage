@@ -1,22 +1,8 @@
-import { Logotipo, OlaLienzo } from './Marca.jsx'
-
 /**
- * La bienvenida del home, una carga de 4 s: el cielo de la portada con el
- * logotipo, que se escribe como el de la barra y después, hasta que la
- * bienvenida se va, deja pasar los colores por la ola y no por las letras
- * (ola.js).
- *
- * La sostiene y la retira el CSS (Bienvenida.css): a los 4 s ya no está,
- * llegue o no el JavaScript. Es decorativa: el contenido está debajo desde el
- * primer pintado, y lectores de pantalla y buscadores lo leen sin esperarla.
+ * La marca de la bienvenida del home (Bienvenida.css): no se ve. Desde ella
+ * el CSS alcanza la barra y la portada, y el script de la nube sabe que hay
+ * que empezar mirando el cielo (nubes.js).
  */
 export default function Bienvenida() {
-  return (
-    <div className="bienvenida" aria-hidden="true">
-      <span className="bienvenida-marca">
-        <Logotipo className="bienvenida-logotipo" />
-        <OlaLienzo repite />
-      </span>
-    </div>
-  )
+  return <div className="bienvenida" aria-hidden="true" />
 }

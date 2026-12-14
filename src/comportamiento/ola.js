@@ -16,9 +16,8 @@
 // /nosotros (lib/chicle.js).
 //
 // Con el ratón encima la ola no se borra ni toca las letras: los colores pasan
-// por ella en cascada, de la cola a la punta, la línea de arriba primero. En la
-// bienvenida del home (`data-repite`, Bienvenida.jsx) pasan una vez tras otra,
-// sin ratón, hasta que la bienvenida sale del documento.
+// por ella en cascada, de la cola a la punta, la línea de arriba primero. Al
+// terminar de escribirse, la caja avisa con `escrito` (bienvenida.js).
 //
 // Cada línea se pinta de un solo trazo, del color de la ola quieta, y el
 // chicle se tiñe encima (`source-atop`): el color no engruesa el borde, y el
@@ -177,7 +176,6 @@ function montar(lienzo) {
   // La primera vez el logotipo se escribe; después, con el ratón encima,
   // pasan los colores.
   let modo = 'barre'
-  const repite = 'repite' in lienzo.dataset
   let barrido = []
   let corriendo = false
 
@@ -189,7 +187,10 @@ function montar(lienzo) {
   // barre, el lienzo se estira hasta el borde izquierdo de la pantalla, de
   // donde salen las líneas.
   function medir() {
-    const izquierda = modo === 'barre' ? Math.max(caja.getBoundingClientRect().left, 0) : 0
+    // En la bienvenida la caja va escalada (Bienvenida.css): el estiramiento
+    // se mide en la pantalla y se aplica sin la escala.
+    const enPantalla = caja.getBoundingClientRect()
+    const izquierda = modo === 'barre' ? Math.max(enPantalla.left, 0) / (enPantalla.width / caja.offsetWidth) : 0
     lienzo.style.left = `${-izquierda}px`
     lienzo.style.width = `calc(100% + ${izquierda}px)`
     const densidad = Math.min(devicePixelRatio, 3)
@@ -214,11 +215,10 @@ function montar(lienzo) {
 
   function terminar() {
     corriendo = false
+    if (modo === 'barre') caja.dispatchEvent(new Event('escrito'))
     modo = 'pasa'
     caja.classList.remove('trazando', 'barriendo')
     limpiar()
-    // Con movimiento reducido `correr` termina sin empezar: no se repite.
-    if (repite && lienzo.isConnected && !quieto()) correr()
   }
 
   function correr() {
