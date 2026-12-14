@@ -1,7 +1,8 @@
 // El cierre de /nosotros (Nosotros.jsx): tres líneas blancas, una por color de
 // la ola, que entran desde el borde de la pantalla, bajan junto a los colores
 // y escriben el logotipo: cruzan la palabra, las letras aparecen a su paso, y
-// se enrollan en la ola de la S. Es la página sin pie: el logotipo la firma.
+// se enrollan en la ola de la S. Es el logotipo del pie, que en /nosotros no
+// lleva el suyo: el contacto, los enlaces y el mar vienen debajo.
 //
 // La geometría sale del logotipo y de nada más (lib/logotipo.js): las líneas
 // van a la altura de las tres de su ola y siempre a 8 de su rejilla una de la
@@ -270,8 +271,7 @@ function montar(escena) {
     requestAnimationFrame(cuadro)
   }
 
-  // Entera a la vista, o llenando la pantalla si es más alta. Es el final de
-  // la página: no siempre alcanza a quedar centrada.
+  // Entera a la vista, o llenando la pantalla si es más alta.
   function mirar() {
     if (estado !== 'quieta' || !medida) return
     const r = escena.getBoundingClientRect()

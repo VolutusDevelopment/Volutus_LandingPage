@@ -17,7 +17,7 @@ import { COLORES_DE_LA_OLA } from '../lib/chicle.js'
  * escena se recorta en una lámina que queda sobre el título de la sección
  * siguiente y se va con el texto, con el sol quieto y la parvada adentro. Después baja por el
  * blanco y termina en la caída, con el cierre (ver `cierre` en Pagina.jsx), que
- * firma con el logotipo en vez del pie. La nube es el tema del resto de la página, porque Volutus
+ * firma con el logotipo del pie, escrito por las tres líneas. La nube es el tema del resto de la página, porque Volutus
  * es su nombre.
  *
  * Todo lo que dice se puede comprobar (DESIGN-BRIEF §3). Lo que viene de
@@ -266,8 +266,8 @@ function Cita({ fuente }) {
 }
 
 /**
- * El cierre, en la caída, y el final de la página, que no lleva pie: los tres
- * colores de la ola y el logotipo, en blanco sobre el cielo. Cada color es
+ * El cierre, en la caída: los tres colores de la ola y el logotipo, que es el
+ * del pie, en blanco sobre el cielo. El pie viene debajo, sin el suyo. Cada color es
  * dueño de una línea, que entra desde el borde de la pantalla, baja junto a
  * ellos y escribe el logotipo (src/comportamiento/lineas.js). El SVG es el
  * logotipo quieto, que queda sin JavaScript y al imprimir. Sin `entra`: el
@@ -305,7 +305,7 @@ function Cierre() {
 
 export default function Nosotros() {
   return (
-    <Pagina ruta="/nosotros" className="nosotros" cierre={<Cierre />} pie={false}>
+    <Pagina ruta="/nosotros" className="nosotros" cierre={<Cierre />} logotipoDelPie={false}>
       {/* El atardecer va en su telón, fijo mientras dura la sección: arriba el
           titular, en el cielo, y después las tarjetas, sobre el mar. El sol
           baja del día mientras pasan los socios y toca el mar con la escena

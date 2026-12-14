@@ -23,7 +23,8 @@ import Pie from './Pie.jsx'
  * de la barra lleva a él y no al de la portada.
  *
  * `pie` en falso lo quita: las páginas de error son una sola pantalla, sin
- * caída que recorrer, y /nosotros cierra con su propio logotipo.
+ * caída que recorrer. `logotipoDelPie` en falso deja el pie sin su logotipo,
+ * cuando el cierre ya lo lleva (/nosotros).
  *
  * `pieDeDia` pone el pie de la home, con su degradado, aunque no haya cierre.
  *
@@ -39,6 +40,7 @@ export default function Pagina({
   contactoAqui = false,
   className,
   pie = true,
+  logotipoDelPie = true,
   pieDeDia = false,
   cierre,
   children,
@@ -59,7 +61,7 @@ export default function Pagina({
       {cierre || pieDeDia ? (
         <div className="caida">
           {cierre}
-          {pie && <Pie dia />}
+          {pie && <Pie dia logotipo={logotipoDelPie} />}
         </div>
       ) : (
         pie && <Pie />
