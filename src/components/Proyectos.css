@@ -119,18 +119,18 @@
   color: var(--texto-suave);
 }
 
-/* Los tres botones de la ventana, de un solo elemento. */
+/* El semáforo de Safari, de un solo elemento: cerrar, minimizar y ampliar, en
+   las proporciones de macOS (12 px cada 20, aquí 8 cada 13). */
 .vitrina-direccion i {
   position: absolute;
   left: 10px;
   top: 50%;
-  width: 7px;
-  height: 7px;
-  margin-top: -3.5px;
+  width: 8px;
+  height: 8px;
+  margin-top: -4px;
   border-radius: 50%;
-  background: currentColor;
-  box-shadow: 11px 0 currentColor, 22px 0 currentColor;
-  opacity: 0.55;
+  background: #ff5f57;
+  box-shadow: 13px 0 #febc2e, 26px 0 #28c840;
 }
 
 .vitrina-pantalla {
