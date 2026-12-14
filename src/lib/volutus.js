@@ -184,76 +184,29 @@ function recorrido(t, largos) {
   return (i - 1 + (t - largos[i - 1]) / (largos[i] - largos[i - 1])) / TRAMOS
 }
 
-// La `vista` encuadrada para un marco de `marco.ancho` × `marco.alto` px
-// puesto en `marco.x`, `marco.y` de un lienzo de `ancho` × `alto`: lo que cae
-// en el marco es lo que vería un lienzo de su medida. La misma focal que la
-// de ese lienzo, con el punto al que mira corrido al marco.
-function enMarco(vista, ancho, alto, marco) {
-  const medida = (a, b) => Math.max(b, a / (vista.cubre ?? Infinity))
-  const lienzo = medida(ancho, alto)
-  const chico = medida(marco.ancho, marco.alto)
-  const rumbo = marco.ancho > marco.alto ? (vista.apaisado ?? vista.rumbo) : vista.rumbo
-  const campo = (2 * Math.atan((lienzo / chico) * Math.tan(grados(vista.campo) / 2)) * 180) / Math.PI
-  return {
-    ...vista,
-    rumbo,
-    apaisado: rumbo,
-    campo,
-    centro: [(marco.x + vista.centro[0] * chico) / lienzo, (marco.y + vista.centro[1] * marco.alto) / alto],
-    medio: 0,
-  }
-}
-
-// La apertura, a `k` de 0 a 1: del final de la grúa, la cámara vuelve a
-// subir y a alejarse hasta mirar el rollo a lo largo como en la portada
-// (`aire`), allí donde la dejó el travelling: entra enorme por la izquierda y
-// se pierde en el horizonte. Queda a la altura de la cima, nunca sobre ella.
-// Con `marco`, la vitrina donde cae la nube, la portada queda encuadrada en
-// él (`enMarco`): la vitrina es la portada en chico.
-function abrir(k, ancho, alto, marco) {
-  const desde = grua(1)
-  const portada = { ...grua(0), ojo: [desde.ojo[0], ...VISTAS.aire.ojo.slice(1)] }
-  const hasta = marco ? enMarco(portada, ancho, alto, marco) : portada
-  const s = suave(k, 0, 1)
-  const mezclar = (clave) => entre(desde[clave], hasta[clave], s)
-  return {
-    ...desde,
-    ojo: desde.ojo.map((eje, i) => entre(eje, hasta.ojo[i], s)),
-    rumbo: mezclar('rumbo'),
-    apaisado: mezclar('apaisado'),
-    cabeceo: mezclar('cabeceo'),
-    campo: mezclar('campo'),
-    centro: desde.centro.map((eje, i) => entre(eje, hasta.centro[i], s)),
-    medio: mezclar('medio'),
-  }
-}
-
 /**
  * La cámara de la portada a `t` del scroll (`recorrer` en nubes.js), en un
- * lienzo de `ancho` × `alto`. De 0 a 1, la grúa (`grua`), de la portada al
- * último servicio; de 1 a 2, la apertura (`abrir`), en el salto en que la
- * nube cae en la vitrina de Proyectos (`marco`). Nunca sube sobre la nube: se la mira
- * siempre desde abajo. La grúa va pareja con el scroll en lo que se ve: cada
- * píxel corre la nube lo mismo en la pantalla, del primer servicio al último
- * (`medirCamino`).
+ * lienzo de `ancho` × `alto`: la grúa (`grua`), de la portada en 0 al último
+ * servicio en 1, donde se queda, también en Proyectos. Nunca sube sobre la
+ * nube: se la mira siempre desde abajo. La grúa va pareja con el scroll en lo
+ * que se ve: cada píxel corre la nube lo mismo en la pantalla, del primer
+ * servicio al último (`medirCamino`).
  */
-export function bajar(t, ancho, alto, marco) {
-  if (t > 1) return abrir(Math.min(t - 1, 1), ancho, alto, marco)
+export function bajar(t, ancho, alto) {
   const proporcion = (ancho / alto).toFixed(3)
   if (medido.proporcion !== proporcion) medido = { proporcion, largos: medirCamino(ancho / alto) }
   return grua(recorrido(t, medido.largos))
 }
 
-// Lo que la cámara de la portada va detrás del scroll en la apertura, en s
-// (ver `arrastrar` en lib/resorte.js): el salto a Proyectos dura medio
-// segundo, y la cámara se abre despacio después de él.
-export const APERTURA = 0.8
-
-// Entre servicios la cámara va como un resorte: un cuarto de segundo detrás
-// del encaje, se pasa un poco del servicio y vuelve (ver `arrastrar`). Al
-// llegar a la portada no se pasa: más arriba el camino se acaba y frenaría
-// en seco.
-export const RESORTE = { arrastre: 0.25, amortiguacion: 0.65 }
+// Entre servicios la cámara va como un resorte: 0,65 s detrás del encaje, se
+// pasa un poco del servicio y vuelve (ver `arrastrar`). En los extremos, la
+// portada y el último servicio, no se pasa: ahí el camino se acaba y frenaría
+// en seco. Está medido para tres paradas, cada una un tercio del camino: con
+// los mismos 0,25 s / 0,65 de cuando eran ocho, cada encaje movía la cámara
+// casi el triple de rápido y rebotaba el triple. Así va a la velocidad de
+// entonces y rebota lo mismo en la pantalla. Si cambia el número de paradas,
+// hay que volver a escalarlo.
+export const RESORTE = { arrastre: 0.65, amortiguacion: 0.76 }
 
 const grados = (g) => (g * Math.PI) / 180
 const punto = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2]
