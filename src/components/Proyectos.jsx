@@ -99,6 +99,27 @@ function Enlaces({ proyecto }) {
   )
 }
 
+/** Las fotos sin fondo que van sobre la tarjeta. Son adorno. */
+function Recortes({ proyecto }) {
+  return proyecto.recortes.map(({ id, ancho, alto, chica }) => {
+    const archivo = `/image/proyectos/${proyecto.id}-${id}`
+    return (
+      <img
+        key={id}
+        className={`recorte recorte-${id}`}
+        src={`${archivo}-chica.webp`}
+        srcSet={`${archivo}-chica.webp ${chica}w, ${archivo}-grande.webp ${ancho}w`}
+        sizes={`(min-width: 1280px) ${Math.round(ancho / 3)}px, ${chica / 3}px`}
+        width={ancho}
+        height={alto}
+        alt=""
+        loading="lazy"
+        decoding="async"
+      />
+    )
+  })
+}
+
 function Obra({ proyecto }) {
   const { id, zona = 'plano', captura } = proyecto
   return (
@@ -115,6 +136,7 @@ function Obra({ proyecto }) {
         <p className="obra-resumen">{proyecto.resumen}</p>
         <Enlaces proyecto={proyecto} />
       </div>
+      {proyecto.recortes && <Recortes proyecto={proyecto} />}
     </li>
   )
 }

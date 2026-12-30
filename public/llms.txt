@@ -44,6 +44,10 @@ Los proyectos tienen un sitio o repositorio público. Los logros individuales se
   miles de personas usándolo: quién no logra qué, en qué paso y por qué. En
   línea en https://statfish.volutus.cl y código en
   https://github.com/DiegoPyLL/statfish
+- Afectados Mapocho: reúne a las personas afectadas por la contaminación del
+  río Mapocho, con un mapa de la cuenca, las noticias del caso con su fuente y
+  la fauna y la flora registradas junto al río. En línea en
+  https://afectadosmapocho.cl
 - Desafío de ciberseguridad: primer lugar de Rodrigo en Cisco CyberGames
   Americas 2026, frente a más de 1.000 estudiantes de 21 países. Publicación:
   https://www.linkedin.com/feed/update/urn:li:activity:7479866884285460481/

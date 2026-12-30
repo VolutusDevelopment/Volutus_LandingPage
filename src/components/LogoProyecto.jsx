@@ -46,6 +46,13 @@ const SIMBOLOS = {
       </span>
     </span>
   ),
+  // El anillo con el nivel del agua, de su favicon.svg.
+  mapocho: (
+    <svg viewBox="0 0 32 32" focusable="false">
+      <circle cx="16" cy="16" r="14" fill="none" stroke="#6b4423" strokeWidth="3" />
+      <path d="M5.55 17q2.613-4.5 5.225 0t5.225 0t5.225 0t5.225 0A10.5 10.5 0 0 1 5.55 17Z" fill="#e0a100" />
+    </svg>
+  ),
   // Óscar, del sitio de Statfish (foto de Daniel Franco, licencia de Pexels).
   statfish: <img src="/image/proyectos/statfish-logo.webp" width="132" height="74" alt="" loading="lazy" decoding="async" />,
 }

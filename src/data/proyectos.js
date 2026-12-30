@@ -19,7 +19,8 @@
  * imagen de la tarjeta, en 16:9 o cerca, y `video`, el recorrido que corre
  * sobre ella, que es su primer cuadro. `tipo` dice en pocas palabras qué es
  * el producto, bajo su nombre. La de fondo claro lleva `zona: 'cielo'`, que es como la barra sabe
- * escribir oscuro sobre ella (barra.js).
+ * escribir oscuro sobre ella (barra.js). `recortes` son fotos sin fondo que van
+ * sobre la tarjeta; dónde va cada una está en Proyectos.css.
  *
  * `credencial.corto` es el nombre en la tabla de honor del podio, en letra
  * pixel: cabe en una línea del teléfono con unos 18 caracteres.
@@ -33,6 +34,8 @@
  *   responde y el repositorio es público, ya en la organización.
  * - Statfish (verificado el 2026-12-11) también: el sitio responde y el
  *   repositorio es público, en la cuenta personal.
+ * - `VolutusDevelopment/afectadosmapocho.cl` (verificado el 2026-12-29) es
+ *   PRIVADO: entra por su sitio, que responde.
  * - El traspaso de repositorios a la organización (decisión 13 del registro)
  *   NO se ha hecho del todo: el de la hackathon y Statfish siguen en la cuenta
  *   personal.
@@ -111,6 +114,39 @@ export const PROYECTOS = [
       alto: 720,
       alt: 'La portada de Statfish: el titular «Simula miles de usuarios desde tu código, en una tanda.» junto a Óscar, un pez óscar naranja y perla, sobre negro.',
     },
+  },
+
+  {
+    id: 'mapocho',
+    nombre: 'Afectados Mapocho',
+    tipo: 'Registro de afectados',
+    zona: 'cielo',
+    // El blanco de su ícono en el teléfono (apple-touch-icon.png).
+    fondoIcono: '#ffffff',
+    resumen:
+      'afectadosmapocho.cl reúne a los afectados por la contaminación del río Mapocho, con el mapa del caso, sus noticias y la fauna y flora del río.',
+    sitio: 'https://afectadosmapocho.cl',
+    // El recorrido del sitio (29-12-2026): la portada, el vuelo hasta el mapa,
+    // el pie, y las páginas de fauna y de flora.
+    video: '/image/proyectos/mapocho-recorrido.mp4',
+    captura: {
+      src: '/image/proyectos/mapocho-1280.webp',
+      srcSet: '/image/proyectos/mapocho-760.webp 760w, /image/proyectos/mapocho-1280.webp 1280w',
+      ancho: 1280,
+      alto: 720,
+      alt: 'La portada de afectadosmapocho.cl: el titular «¿Le afecta o afectará la contaminación del río Mapocho?» sobre el río, con una garza, dos patos y la cordillera al fondo.',
+    },
+    // Especies que muestra el sitio; la garza es la de su portada. Todas las
+    // fotos son CC0, de iNaturalist: /photos/681918346, 256632827, 258416630,
+    // 260709369 y 330644368, en este orden. Cada una va en dos archivos, tres
+    // veces más anchos de lo que se ven: `chica` hasta L y `ancho` en XL.
+    recortes: [
+      { id: 'garza', ancho: 1018, alto: 1202, chica: 330 },
+      { id: 'picaflor', ancho: 578, alto: 783, chica: 240 },
+      { id: 'carmelita', ancho: 774, alto: 244, chica: 390 },
+      { id: 'chilca', ancho: 780, alto: 861, chica: 330 },
+      { id: 'liuto', ancho: 555, alto: 641, chica: 270 },
+    ],
   },
 
   {

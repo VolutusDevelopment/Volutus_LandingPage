@@ -4,7 +4,8 @@
  * Todas con la misma forma: el escenario con el producto en su ventana, el
  * nombre, qué es, el resumen y los enlaces, que bajan al pie para quedar
  * alineados entre tarjetas. En S van una bajo otra; en M y L, una por fila con
- * el escenario a la izquierda; desde 1280 px, tres en fila.
+ * el escenario a la izquierda; desde 1280 px, tres en fila y, debajo, la de
+ * Afectados Mapocho a lo ancho, con sus animales y flores a los lados.
  *
  * Lo que las hace únicas es su marca: sus colores (los de la zona con otro
  * valor), la letra de su nombre y el motivo de su escenario, dibujado solo con
@@ -330,6 +331,29 @@
   font-size: 1.6rem;
 }
 
+/* Afectados Mapocho: el cielo de su portada, uno solo en toda la tarjeta, que
+   se aclara hacia el horizonte. Su motivo son sus animales y flores, que van
+   por los bordes (ver «los recortes»). */
+.obra-mapocho {
+  --fondo: #87b0ec;
+  --superficie: #e4eff6;
+  --texto: #111113;
+  --texto-suave: #1b2733;
+  --linea: #e4eff6;
+  --accion: #063a57;
+  --accion-hover: #063a57;
+  --foco: #063a57;
+  --escenario: none;
+  background: linear-gradient(var(--fondo) 25%, #c4d9f5);
+}
+
+/* La letra de su sitio es la del sistema. */
+.obra-mapocho h3 {
+  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  font-weight: 600;
+  letter-spacing: -0.03em;
+}
+
 /* ---- de M a L, una por fila; desde 1280, tres en fila ---- */
 @media (min-width: 640px) and (max-width: 1279px) {
   .obra {
@@ -358,6 +382,181 @@
   .obras {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
+}
+
+/* ---- los recortes ----
+ *
+ * Los animales y las flores de Afectados Mapocho, sin fondo. Hasta L van dentro
+ * de la tarjeta, sobre su ventana y junto al enlace, sin sumarle alto. En XL la
+ * tarjeta va sola en su fila y más angosta, y ellos se salen por los costados:
+ * por eso ahí no recorta. No reciben el puntero: toda la tarjeta sigue siendo
+ * el enlace. */
+.recorte {
+  position: absolute;
+  z-index: 1;
+  width: auto;
+  height: var(--alto);
+  max-width: none;
+  pointer-events: none;
+}
+
+/* La garza, el picaflor y el pez se ubican sobre el escenario, que en S mide
+   `--fondo-escenario` de alto: sale del ancho de la pantalla. */
+.obra-mapocho {
+  --fondo-escenario: calc(51vw - 1rem);
+}
+
+.recorte-garza {
+  --alto: 4.25rem;
+  top: calc(var(--fondo-escenario) - 4rem);
+  left: 0.75rem;
+}
+
+.recorte-picaflor {
+  --alto: 4.5rem;
+  top: 0.5rem;
+  right: 0.75rem;
+}
+
+.recorte-carmelita {
+  --alto: 2rem;
+  top: calc(var(--fondo-escenario) - 1.4rem);
+  right: 0.75rem;
+}
+
+.recorte-chilca {
+  --alto: 6rem;
+  right: 1rem;
+  bottom: 0;
+}
+
+.recorte-liuto {
+  display: none;
+}
+
+@media (min-width: 640px) and (max-width: 1279px) {
+  .obra-mapocho .vitrina {
+    align-items: flex-start;
+  }
+
+  .recorte-garza {
+    --alto: 8rem;
+    top: auto;
+    bottom: 0.25rem;
+    left: 0.5rem;
+  }
+
+  .recorte-picaflor {
+    --alto: 5.5rem;
+    right: calc(50% + 0.5rem);
+  }
+
+  .recorte-carmelita {
+    --alto: 2.6rem;
+    top: auto;
+    right: calc(50% + 1rem);
+    bottom: 0.5rem;
+  }
+
+  .recorte-chilca {
+    --alto: 7.5rem;
+  }
+}
+
+@media (min-width: 1280px) {
+  .obra-mapocho {
+    grid-column: 1 / -1;
+    flex-direction: row;
+    min-height: 24rem;
+    margin: var(--e-12) 8% var(--e-6);
+    overflow: visible;
+  }
+
+  .obra-mapocho .vitrina {
+    flex: 0 0 59%;
+    padding: var(--e-8) var(--e-4) 0 14%;
+  }
+
+  .obra-mapocho .obra-texto {
+    justify-content: center;
+    padding: var(--e-8) 11% var(--e-8) var(--e-8);
+  }
+
+  .obra-mapocho .obra-enlaces {
+    margin-top: 0;
+  }
+
+  .recorte-garza {
+    --alto: 25rem;
+    top: auto;
+    bottom: -1rem;
+    left: -11%;
+  }
+
+  .recorte-picaflor {
+    --alto: 15rem;
+    top: -4rem;
+    right: -8%;
+  }
+
+  .recorte-carmelita {
+    --alto: 4.2rem;
+    top: auto;
+    right: auto;
+    bottom: -1.2rem;
+    left: 48%;
+  }
+
+  .recorte-chilca {
+    --alto: 17rem;
+    right: -6%;
+  }
+
+  .recorte-liuto {
+    --alto: 11rem;
+    display: block;
+    bottom: -2.5rem;
+    left: -7%;
+  }
+}
+
+/* Las plantas se mecen y el pez nada en su lugar; con el ratón encima, salta. */
+@media (prefers-reduced-motion: no-preference) {
+  .recorte-chilca,
+  .recorte-liuto {
+    transform-origin: 50% 100%;
+    animation: recorte-brisa 5s ease-in-out infinite alternate;
+  }
+
+  .recorte-liuto {
+    animation-duration: 6.5s;
+  }
+
+  .recorte-carmelita {
+    animation: recorte-nado 3s ease-in-out infinite alternate;
+  }
+}
+
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .obra-mapocho:hover .recorte-carmelita {
+    animation: recorte-salto 900ms linear;
+  }
+}
+
+@keyframes recorte-brisa {
+  from { transform: rotate(-1.5deg); }
+  to { transform: rotate(2deg); }
+}
+
+@keyframes recorte-nado {
+  from { transform: translateX(-4px) rotate(-2deg); }
+  to { transform: translateX(4px) rotate(2deg); }
+}
+
+@keyframes recorte-salto {
+  25% { transform: translate(-20px, -63px) rotate(14deg); }
+  50% { transform: translate(-32px, -84px); }
+  75% { transform: translate(-20px, -63px) rotate(-14deg); }
 }
 
 /* ---- la mancha ----
