@@ -73,7 +73,7 @@ export const PROYECTOS = [
     // encima (ver LogoProyecto.jsx).
     fondoIcono: '#141414',
     resumen:
-      'Barrioscopio es compilador de información pública para una zona específica con investigación agentica de noticias,      Barrioscopio junta en un mapa 3D lo que el Estado reparte en una docena de sitios: qué proyectos vienen cerca de tu casa, si han cumplido y cómo cambia tu barrio, con la fuente oficial de cada dato. Funciona en 345 de las 346 comunas de Chile.',
+      'Barrioscopio muestra en un mapa 3D qué proyectos vienen cerca de tu casa y cómo cambia tu barrio, con fuentes oficiales, en 345 comunas.',
     sitio: 'https://barrioscopio.volutus.cl',
     repositorio: 'https://github.com/VolutusDevelopment/Barrioscopio',
     // La app en marcha y en modo oscuro (9-12-2026). En Mejillones: la
@@ -96,7 +96,7 @@ export const PROYECTOS = [
     nombre: 'Statfish',
     tipo: 'Plugin para Claude Code',
     resumen:
-      'Statfish es un plugin de Claude Code que lee el código de tu producto y simula a miles de personas usándolo: quién no logra qué, en qué paso y por qué, con la línea de código que lo causa. Con la misma semilla da siempre las mismas cifras.',
+      'Statfish lee el código de tu producto y simula a miles de personas usándolo: quién se traba, en qué paso y qué línea de código lo causa.',
     sitio: 'https://statfish.volutus.cl',
     repositorio: 'https://github.com/DiegoPyLL/statfish',
     // El recorrido de su sitio en modo oscuro (11-12-2026): de la portada con
