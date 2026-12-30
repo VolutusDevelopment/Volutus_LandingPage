@@ -46,7 +46,8 @@
  *     reducido (`software`, ver `conectar` en nubes-lienzo.js). Sin WebGL, sin
  *     OffscreenCanvas o sin pintor, el lienzo queda transparente y se deja de
  *     escucharlo (`sin-gl`). En todos esos casos, si la escena está grabada,
- *     encima va su video (ver `grabado`), y la página sigue entera.
+ *     encima va su video (ver `grabado`), y la página sigue entera. También si
+ *     el pintor se queda callado (`vigilar`).
  *   - Nada que trabe la página. Cada escena tiene un presupuesto: si un
  *     fotograma suyo pasa de 11 ms (un teléfono), el pintor deja de calcularla.
  *     La grabada la pinta desde su campo grabado, un video que esta página le
@@ -85,6 +86,10 @@ export function rejilla(lienzo) {
   const densidad = Math.min(devicePixelRatio, 3)
   return { lado, celda: Math.max(3, Math.round(lado * densidad)), densidad }
 }
+
+// Cuánto se espera a que una escena a la vista pinte antes de mostrar su
+// respaldo: más de lo que tarda en enlazar (`PLAZO` en nubes-lienzo.js).
+const ESPERA = 4000
 
 // El enlace de cada pato del mar, por lienzo.
 const patos = new Map()
@@ -320,9 +325,22 @@ function montar(pintor, lienzo, id) {
     telon.style.clipPath = `inset(${lados.map((lado) => `${lado * k}px`).join(' ')} round ${radios.join(' ')})`
   }
 
+  // Un pintor puede quedarse callado sin dar un error: el navegador no devuelve
+  // un contexto perdido, o la GPU no responde. En un iPhone la nube y el mar
+  // quedaban en blanco, sin su grabación. Si la escena lleva `ESPERA` ms a la
+  // vista sin pintar, va su respaldo; si después pinta, se quita (`contratar`).
+  let espera
+  function vigilar(activa) {
+    clearTimeout(espera)
+    if (activa) espera = setTimeout(() => lienzo.classList.contains('vivo') || respaldar(lienzo), ESPERA)
+  }
+  signal.addEventListener('abort', () => clearTimeout(espera))
+  lienzo.addEventListener('perdida', () => activar(), { signal })
+
   // El video del campo grabado se reproduce solo mientras la escena se pinta.
   function activar() {
     const activa = visible && !document.hidden
+    vigilar(activa)
     pintor.postMessage({ tipo: 'activa', id, valor: activa })
     reproducir(campos.get(id), activa && !quieto())
   }
@@ -577,6 +595,13 @@ function quitarGrabado(lienzo) {
   grabados.delete(lienzo)
 }
 
+// Lo que se ve de una escena que no se pinta: su grabación o, en el atardecer,
+// que no tiene, su foto, que pone el CSS (`sin-pintar` en Nosotros.css).
+function respaldar(lienzo) {
+  lienzo.parentElement.classList.add('sin-pintar')
+  grabado(lienzo)
+}
+
 // La escena que en vivo no cabe en su presupuesto pasa a su campo grabado
 // (`lenta`, ver `aliviar` en nubes-lienzo.js): un video gris con el tono y la
 // cobertura de cada celda, que el pintor vuelve puntos a la medida de esta
@@ -644,7 +669,7 @@ export default function initNubes() {
         cerca.unobserve(target)
         pendientes.delete(target)
         if (sinPintor) {
-          grabado(target)
+          respaldar(target)
           continue
         }
         pintor ??= contratar()
@@ -675,7 +700,7 @@ export default function initNubes() {
     patos.get(id)?.remove()
     patos.delete(id)
     quitarCampo(id)
-    grabado(lienzos[id])
+    respaldar(lienzos[id])
     if (motivo === 'sin-gpu') sinPintor = true
     if (pintor && !montados.size && (sinPintor || !pendientes.size)) {
       pintor.terminate()
@@ -691,7 +716,7 @@ export default function initNubes() {
       if (data.tipo === 'linea') return document.dispatchEvent(new CustomEvent('nube-linea', { detail: data.luz }))
       // Si el cielo de la portada deja de pintar, la barra ya no sabe qué nube
       // tiene detrás: lo que se ve es la grabación, o nada.
-      if (['software', 'sin-gl'].includes(data.tipo) && lienzos[data.id]?.dataset.recorrido) {
+      if (['software', 'sin-gl', 'perdida'].includes(data.tipo) && lienzos[data.id]?.dataset.recorrido) {
         document.dispatchEvent(new CustomEvent('nube-linea', { detail: null }))
       }
       if (data.tipo === 'sin-gl') return soltar(data.id, data.motivo)
@@ -711,8 +736,13 @@ export default function initNubes() {
         return enlace && seguirPato(enlace, data)
       }
       if (data.tipo === 'arriba') return document.documentElement.style.setProperty('--fondo-de-arriba', data.color)
-      lienzos[data.id].classList.add('vivo')
-      lienzos[data.id].dispatchEvent(new Event('vivo'))
+      const lienzo = lienzos[data.id]
+      lienzo.classList.toggle('vivo', data.tipo === 'vivo')
+      if (data.tipo === 'vivo') {
+        lienzo.parentElement.classList.remove('sin-pintar')
+        if (!quieto() && !porSoftware.has(data.id)) quitarGrabado(lienzo)
+      }
+      lienzo.dispatchEvent(new Event(data.tipo))
     }
     // Si el pintor no llega a cargar (la red, una extensión que lo bloquea), no
     // hay quién pinte: los lienzos quedan como sin GPU.

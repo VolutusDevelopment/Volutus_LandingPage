@@ -588,8 +588,11 @@ void main() {
   gl_FragColor = vec4(movio, min(seco, 1.0), 1.0);
 }`
 
-// `requestAnimationFrame` dentro de un worker es reciente; sin él, un reloj.
-const cuadro = self.requestAnimationFrame ?? ((f) => setTimeout(() => f(performance.now()), 16))
+// `requestAnimationFrame` dentro de un worker es reciente, y un navegador puede
+// tenerlo y no llamarlo nunca: se parte con un reloj, y se cambia a él cuando
+// responde.
+let cuadro = (f) => setTimeout(() => f(performance.now()), 16)
+self.requestAnimationFrame?.(() => (cuadro = self.requestAnimationFrame))
 
 // Lo que `failIfMajorPerformanceCaveat` deja pasar y dibuja igual de lento (ver
 // `conectar`): el dibujo por software de Windows sin driver de video (WARP,
@@ -645,6 +648,9 @@ const UNIFORMS_DEL_AIRE = ['malla', 'dt', 'uno', 'dos', 'tres', 'tramo', 'empuje
 // primera visita nada se movía hasta que terminaba. Con
 // `KHR_parallel_shader_compile` el navegador enlaza aparte y `listo` pregunta
 // sin esperar; sin ella, `listo` dice que sí y `terminar` espera, como antes.
+// Igual si pasa `PLAZO` ms sin que el navegador avise que terminó: preguntando
+// para siempre, la escena quedaba en blanco sin un error.
+const PLAZO = 2500
 function pedir(gl, fragmentos) {
   const programa = gl.createProgram()
   for (const [tipo, fuente] of [
@@ -661,7 +667,8 @@ function pedir(gl, fragmentos) {
   return programa
 }
 
-const listo = ({ gl, paralelo }, programa) => !paralelo || gl.getProgramParameter(programa, paralelo.COMPLETION_STATUS_KHR)
+const listo = ({ gl, paralelo, encargada }, programa) =>
+  !paralelo || performance.now() - encargada > PLAZO || gl.getProgramParameter(programa, paralelo.COMPLETION_STATUS_KHR)
 
 function terminar(gl, programa, uniforms = UNIFORMS) {
   if (!gl.getProgramParameter(programa, gl.LINK_STATUS)) return null
@@ -806,6 +813,7 @@ function encargar(escena) {
   // conserva las de antes, y preguntar con la vieja no respondía nunca.
   escena.paralelo = gl.getExtension('KHR_parallel_shader_compile')
   escena.programas = null
+  escena.encargada = performance.now()
   if (atardecer) {
     escena.pedidos = { principales: [pedir(gl, ATARDECER.CAMPO), pedir(gl, ATARDECER.TRAMA)], aire: null }
     return
@@ -944,13 +952,17 @@ function conectar(escena, lienzo) {
   // driver. Solo los devuelve si se le pide (`preventDefault`), y vacíos: se
   // piden de nuevo los programas y, al armarse, se le repite lo último que dijo
   // la página. Sin esto, la nube y el mar quedaban en blanco hasta recargar.
-  // Mientras no vuelve no se pinta, y el enlace del pato se oculta. Se escucha
+  // Mientras no vuelve no se pinta, el enlace del pato se oculta y la página
+  // sabe que la escena está en blanco (`perdida`): al volver se estrena otra
+  // vez, y si no vuelve, va su respaldo (`vigilar` en nubes.js). Se escucha
   // antes de pedir nada: si la GPU se reinicia a mitad del primer enlace, el
   // cielo también vuelve.
   lienzo.addEventListener('webglcontextlost', (evento) => {
     if (!escenas.has(id)) return
     evento.preventDefault()
     escena.perdida = true
+    escena.vivo = false
+    postMessage({ tipo: 'perdida', id })
     if (escena.pato) postMessage({ tipo: 'pato', id, x: 0, y: 0, visible: false })
   })
   lienzo.addEventListener('webglcontextrestored', () => {
@@ -1010,10 +1022,11 @@ function rechazar(id, gl, motivo) {
 // manda la más rápida. Si tarda lo que un dibujo por software, se trata como
 // uno; si solo pasa de su presupuesto, se alivia (`aliviar`). El aire nace
 // quieto, en cero, y el píxel del calentamiento no lo mueve. Una escena fija
-// se pinta una sola vez.
+// se pinta una sola vez, y la que ya va grabada y vuelve de un contexto perdido
+// no se mide de nuevo.
 function estrenar(escena, ahora) {
   const { gl } = escena
-  if (!fija(escena)) {
+  if (!fija(escena) && !escena.grabada) {
     const pixel = new Uint8Array(4)
     const cronometrar = () => {
       const desde = performance.now()
@@ -1033,7 +1046,7 @@ function estrenar(escena, ahora) {
   if (fija(escena)) {
     escena.sucia = false
     pintar(escena, inicio + QUIETO_EN)
-  }
+  } else if (escena.grabada) pintar(escena, ahora)
   escena.vivo = true
   if (escena.linea && fija(escena)) leerLinea(escena)
   postMessage({ tipo: 'vivo', id: escena.id })

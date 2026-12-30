@@ -80,6 +80,19 @@
   );
 }
 
+/* La foto del atardecer, donde el lienzo no se pinta (`respaldar` en
+   src/comportamiento/nubes.js): solo entonces se descarga. Corrida al 62 %, su horizonte cae
+   en el del telón en cualquier proporción. */
+.atardecer-telon.sin-pintar {
+  background: url('/image/nosotros/atardecer-vertical.webp') 50% 62% / cover;
+}
+
+@media (orientation: landscape) {
+  .atardecer-telon.sin-pintar {
+    background-image: url('/image/nosotros/atardecer-apaisado.webp');
+  }
+}
+
 /* El punto del mar, en px CSS (ver `rejilla` en nubes.js). */
 .nosotros {
   --celda-del-mar: 5;

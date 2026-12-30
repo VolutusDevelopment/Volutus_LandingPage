@@ -362,6 +362,8 @@ async function revisarBriefSinJavascript() {
 //     presupuesto, la escena con grabación va desde su campo grabado, de la
 //     cámara y la densidad de su lienzo, y las demás quedan quietas.
 //   - En un artículo se descargaba el pintor aunque nadie llegara al mar.
+//   - En un iPhone el pintor se quedaba callado, sin pintar ni dar un error, y
+//     la nube, el mar y el atardecer quedaban en blanco, sin su respaldo.
 //
 // Van en el Chromium completo (`channel: 'chromium'`), que usa la GPU de la
 // máquina: el que Playwright abre por defecto sin ventana dibuja WebGL por
@@ -389,6 +391,9 @@ const SIN_NOMBRE = ['/basic render|swiftshader|llvmpipe|softpipe|software/i', '/
 // grabación va desde su campo grabado y las demás quedan quietas.
 // `PRESUPUESTO` se declara justo después de `LENTO` (nubes-lienzo.js).
 const SIN_PRESUPUESTO = [/(=150,\w+=)11,/, '$10,']
+
+// El pintor callado: ni pinta ni da un error.
+const CALLADO = [/^/, 'self.requestAnimationFrame=self.setTimeout=()=>0;']
 
 async function parcharPintor(pagina, cambios) {
   await pagina.route('**/assets/nubes-lienzo-*.js', async (ruta) => {
@@ -515,6 +520,7 @@ async function revisarNubes() {
     { nombre: 'por software que no dice su nombre', args: SWIFTSHADER, cambios: [SIN_NOMBRE], quieta: true },
     ...(process.platform === 'win32' ? [{ nombre: 'con WARP', args: ['--use-angle=d3d11-warp'], quieta: true }] : []),
     { nombre: 'sin WebGL', args: SIN_WEBGL, sinPintor: true },
+    { nombre: 'con el pintor callado', cambios: [CALLADO] },
     { nombre: 'sin pintor', bloquearPintor: true, sinPintor: true },
     { nombre: 'sin WebGL y con movimiento reducido', args: SIN_WEBGL, reducido: true, sinPintor: true },
     { nombre: 'con GPU y movimiento reducido', reducido: true, quieta: true, alterna: true },
@@ -557,6 +563,15 @@ async function revisarNubes() {
     if (caso.sinPintor && pagina.workers().length) problemas.push(`${que}: el pintor quedó vivo`)
     await navegador.close()
   }
+
+  // El atardecer no tiene grabación: con el pintor callado, va su foto.
+  const callada = await (await chromium.launch({ channel: 'chromium' })).newPage()
+  await parcharPintor(callada, [CALLADO])
+  const foto = callada.waitForResponse((respuesta) => respuesta.url().includes('/atardecer-'), { timeout: 15000 })
+  await callada.goto(BASE + '/nosotros', { waitUntil: 'load' })
+  if (!(await foto.then((respuesta) => respuesta.ok(), () => false)))
+    problemas.push('/nosotros con el pintor callado: no se vio la foto del atardecer')
+  await callada.context().browser().close()
 
   // Con una GPU que no da abasto la escena con grabación va desde su campo
   // grabado: el de la cámara y la densidad de su lienzo (lib/campos.js), y se
