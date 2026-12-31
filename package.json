@@ -11,6 +11,7 @@
     "grabar": "node scripts/grabar-nubes.mjs",
     "iconos": "node scripts/iconos.mjs",
     "verificar": "node scripts/verificar.mjs",
+    "parvada": "node scripts/parvada.mjs",
     "lint": "eslint ."
   },
   "devDependencies": {
