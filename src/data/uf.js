@@ -1,2 +1,2 @@
 // Lo escribe scripts/uf.mjs cada día. No se edita a mano.
-export const UF = { valor: 41670.46, fecha: '2026-12-30' }
+export const UF = { valor: 41678.5, fecha: '2026-12-31' }
