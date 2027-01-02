@@ -126,14 +126,15 @@ export const PROYECTOS = [
     resumen:
       'afectadosmapocho.cl reúne a los afectados por la contaminación del río Mapocho, con el mapa del caso, sus noticias y la fauna y flora del río.',
     sitio: 'https://afectadosmapocho.cl',
-    // El recorrido del sitio (29-12-2026): la portada, el vuelo hasta el mapa,
-    // el pie, y las páginas de fauna y de flora.
+    // El recorrido del sitio (02-01-2027): la portada, el vuelo hasta el mapa,
+    // la ficha de Peñaflor, quiénes somos, las noticias y el pie, y luego fauna
+    // y flora enteras. Va en 2:1, como la ventana, para que el pie no se corte.
     video: '/image/proyectos/mapocho-recorrido.mp4',
     captura: {
       src: '/image/proyectos/mapocho-1280.webp',
       srcSet: '/image/proyectos/mapocho-760.webp 760w, /image/proyectos/mapocho-1280.webp 1280w',
       ancho: 1280,
-      alto: 720,
+      alto: 640,
       alt: 'La portada de afectadosmapocho.cl: el titular «¿Le afecta o afectará la contaminación del río Mapocho?» sobre el río, con una garza, dos patos y la cordillera al fondo.',
     },
     // Especies que muestra el sitio; la garza es la de su portada. Todas las
